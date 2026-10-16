@@ -61,6 +61,7 @@ Avatar prefabs follow a humanoid segmented-body layout similar to characters, bu
 - Keep a clean body-part hierarchy with names that read like rig pieces: `head`, `chest`, `pelvis`, `hand_l`, `hand_r`, `foot_l`, `foot_r`, and limb segments.
 - Keep a `RootTransform` child for consistent offsetting and retargeting.
 - Avoid mixing scene-only helpers or weapon-only helpers into an avatar root unless the sample pattern clearly requires it.
+- Put avatar ability FX referenced by `JsProperties` inside the retained avatar/limb hierarchy. Loose FX transforms or prefab-instance children outside the avatar limb tree can be stripped during export/runtime setup, leaving the script-side property as `null`.
 
 Observed samples:
 - `com.cydream.spiderman/Prefab/SpiderMan.prefab`

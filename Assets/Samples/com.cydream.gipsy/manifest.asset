@@ -24,10 +24,21 @@ MonoBehaviour:
     major: 0
     minor: 3
     patch: 0
+  dependencies: []
   Scenes:
   - name: Gipsy
     icon: {fileID: 21300000, guid: cd9f2feea0d2ab8448317c6eba678e97, type: 3}
     prefab: {fileID: 8936149913940674687, guid: d7d91fe8f40e3fb40bd79f8ce3dae07b,
       type: 3}
     renderingSettings: {fileID: 0}
-  Items: []
+  Items:
+  - name: Gipsy
+    icon: {fileID: 21300000, guid: cd9f2feea0d2ab8448317c6eba678e97, type: 3}
+    prefab: {fileID: 3043929936605424130, guid: 9022d7ec9c40f10448bc109069a95657,
+      type: 3}
+    itemType: 2
+  - name: Gipsy Danger
+    icon: {fileID: 21300000, guid: cd9f2feea0d2ab8448317c6eba678e97, type: 3}
+    prefab: {fileID: 3043929936605424130, guid: 529fbceebd4db504aa86cc5222c0dade,
+      type: 3}
+    itemType: 0

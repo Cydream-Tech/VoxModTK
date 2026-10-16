@@ -36,7 +36,8 @@ public class VoxelSceneEditorWindow : EditorWindow
 #if VOX_MOD_TOOLKIT
     private static readonly string[] TabLabels = { "Type Switch", "Door Generator" };
 #else
-    private static readonly string[] TabLabels = { "Merge", "Type Switch", "Door Generator", "Seats", "Batch Select", "Settings" };
+    private static readonly string[] TabLabels = { "Merge", "Type Switch", "Door Generator", "Seats", "Batch Select", "Settings", "Voxel Edit" };
+    private VoxelSceneRegionEditor regionEditor;
 #endif
     private static readonly string[] TypeLabels = { "A  Static", "B  Dynamic", "C  StrongPin", "D  WeakPin" };
     private static readonly VoxelSceneTypeSwitch.VoxelSceneType[] TypeValues =
@@ -129,7 +130,7 @@ public class VoxelSceneEditorWindow : EditorWindow
     }
 
 #if VOX_MOD_TOOLKIT
-    [MenuItem("Vox Mod Tools/Voxel Scene Editor", priority = 101)]
+    [MenuItem("Vox Mod Tools/Voxel Scene Editor")]
 #else
     [MenuItem("Tools/Voxel Ragdoll/Voxel Scene Editor")]
 #endif
@@ -146,8 +147,15 @@ public class VoxelSceneEditorWindow : EditorWindow
         CleanupMissingTypeSwitchTargets();
         CleanupMissingBatchDoors();
 
+        EditorGUILayout.BeginHorizontal();
         EditorGUILayout.LabelField("Voxel Scene Editor", EditorStyles.boldLabel);
+        if (GUILayout.Button("Voxel ID Editor", GUILayout.Width(120f)))
+            VoxelIdReplacementEditorWindow.Open();
+        EditorGUILayout.EndHorizontal();
         selectedTab = GUILayout.Toolbar(selectedTab, TabLabels);
+#if !VOX_MOD_TOOLKIT
+        regionEditor?.SetSceneInteractionActive(selectedTab == 6);
+#endif
         EditorGUILayout.Space(4);
 
 #if VOX_MOD_TOOLKIT
@@ -168,6 +176,11 @@ public class VoxelSceneEditorWindow : EditorWindow
             DrawBatchSelectTab();
         else if (selectedTab == 5)
             DrawSettingsTab();
+        else if (selectedTab == 6)
+        {
+            regionEditor ??= new VoxelSceneRegionEditor();
+            regionEditor.DrawGUI();
+        }
 #endif
     }
 
@@ -179,6 +192,10 @@ public class VoxelSceneEditorWindow : EditorWindow
     private void OnDisable()
     {
         SceneView.duringSceneGui -= OnSceneGUI;
+#if !VOX_MOD_TOOLKIT
+        regionEditor?.Dispose();
+        regionEditor = null;
+#endif
     }
 
     private void OnSelectionChange()
@@ -196,6 +213,14 @@ public class VoxelSceneEditorWindow : EditorWindow
 
     private void OnSceneGUI(SceneView sceneView)
     {
+#if !VOX_MOD_TOOLKIT
+        if (selectedTab == 6 && regionEditor != null)
+        {
+            regionEditor.DrawSceneGUI();
+            Repaint();
+            return;
+        }
+#endif
 #if VOX_MOD_TOOLKIT
         DrawModTkSelectedWeakPinDirections();
 #endif
@@ -728,6 +753,77 @@ public class VoxelSceneEditorWindow : EditorWindow
 
         ChunkToEntitySelector.Enabled = EditorGUILayout.Toggle("Chunk -> Entity Select", ChunkToEntitySelector.Enabled);
         VoxelSceneEditorAutoPreview.Enabled = EditorGUILayout.Toggle("Auto Preview Selected VoxelVolume", VoxelSceneEditorAutoPreview.Enabled);
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("Scene Type Highlight", EditorStyles.boldLabel);
+        VoxelSceneEditorTypeHighlight.Mode = (VoxelSceneEditorTypeHighlight.HighlightMode)EditorGUILayout.EnumPopup(
+            "Mode", VoxelSceneEditorTypeHighlight.Mode);
+        for (int i = 0; i < TypeLabels.Length; i++)
+        {
+            EditorGUILayout.BeginHorizontal();
+            bool enabled = EditorGUILayout.Toggle(TypeLabels[i], VoxelSceneEditorTypeHighlight.IsEnabled(i));
+            VoxelSceneEditorTypeHighlight.SetEnabled(i, enabled);
+            Rect swatch = GUILayoutUtility.GetRect(18f, 14f, GUILayout.Width(18f), GUILayout.ExpandWidth(false));
+            EditorGUI.DrawRect(swatch, VoxelSceneEditorTypeHighlight.GetColor(i));
+            EditorGUILayout.EndHorizontal();
+        }
+
+        VoxelSceneEditorTypeHighlight.HighlightInactive = EditorGUILayout.Toggle(
+            "Include Inactive Objects", VoxelSceneEditorTypeHighlight.HighlightInactive);
+
+        if (VoxelSceneEditorTypeHighlight.Mode == VoxelSceneEditorTypeHighlight.HighlightMode.Solid)
+        {
+            VoxelSceneEditorTypeHighlight.TintStrength = EditorGUILayout.Slider(
+                "Tint Strength", VoxelSceneEditorTypeHighlight.TintStrength, 0f, 1f);
+
+            int missingPreviews = VoxelSceneEditorTypeHighlight.MissingPreviewCount;
+            EditorGUILayout.HelpBox(
+                $"Tinting {VoxelSceneEditorTypeHighlight.SwappedRendererCount} preview chunk renderer(s) across " +
+                $"{VoxelSceneEditorTypeHighlight.HighlightedCount} volume(s). Preview objects are EditorOnly/DontSave, " +
+                "so this never touches saved scene data." +
+                (missingPreviews > 0 ? $"\n{missingPreviews} volume(s) still have no preview - build them to see their tint." : string.Empty),
+                missingPreviews > 0 ? MessageType.Warning : MessageType.None);
+
+            EditorGUILayout.BeginHorizontal();
+            if (GUILayout.Button("Build Missing Previews"))
+            {
+                int built = VoxelSceneEditorTypeHighlight.BuildMissingPreviews();
+                VoxelSceneEditorTypeHighlight.Refresh(false);
+                statusMessage = $"Built editor preview for {built} volume(s).";
+            }
+            if (GUILayout.Button("Restore Materials"))
+            {
+                VoxelSceneEditorTypeHighlight.RestoreMaterials();
+                statusMessage = "Preview materials restored.";
+            }
+            EditorGUILayout.EndHorizontal();
+        }
+        else
+        {
+            VoxelSceneEditorTypeHighlight.UseTightBounds = EditorGUILayout.Toggle(
+                "Tight Bounds (Solid Voxels)", VoxelSceneEditorTypeHighlight.UseTightBounds);
+            VoxelSceneEditorTypeHighlight.DepthTest = EditorGUILayout.Toggle(
+                "Occluded By Geometry", VoxelSceneEditorTypeHighlight.DepthTest);
+
+            if (VoxelSceneEditorTypeHighlight.UseTightBounds)
+            {
+                EditorGUILayout.HelpBox(
+                    "Tight bounds come from the editor preview mesh, so a volume needs a preview to get one. " +
+                    $"{VoxelSceneEditorTypeHighlight.TightBoundsCount}/{VoxelSceneEditorTypeHighlight.HighlightedCount} highlighted volumes are using tight bounds; " +
+                    "the rest fall back to the full voxel grid box.",
+                    MessageType.None);
+            }
+        }
+
+        EditorGUILayout.BeginHorizontal();
+        if (GUILayout.Button("Refresh"))
+            VoxelSceneEditorTypeHighlight.Refresh(false);
+        if (GUILayout.Button("Clear All"))
+        {
+            for (int i = 0; i < TypeLabels.Length; i++)
+                VoxelSceneEditorTypeHighlight.SetEnabled(i, false);
+        }
+        EditorGUILayout.EndHorizontal();
 
         if (!string.IsNullOrEmpty(statusMessage))
             EditorGUILayout.LabelField(statusMessage, EditorStyles.wordWrappedLabel);
@@ -2084,7 +2180,7 @@ public class VoxelSceneEditorWindow : EditorWindow
         if (TryGetSolidVoxelInfoFromSaveData(voxelObject, ref solidInfo))
             return true;
 
-        var pointData = voxelVolume.GetPointDataArray();
+        using NativeArray<PointDataV2> pointData = voxelVolume.BuildExplicitRuntimeDenseSnapshotForRead(Allocator.Temp);
         if (!pointData.IsCreated || pointData.Length == 0)
             return false;
 
@@ -2451,8 +2547,7 @@ public class VoxelSceneEditorWindow : EditorWindow
         }
 
         var mergedInfo = new VoxelVolumeInfo(chunkCount, cubesPerChunk, mergedData);
-        VoxelVolumeSaveDataV2 saveData = mergedInfo.BuildSaveData();
-        string filePath = VoxelVolumeLoader.Save(saveData, dataName);
+        string filePath = VoxelVolumeLoader.SaveV3(mergedInfo, dataName);
         mergedInfo.Dispose();
 
         string assetPath = ToAssetPath(filePath);
@@ -2831,7 +2926,7 @@ public class VoxelSceneEditorWindow : EditorWindow
 
 #endif
 
-    private static VoxelSceneTypeSwitch.VoxelSceneType DetectType(GameObject go)
+    internal static VoxelSceneTypeSwitch.VoxelSceneType DetectType(GameObject go)
     {
 #if VOX_MOD_TOOLKIT
         VoxelObjectProxy proxy = go.GetComponent<VoxelObjectProxy>();
@@ -2990,13 +3085,16 @@ public static class VoxelSceneEditorAutoPreview
             if (selectedObject == null || EditorUtility.IsPersistent(selectedObject))
                 continue;
 
-            VoxelVolume volume = selectedObject.GetComponent<VoxelVolume>();
-            if (volume == null || HasPreview(volume))
-                continue;
+            // Recurse: selecting a group node should preview every VoxelVolume underneath it.
+            foreach (VoxelVolume volume in selectedObject.GetComponentsInChildren<VoxelVolume>(true))
+            {
+                if (volume == null || HasPreview(volume))
+                    continue;
 
-            volume.CreateEditorMesh();
-            EditorUtility.SetDirty(volume);
-            createdCount++;
+                volume.CreateEditorMesh();
+                EditorUtility.SetDirty(volume);
+                createdCount++;
+            }
         }
 
         if (createdCount == 0)
@@ -3015,6 +3113,652 @@ public static class VoxelSceneEditorAutoPreview
     private static void OnSelectionChanged()
     {
         TryCreatePreviewForSelection(out _);
+    }
+}
+
+/// <summary>
+/// Highlights scene voxel objects by their A/B/C/D scene type.
+/// <para>
+/// Solid mode swaps the materials on the chunks under EDITOR_DEMO_CHUNKSTRANSFORM. Those objects are
+/// tagged EditorOnly with HideFlags.DontSave, so they are never written to the scene file and never
+/// exist at runtime - the swap leaves no diff and cannot leak into a build. Because it renders through
+/// the normal pipeline it is depth-occluded and follows the exact voxel surface for free.
+/// </para>
+/// <para>
+/// Wireframe mode draws one box per volume instead. It needs no preview and stays visible at any
+/// distance, so it is kept for surveying a whole level.
+/// </para>
+/// </summary>
+[InitializeOnLoad]
+public static class VoxelSceneEditorTypeHighlight
+{
+    public enum HighlightMode
+    {
+        Solid,
+        Wireframe,
+    }
+
+    private const string PrefKeyPrefix = "VoxelSceneEditor_HighlightType_";
+    private const string InactivePrefKey = "VoxelSceneEditor_HighlightIncludeInactive";
+    private const string TightBoundsPrefKey = "VoxelSceneEditor_HighlightTightBounds";
+    private const string DepthTestPrefKey = "VoxelSceneEditor_HighlightDepthTest";
+    private const string ModePrefKey = "VoxelSceneEditor_HighlightMode";
+    private const string TintStrengthPrefKey = "VoxelSceneEditor_HighlightTintStrength";
+    private const string PreviewRootName = "EDITOR_DEMO_CHUNKSTRANSFORM";
+    private const string HighlightShaderName = "VoxelPlayground/Editor/VoxelSceneTypeHighlight";
+
+    private static readonly VoxelSceneTypeSwitch.VoxelSceneType[] Types =
+    {
+        VoxelSceneTypeSwitch.VoxelSceneType.A_Static,
+        VoxelSceneTypeSwitch.VoxelSceneType.B_Dynamic,
+        VoxelSceneTypeSwitch.VoxelSceneType.C_StrongConnected,
+        VoxelSceneTypeSwitch.VoxelSceneType.D_WeakConnected,
+    };
+
+    private static readonly Color[] TypeColors =
+    {
+        new(0.35f, 0.75f, 1f, 0.9f),   // A static  - blue
+        new(0.4f, 1f, 0.45f, 0.9f),    // B dynamic - green
+        new(1f, 0.8f, 0.2f, 0.9f),     // C strong  - amber
+        new(1f, 0.35f, 0.35f, 0.9f),   // D weak    - red
+    };
+
+    private static readonly bool[] enabledFlags = new bool[Types.Length];
+    private static readonly List<VoxelVolume> cachedVolumes = new();
+    private static readonly List<int> cachedTypeIndices = new();
+    // Local-space boxes so they survive object moves without a cache rebuild.
+    private static readonly List<Bounds> cachedLocalBounds = new();
+
+    private static readonly int HighlightColorId = Shader.PropertyToID("_HighlightColor");
+    private static readonly int TintStrengthId = Shader.PropertyToID("_TintStrength");
+
+    private static readonly Material[] highlightMaterials = new Material[Types.Length];
+    // Original sharedMaterials of every renderer we swapped, so Solid mode can be undone exactly.
+    private static readonly Dictionary<MeshRenderer, Material[]> swappedRenderers = new();
+
+    private static int tightBoundsCount;
+    private static bool cacheDirty = true;
+    private static bool isApplying;
+    private static bool refreshQueued;
+    private static bool queuedBuildMissingPreviews;
+
+    static VoxelSceneEditorTypeHighlight()
+    {
+        for (int i = 0; i < enabledFlags.Length; i++)
+            enabledFlags[i] = EditorPrefs.GetBool(PrefKeyPrefix + i, false);
+
+        SceneView.duringSceneGui -= OnSceneGUI;
+        SceneView.duringSceneGui += OnSceneGUI;
+        EditorApplication.hierarchyChanged -= OnHierarchyChanged;
+        EditorApplication.hierarchyChanged += OnHierarchyChanged;
+        EditorApplication.playModeStateChanged -= OnPlayModeStateChanged;
+        EditorApplication.playModeStateChanged += OnPlayModeStateChanged;
+        AssemblyReloadEvents.beforeAssemblyReload -= RestoreMaterials;
+        AssemblyReloadEvents.beforeAssemblyReload += RestoreMaterials;
+
+        // Previews are DontSave objects, so a domain reload wiped whatever we had swapped.
+        // Do not scan the scene when the highlighting feature is disabled.
+        if (AnyEnabled())
+            QueueRefresh(false);
+    }
+
+    #region Preferences
+
+    public static HighlightMode Mode
+    {
+        get => (HighlightMode)EditorPrefs.GetInt(ModePrefKey, (int)HighlightMode.Solid);
+        set
+        {
+            if (Mode == value)
+                return;
+
+            EditorPrefs.SetInt(ModePrefKey, (int)value);
+            RestoreMaterials();
+            QueueRefresh(value == HighlightMode.Solid);
+        }
+    }
+
+    public static bool IsEnabled(int typeIndex)
+    {
+        return typeIndex >= 0 && typeIndex < enabledFlags.Length && enabledFlags[typeIndex];
+    }
+
+    public static void SetEnabled(int typeIndex, bool value)
+    {
+        if (typeIndex < 0 || typeIndex >= enabledFlags.Length || enabledFlags[typeIndex] == value)
+            return;
+
+        enabledFlags[typeIndex] = value;
+        EditorPrefs.SetBool(PrefKeyPrefix + typeIndex, value);
+        RestoreMaterials();
+        // Turning a type on is an explicit action, so it may build the previews it needs.
+        QueueRefresh(value && Mode == HighlightMode.Solid);
+    }
+
+    public static bool HighlightInactive
+    {
+        get => EditorPrefs.GetBool(InactivePrefKey, true);
+        set
+        {
+            if (HighlightInactive == value)
+                return;
+
+            EditorPrefs.SetBool(InactivePrefKey, value);
+            RestoreMaterials();
+            QueueRefresh(false);
+        }
+    }
+
+    public static bool UseTightBounds
+    {
+        get => EditorPrefs.GetBool(TightBoundsPrefKey, true);
+        set
+        {
+            if (UseTightBounds == value)
+                return;
+
+            EditorPrefs.SetBool(TightBoundsPrefKey, value);
+            MarkDirty();
+        }
+    }
+
+    public static bool DepthTest
+    {
+        get => EditorPrefs.GetBool(DepthTestPrefKey, true);
+        set
+        {
+            if (DepthTest == value)
+                return;
+
+            EditorPrefs.SetBool(DepthTestPrefKey, value);
+            SceneView.RepaintAll();
+        }
+    }
+
+    /// <summary>
+    /// 0 keeps the voxel's own colour untouched, 1 goes all the way to the type colour.
+    /// Applied straight to the shared highlight materials, so it needs no material re-assignment.
+    /// </summary>
+    public static float TintStrength
+    {
+        get => EditorPrefs.GetFloat(TintStrengthPrefKey, 0.65f);
+        set
+        {
+            value = Mathf.Clamp01(value);
+            if (Mathf.Approximately(TintStrength, value))
+                return;
+
+            EditorPrefs.SetFloat(TintStrengthPrefKey, value);
+            PushTintStrength();
+            SceneView.RepaintAll();
+        }
+    }
+
+    private static void PushTintStrength()
+    {
+        float strength = TintStrength;
+        for (int i = 0; i < highlightMaterials.Length; i++)
+        {
+            if (highlightMaterials[i] != null)
+                highlightMaterials[i].SetFloat(TintStrengthId, strength);
+        }
+    }
+
+    public static Color GetColor(int typeIndex)
+    {
+        return typeIndex >= 0 && typeIndex < TypeColors.Length ? TypeColors[typeIndex] : Color.white;
+    }
+
+    #endregion
+
+    #region Status
+
+    /// <summary>Wireframe boxes taken from real voxel geometry rather than the full volume grid.</summary>
+    public static int TightBoundsCount => tightBoundsCount;
+
+    public static int HighlightedCount => cachedVolumes.Count;
+
+    /// <summary>Renderers currently wearing a highlight material.</summary>
+    public static int SwappedRendererCount => swappedRenderers.Count;
+
+    public static int MissingPreviewCount
+    {
+        get
+        {
+            int missing = 0;
+            for (int i = 0; i < cachedVolumes.Count; i++)
+            {
+                VoxelVolume volume = cachedVolumes[i];
+                if (volume != null && volume.transform.Find(PreviewRootName) == null)
+                    missing++;
+            }
+
+            return missing;
+        }
+    }
+
+    #endregion
+
+    #region Refresh scheduling
+
+    public static void MarkDirty()
+    {
+        cacheDirty = true;
+        SceneView.RepaintAll();
+    }
+
+    /// <summary>Rebuilds the cache and re-applies Solid materials, coalescing bursts of scene edits.</summary>
+    public static void QueueRefresh(bool buildMissingPreviews)
+    {
+        cacheDirty = true;
+
+        if (!AnyEnabled())
+        {
+            queuedBuildMissingPreviews = false;
+            cachedVolumes.Clear();
+            cachedTypeIndices.Clear();
+            cachedLocalBounds.Clear();
+            tightBoundsCount = 0;
+            SceneView.RepaintAll();
+            return;
+        }
+
+        queuedBuildMissingPreviews |= buildMissingPreviews;
+
+        if (refreshQueued)
+            return;
+
+        refreshQueued = true;
+        EditorApplication.delayCall += () =>
+        {
+            refreshQueued = false;
+            bool shouldBuildMissingPreviews = queuedBuildMissingPreviews;
+            queuedBuildMissingPreviews = false;
+            RefreshUsingCurrentInvalidation(shouldBuildMissingPreviews);
+        };
+    }
+
+    public static void Refresh(bool buildMissingPreviews)
+    {
+        cacheDirty = true;
+        RefreshUsingCurrentInvalidation(buildMissingPreviews);
+    }
+
+    private static void RefreshUsingCurrentInvalidation(bool buildMissingPreviews)
+    {
+        if (!AnyEnabled())
+        {
+            cachedVolumes.Clear();
+            cachedTypeIndices.Clear();
+            cachedLocalBounds.Clear();
+            tightBoundsCount = 0;
+            SceneView.RepaintAll();
+            return;
+        }
+
+        RebuildCacheIfNeeded();
+
+        if (Mode == HighlightMode.Solid && AnyEnabled())
+        {
+            if (buildMissingPreviews)
+                BuildMissingPreviews();
+
+            ApplyMaterials();
+        }
+
+        SceneView.RepaintAll();
+    }
+
+    private static void OnHierarchyChanged()
+    {
+        if (isApplying || !AnyEnabled())
+            return;
+
+        // Never build previews from a hierarchy event - CreateEditorMesh mutates the hierarchy and
+        // scanning a whole level on every scene edit would stall the editor.
+        QueueRefresh(false);
+    }
+
+    private static void OnPlayModeStateChanged(PlayModeStateChange change)
+    {
+        if (change == PlayModeStateChange.ExitingEditMode)
+            RestoreMaterials();
+        else if (change == PlayModeStateChange.EnteredEditMode)
+            QueueRefresh(false);
+    }
+
+    #endregion
+
+    #region Solid mode
+
+    /// <summary>Builds editor previews for highlighted volumes that have none, so they can be tinted.</summary>
+    public static int BuildMissingPreviews()
+    {
+        RebuildCacheIfNeeded();
+
+        var pending = new List<VoxelVolume>();
+        foreach (VoxelVolume volume in cachedVolumes)
+        {
+            if (volume != null && volume.transform.Find(PreviewRootName) == null)
+                pending.Add(volume);
+        }
+
+        if (pending.Count == 0)
+            return 0;
+
+        bool previousApplying = isApplying;
+        isApplying = true;
+        try
+        {
+            for (int i = 0; i < pending.Count; i++)
+            {
+                if (EditorUtility.DisplayCancelableProgressBar(
+                        "Voxel Scene Editor",
+                        $"Building preview {i + 1}/{pending.Count}: {pending[i].name}",
+                        (i + 1f) / pending.Count))
+                {
+                    return i;
+                }
+
+                pending[i].CreateEditorMesh();
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+            isApplying = previousApplying;
+        }
+
+        cacheDirty = true;
+        return pending.Count;
+    }
+
+    private static Material GetHighlightMaterial(int typeIndex)
+    {
+        Material material = highlightMaterials[typeIndex];
+        if (material != null)
+            return material;
+
+        Shader shader = Shader.Find(HighlightShaderName);
+        if (shader == null)
+        {
+            Debug.LogWarning($"[VoxelSceneEditor] Highlight shader '{HighlightShaderName}' not found; Solid highlight is disabled.");
+            return null;
+        }
+
+        material = new Material(shader)
+        {
+            name = $"VoxelSceneTypeHighlight_{Types[typeIndex]}",
+            hideFlags = HideFlags.HideAndDontSave
+        };
+        material.SetColor(HighlightColorId, TypeColors[typeIndex]);
+        material.SetFloat(TintStrengthId, TintStrength);
+        highlightMaterials[typeIndex] = material;
+        return material;
+    }
+
+    private static bool IsHighlightMaterial(Material material)
+    {
+        if (material == null)
+            return false;
+
+        for (int i = 0; i < highlightMaterials.Length; i++)
+        {
+            if (ReferenceEquals(highlightMaterials[i], material))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void ApplyMaterials()
+    {
+        bool previousApplying = isApplying;
+        isApplying = true;
+        try
+        {
+            for (int i = 0; i < cachedVolumes.Count; i++)
+            {
+                VoxelVolume volume = cachedVolumes[i];
+                if (volume == null)
+                {
+                    cacheDirty = true;
+                    continue;
+                }
+
+                Transform previewRoot = volume.transform.Find(PreviewRootName);
+                if (previewRoot == null)
+                    continue;
+
+                Material highlight = GetHighlightMaterial(cachedTypeIndices[i]);
+                if (highlight == null)
+                    return;
+
+                foreach (MeshRenderer renderer in previewRoot.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (renderer == null)
+                        continue;
+
+                    Material[] current = renderer.sharedMaterials;
+                    if (current.Length == 0)
+                        continue;
+
+                    bool alreadyHighlighted = true;
+                    for (int m = 0; m < current.Length; m++)
+                    {
+                        if (!ReferenceEquals(current[m], highlight))
+                        {
+                            alreadyHighlighted = false;
+                            break;
+                        }
+                    }
+
+                    if (alreadyHighlighted)
+                        continue;
+
+                    // Only record originals the first time; re-applying must not capture our own material.
+                    if (!swappedRenderers.ContainsKey(renderer) && !IsHighlightMaterial(current[0]))
+                        swappedRenderers[renderer] = current;
+
+                    // A chunk can have 1-4 submeshes depending on its pass mask, so match the length
+                    // or the extra submeshes render with no material at all.
+                    var replacement = new Material[current.Length];
+                    for (int m = 0; m < replacement.Length; m++)
+                        replacement[m] = highlight;
+
+                    renderer.sharedMaterials = replacement;
+                }
+            }
+        }
+        finally
+        {
+            isApplying = previousApplying;
+        }
+    }
+
+    public static void RestoreMaterials()
+    {
+        if (swappedRenderers.Count == 0)
+            return;
+
+        bool previousApplying = isApplying;
+        isApplying = true;
+        try
+        {
+            foreach (var pair in swappedRenderers)
+            {
+                MeshRenderer renderer = pair.Key;
+                if (renderer == null)
+                    continue;
+
+                // If the preview was rebuilt underneath us the renderer already has fresh, correct
+                // materials - restoring the stale copy would be the wrong thing to do.
+                Material[] current = renderer.sharedMaterials;
+                if (current.Length > 0 && !IsHighlightMaterial(current[0]))
+                    continue;
+
+                renderer.sharedMaterials = pair.Value;
+            }
+        }
+        finally
+        {
+            swappedRenderers.Clear();
+            isApplying = previousApplying;
+        }
+
+        SceneView.RepaintAll();
+    }
+
+    #endregion
+
+    #region Wireframe mode
+
+    private static void OnSceneGUI(SceneView sceneView)
+    {
+        if (Mode != HighlightMode.Wireframe || Event.current.type != EventType.Repaint || !AnyEnabled())
+            return;
+
+        RebuildCacheIfNeeded();
+
+        Color previousColor = Handles.color;
+        UnityEngine.Rendering.CompareFunction previousZTest = Handles.zTest;
+        Handles.zTest = DepthTest
+            ? UnityEngine.Rendering.CompareFunction.LessEqual
+            : UnityEngine.Rendering.CompareFunction.Always;
+
+        bool foundDestroyed = false;
+
+        for (int i = 0; i < cachedVolumes.Count; i++)
+        {
+            VoxelVolume volume = cachedVolumes[i];
+            if (volume == null)
+            {
+                foundDestroyed = true;
+                continue;
+            }
+
+            Handles.color = TypeColors[cachedTypeIndices[i]];
+            Bounds bounds = TransformBounds(volume.transform.localToWorldMatrix, cachedLocalBounds[i]);
+            Handles.DrawWireCube(bounds.center, bounds.size);
+        }
+
+        Handles.zTest = previousZTest;
+        Handles.color = previousColor;
+
+        if (foundDestroyed)
+            cacheDirty = true;
+    }
+
+    private static Bounds TransformBounds(Matrix4x4 localToWorld, Bounds localBounds)
+    {
+        Vector3 center = localToWorld.MultiplyPoint3x4(localBounds.center);
+        Vector3 extents = localBounds.extents;
+
+        Vector3 axisX = localToWorld.MultiplyVector(new Vector3(extents.x, 0f, 0f));
+        Vector3 axisY = localToWorld.MultiplyVector(new Vector3(0f, extents.y, 0f));
+        Vector3 axisZ = localToWorld.MultiplyVector(new Vector3(0f, 0f, extents.z));
+
+        Vector3 worldExtents = new(
+            Mathf.Abs(axisX.x) + Mathf.Abs(axisY.x) + Mathf.Abs(axisZ.x),
+            Mathf.Abs(axisX.y) + Mathf.Abs(axisY.y) + Mathf.Abs(axisZ.y),
+            Mathf.Abs(axisX.z) + Mathf.Abs(axisY.z) + Mathf.Abs(axisZ.z));
+
+        return new Bounds(center, worldExtents * 2f);
+    }
+
+    /// <summary>
+    /// Tight local-space box around the non-empty voxels. The preview meshes only contain faces of
+    /// solid voxels, so their combined bounds are exactly the solid min/max, at no extra cost.
+    /// Returns false when the volume has no preview built yet.
+    /// </summary>
+    private static bool TryGetSolidLocalBounds(VoxelVolume volume, out Bounds localBounds)
+    {
+        localBounds = default;
+
+        Transform previewRoot = volume.transform.Find(PreviewRootName);
+        if (previewRoot == null)
+            return false;
+
+        Matrix4x4 worldToVolume = volume.transform.worldToLocalMatrix;
+        bool found = false;
+
+        foreach (MeshFilter filter in previewRoot.GetComponentsInChildren<MeshFilter>(true))
+        {
+            Mesh mesh = filter.sharedMesh;
+            if (mesh == null || mesh.vertexCount == 0)
+                continue;
+
+            Bounds chunkBounds = TransformBounds(worldToVolume * filter.transform.localToWorldMatrix, mesh.bounds);
+            if (!found)
+            {
+                localBounds = chunkBounds;
+                found = true;
+            }
+            else
+            {
+                localBounds.Encapsulate(chunkBounds);
+            }
+        }
+
+        return found;
+    }
+
+    private static Bounds GetGridLocalBounds(VoxelVolume volume)
+    {
+        Vector3 size = new(volume.numPointsX, volume.numPointsY, volume.numPointsZ);
+        return new Bounds(size * 0.5f, size);
+    }
+
+    #endregion
+
+    private static bool AnyEnabled()
+    {
+        for (int i = 0; i < enabledFlags.Length; i++)
+        {
+            if (enabledFlags[i])
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void RebuildCacheIfNeeded()
+    {
+        if (!cacheDirty)
+            return;
+
+        cacheDirty = false;
+        cachedVolumes.Clear();
+        cachedTypeIndices.Clear();
+        cachedLocalBounds.Clear();
+        tightBoundsCount = 0;
+
+        bool needBounds = Mode == HighlightMode.Wireframe;
+        FindObjectsInactive inactiveMode = HighlightInactive ? FindObjectsInactive.Include : FindObjectsInactive.Exclude;
+        VoxelVolume[] volumes = Object.FindObjectsByType<VoxelVolume>(inactiveMode, FindObjectsSortMode.None);
+
+        foreach (VoxelVolume volume in volumes)
+        {
+            if (volume == null || EditorUtility.IsPersistent(volume))
+                continue;
+
+            int typeIndex = System.Array.IndexOf(Types, VoxelSceneEditorWindow.DetectType(volume.gameObject));
+            if (typeIndex < 0 || !enabledFlags[typeIndex])
+                continue;
+
+            Bounds localBounds = default;
+            if (needBounds)
+            {
+                if (!UseTightBounds || !TryGetSolidLocalBounds(volume, out localBounds))
+                    localBounds = GetGridLocalBounds(volume);
+                else
+                    tightBoundsCount++;
+            }
+
+            cachedVolumes.Add(volume);
+            cachedTypeIndices.Add(typeIndex);
+            cachedLocalBounds.Add(localBounds);
+        }
     }
 }
 #endif

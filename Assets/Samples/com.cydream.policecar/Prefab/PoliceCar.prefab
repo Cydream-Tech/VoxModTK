@@ -123,8 +123,8 @@ Transform:
   m_GameObject: {fileID: 1845397049365500739}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.50625, y: 0.084375, z: 0.81000006}
-  m_LocalScale: {x: 0.0675, y: 0.0675, z: 0.0675}
+  m_LocalPosition: {x: 1.125, y: 0.1875, z: 1.8000001}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7768852828143620792}
@@ -206,9 +206,9 @@ MonoBehaviour:
   isSteerable: 1
   isDriven: 0
   isBrakeable: 1
-  radius: 0.24
-  width: 0.2
-  restLength: 0.4
+  radius: 0.5
+  width: 0.25
+  restLength: 0.8
   useCarDefaults: 1
   springAcceleration: 50
   damperAcceleration: 6
@@ -292,7 +292,7 @@ Transform:
   m_GameObject: {fileID: 2202452545989053801}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 8.46, y: 4.407407, z: 18}
+  m_LocalPosition: {x: 4.5, y: 3.5, z: 18}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -554,8 +554,8 @@ Transform:
   m_GameObject: {fileID: 5283703740099365780}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.50625, y: 0.084375, z: -0.81000006}
-  m_LocalScale: {x: 0.0675, y: 0.0675, z: 0.0675}
+  m_LocalPosition: {x: 1.125, y: 0.1875, z: -1.8000001}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 5706334914498355143}
@@ -637,9 +637,9 @@ MonoBehaviour:
   isSteerable: 0
   isDriven: 1
   isBrakeable: 1
-  radius: 0.24
-  width: 0.2
-  restLength: 0.4
+  radius: 0.5
+  width: 0.25
+  restLength: 0.8
   useCarDefaults: 1
   springAcceleration: 50
   damperAcceleration: 6
@@ -726,8 +726,8 @@ Transform:
   m_GameObject: {fileID: 5807274897960647793}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: -0.5737501, y: 0.084375, z: 0.81000006}
-  m_LocalScale: {x: 0.0675, y: 0.0675, z: 0.0675}
+  m_LocalPosition: {x: -1.2750001, y: 0.1875, z: 1.8000001}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 7553786730473692574}
@@ -809,9 +809,9 @@ MonoBehaviour:
   isSteerable: 1
   isDriven: 0
   isBrakeable: 1
-  radius: 0.24
-  width: 0.2
-  restLength: 0.4
+  radius: 0.5
+  width: 0.25
+  restLength: 0.8
   useCarDefaults: 1
   springAcceleration: 50
   damperAcceleration: 6
@@ -960,8 +960,8 @@ Transform:
   m_GameObject: {fileID: 8018601755747717350}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: 1, z: -0, w: 0}
-  m_LocalPosition: {x: -0.5737501, y: 0.084375, z: -0.81000006}
-  m_LocalScale: {x: 0.0675, y: 0.0675, z: 0.0675}
+  m_LocalPosition: {x: -1.2750001, y: 0.1875, z: -1.8000001}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2076301307683494010}
@@ -1043,9 +1043,9 @@ MonoBehaviour:
   isSteerable: 0
   isDriven: 1
   isBrakeable: 1
-  radius: 0.24
-  width: 0.2
-  restLength: 0.4
+  radius: 0.5
+  width: 0.25
+  restLength: 0.8
   useCarDefaults: 1
   springAcceleration: 50
   damperAcceleration: 6
@@ -1121,9 +1121,9 @@ Transform:
   m_GameObject: {fileID: 8741594812143435666}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.6075001, y: 0.20250002, z: -1.35}
-  m_LocalScale: {x: 0.0675, y: 0.0675, z: 0.0675}
-  m_ConstrainProportionsScale: 1
+  m_LocalPosition: {x: -1.35, y: 0.45000002, z: -3}
+  m_LocalScale: {x: 0.15, y: 0.15, z: 0.15}
+  m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 6357518715021425739}
   - {fileID: 7883664349758198454}
@@ -1150,7 +1150,7 @@ MonoBehaviour:
   m_Script: {fileID: -1386805169, guid: b3c590d4f1db7254ea39fb77f44f6f00, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  proxyType: 5
+  proxyType: 4
   voxelFile: {fileID: 4900000, guid: 1f676ce30dc0abb4da6fa4a30f3a8733, type: 3}
   originalSolidBlockCount: 3812
   physicsMaterial: {fileID: 0}
@@ -1242,7 +1242,7 @@ MonoBehaviour:
   disableMountedWheelCollisions: 1
   groundMask:
     serializedVersion: 2
-    m_Bits: 98304
+    m_Bits: 2147583040
   defaultSpringAcceleration: 48
   defaultDamperAcceleration: 7
   defaultMaxSuspensionAcceleration: 85

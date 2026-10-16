@@ -378,7 +378,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class Enum extends System.ValueType implements System.IFormattable, System.IComparable, System.IConvertible
+        class Span$1<T> extends System.ValueType
         {
             protected [__keep_incompatibility]: never;
         }
@@ -386,11 +386,11 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class UInt64 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<bigint>, System.IConvertible, System.IEquatable$1<bigint>
+        class Enum extends System.ValueType implements System.IFormattable, System.IComparable, System.IConvertible
         {
             protected [__keep_incompatibility]: never;
         }
-        class Span$1<T> extends System.ValueType
+        class UInt64 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<bigint>, System.IConvertible, System.IEquatable$1<bigint>
         {
             protected [__keep_incompatibility]: never;
         }
@@ -407,6 +407,10 @@
             protected [__keep_incompatibility]: never;
         }
         class UInt32 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
+        {
+            protected [__keep_incompatibility]: never;
+        }
+        class Int16 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
         {
             protected [__keep_incompatibility]: never;
         }
@@ -682,18 +686,25 @@
             /** Linearly interpolates between vectors a and b by t.
             */
             public static Lerp ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2, $t: number) : UnityEngine.Vector2
+            public static Lerp ($a: $Ref<UnityEngine.Vector2>, $b: $Ref<UnityEngine.Vector2>, $t: number) : UnityEngine.Vector2
             /** Linearly interpolates between vectors a and b by t.
             */
             public static LerpUnclamped ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2, $t: number) : UnityEngine.Vector2
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Vector2>, $b: $Ref<UnityEngine.Vector2>, $t: number) : UnityEngine.Vector2
             /** Moves a point current towards target.
             */
             public static MoveTowards ($current: UnityEngine.Vector2, $target: UnityEngine.Vector2, $maxDistanceDelta: number) : UnityEngine.Vector2
+            public static MoveTowards ($current: $Ref<UnityEngine.Vector2>, $target: $Ref<UnityEngine.Vector2>, $maxDistanceDelta: number) : UnityEngine.Vector2
             /** Multiplies two vectors component-wise.
             */
             public static Scale ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Scale ($a: $Ref<UnityEngine.Vector2>, $b: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Multiplies every component of this vector by the same component of scale.
             */
             public Scale ($scale: UnityEngine.Vector2) : void
+            public Scale ($scale: $Ref<UnityEngine.Vector2>) : void
+            public static Normalize ($value: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Normalize ($value: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Makes this vector have a magnitude of 1.
             */
             public Normalize () : void
@@ -716,45 +727,59 @@
             */
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Vector2) : boolean
+            public Equals ($other: $Ref<UnityEngine.Vector2>) : boolean
             /** Reflects a vector off the surface defined by a normal.
             * @param $inDirection The direction vector towards the surface.
             * @param $inNormal The normal vector that defines the surface.
             */
             public static Reflect ($inDirection: UnityEngine.Vector2, $inNormal: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Reflect ($inDirection: $Ref<UnityEngine.Vector2>, $inNormal: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Returns the 2D vector perpendicular to this 2D vector. The result is always rotated 90-degrees in a counter-clockwise direction for a 2D coordinate system where the positive Y axis goes up.
             * @param $inDirection The input direction.
             * @returns The perpendicular direction. 
             */
             public static Perpendicular ($inDirection: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Perpendicular ($inDirection: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Dot Product of two vectors.
             */
             public static Dot ($lhs: UnityEngine.Vector2, $rhs: UnityEngine.Vector2) : number
+            public static Dot ($lhs: $Ref<UnityEngine.Vector2>, $rhs: $Ref<UnityEngine.Vector2>) : number
             /** Gets the unsigned angle in degrees between from and to.
             * @param $from The vector from which the angular difference is measured.
             * @param $to The vector to which the angular difference is measured.
             * @returns The unsigned angle in degrees between the two vectors. 
             */
             public static Angle ($from: UnityEngine.Vector2, $to: UnityEngine.Vector2) : number
+            public static Angle ($from: $Ref<UnityEngine.Vector2>, $to: $Ref<UnityEngine.Vector2>) : number
             /** Gets the signed angle in degrees between from and to.
             * @param $from The vector from which the angular difference is measured.
             * @param $to The vector to which the angular difference is measured.
             * @returns The signed angle in degrees between the two vectors. 
             */
             public static SignedAngle ($from: UnityEngine.Vector2, $to: UnityEngine.Vector2) : number
+            public static SignedAngle ($from: $Ref<UnityEngine.Vector2>, $to: $Ref<UnityEngine.Vector2>) : number
             /** Returns the distance between a and b.
+            * @param $a First position to compare distance from.
+            * @param $b Second position to compare distance from.
+            * @returns The distance between the two positions, as an absolute (positive) value. 
             */
             public static Distance ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2) : number
+            public static Distance ($a: $Ref<UnityEngine.Vector2>, $b: $Ref<UnityEngine.Vector2>) : number
             /** Returns a copy of vector with its magnitude clamped to maxLength.
             */
             public static ClampMagnitude ($vector: UnityEngine.Vector2, $maxLength: number) : UnityEngine.Vector2
+            public static ClampMagnitude ($vector: $Ref<UnityEngine.Vector2>, $maxLength: number) : UnityEngine.Vector2
             public static SqrMagnitude ($a: UnityEngine.Vector2) : number
+            public static SqrMagnitude ($a: $Ref<UnityEngine.Vector2>) : number
             public SqrMagnitude () : number
             /** Returns a vector that is made from the smallest components of two vectors.
             */
             public static Min ($lhs: UnityEngine.Vector2, $rhs: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Min ($lhs: $Ref<UnityEngine.Vector2>, $rhs: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Returns a vector that is made from the largest components of two vectors.
             */
             public static Max ($lhs: UnityEngine.Vector2, $rhs: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static Max ($lhs: $Ref<UnityEngine.Vector2>, $rhs: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             /** Gradually changes a vector towards a desired goal over time.
             * @param $current The current position.
             * @param $target The position we are trying to reach.
@@ -764,6 +789,7 @@
             * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
             */
             public static SmoothDamp ($current: UnityEngine.Vector2, $target: UnityEngine.Vector2, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number, $maxSpeed: number) : UnityEngine.Vector2
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector2>, $target: $Ref<UnityEngine.Vector2>, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number, $maxSpeed: number) : UnityEngine.Vector2
             /** Gradually changes a vector towards a desired goal over time.
             * @param $current The current position.
             * @param $target The position we are trying to reach.
@@ -773,6 +799,7 @@
             * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
             */
             public static SmoothDamp ($current: UnityEngine.Vector2, $target: UnityEngine.Vector2, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number) : UnityEngine.Vector2
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector2>, $target: $Ref<UnityEngine.Vector2>, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number) : UnityEngine.Vector2
             /** Gradually changes a vector towards a desired goal over time.
             * @param $current The current position.
             * @param $target The position we are trying to reach.
@@ -782,6 +809,7 @@
             * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
             */
             public static SmoothDamp ($current: UnityEngine.Vector2, $target: UnityEngine.Vector2, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number, $maxSpeed: number, $deltaTime: number) : UnityEngine.Vector2
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector2>, $target: $Ref<UnityEngine.Vector2>, $currentVelocity: $Ref<UnityEngine.Vector2>, $smoothTime: number, $maxSpeed: number, $deltaTime: number) : UnityEngine.Vector2
             public static op_Addition ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2) : UnityEngine.Vector2
             public static op_Subtraction ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2) : UnityEngine.Vector2
             public static op_Multiply ($a: UnityEngine.Vector2, $b: UnityEngine.Vector2) : UnityEngine.Vector2
@@ -812,7 +840,7 @@
             /** Z component of the vector.
             */
             public z : number
-            /** Returns a normalized vector based on the current vector. The normalized vector has a magnitude of 1 and is in the same direction as the current vector. Returns a zero vector If the current vector is too small to be normalized.
+            /** The unit vector in the direction of the current vector. 
             */
             public get normalized(): UnityEngine.Vector3;
             /** Returns the length of this vector (Read Only).
@@ -851,12 +879,18 @@
             /** Shorthand for writing Vector3(float.NegativeInfinity, float.NegativeInfinity, float.NegativeInfinity).
             */
             public static get negativeInfinity(): UnityEngine.Vector3;
-            /** Spherically interpolates between two vectors.
+            /** Spherically interpolates between two three-dimensional vectors.
+            * @param $a The first Vector3 direction to interpolate between.
+            * @param $b The second Vector3 direction to interpolate between.
+            * @param $t The interpolation parameter with an expected value in the range [0,1].
+            * @returns The resulting spherically interpolated Vector3 direction. 
             */
             public static Slerp ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $t: number) : UnityEngine.Vector3
+            public static Slerp ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $t: number) : UnityEngine.Vector3
             /** Spherically interpolates between two vectors.
             */
             public static SlerpUnclamped ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $t: number) : UnityEngine.Vector3
+            public static SlerpUnclamped ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $t: number) : UnityEngine.Vector3
             /** Makes vectors normalized and orthogonal to each other.
             */
             public static OrthoNormalize ($normal: $Ref<UnityEngine.Vector3>, $tangent: $Ref<UnityEngine.Vector3>) : void
@@ -871,120 +905,163 @@
             * @returns The location that RotateTowards generates. 
             */
             public static RotateTowards ($current: UnityEngine.Vector3, $target: UnityEngine.Vector3, $maxRadiansDelta: number, $maxMagnitudeDelta: number) : UnityEngine.Vector3
-            /** Linearly interpolates between two points.
-            * @param $a Start value, returned when t = 0.
-            * @param $b End value, returned when t = 1.
-            * @param $t Value used to interpolate between a and b.
-            * @returns Interpolated value, equals to a + (b - a) * t. 
+            public static RotateTowards ($current: $Ref<UnityEngine.Vector3>, $target: $Ref<UnityEngine.Vector3>, $maxRadiansDelta: number, $maxMagnitudeDelta: number) : UnityEngine.Vector3
+            /** Interpolates linearly between two points.
+            * @param $a Start value. This value is returned when t = 0.
+            * @param $b End value. This value is returned when t = 1.
+            * @param $t Value used to interpolate between a and b. Values greater than one are clamped to 1. Values less than zero are clamped to 0.
+            * @returns Interpolated value. This value always lies on a line between points a and b. 
             */
             public static Lerp ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $t: number) : UnityEngine.Vector3
-            /** Linearly interpolates between two vectors.
+            public static Lerp ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $t: number) : UnityEngine.Vector3
+            /** Interpolates linearly between two vectors, allowing extrapolation beyond the end points.
+            * @param $a Start value. This value is returned when t = 0.
+            * @param $b End value. This value is returned when t = 1.
+            * @param $t Value used to interpolate between or beyond a and b.
+            * @returns Interpolated value. This value always lies on a line that passes through points a and b. 
             */
             public static LerpUnclamped ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $t: number) : UnityEngine.Vector3
-            /** Calculate a position between the points specified by current and target, moving no farther than the distance specified by maxDistanceDelta.
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $t: number) : UnityEngine.Vector3
+            /** Moves vector incrementally towards a target point.
             * @param $current The position to move from.
             * @param $target The position to move towards.
             * @param $maxDistanceDelta Distance to move current per call.
             * @returns The new position. 
             */
             public static MoveTowards ($current: UnityEngine.Vector3, $target: UnityEngine.Vector3, $maxDistanceDelta: number) : UnityEngine.Vector3
+            public static MoveTowards ($current: $Ref<UnityEngine.Vector3>, $target: $Ref<UnityEngine.Vector3>, $maxDistanceDelta: number) : UnityEngine.Vector3
             /** Gradually changes a vector towards a desired goal over time.
-            * @param $current The current position.
-            * @param $target The position we are trying to reach.
-            * @param $currentVelocity The current velocity, this value is modified by the function every time you call it.
+            * @param $current The initial position.
+            * @param $target The position to move towards.
+            * @param $currentVelocity The initial velocity. This value is modified by the function each time it runs in the Update function. Pass this parameter as a reference value. 
             * @param $smoothTime Approximately the time it will take to reach the target. A smaller value will reach the target faster.
-            * @param $maxSpeed Optionally allows you to clamp the maximum speed.
-            * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
+            * @param $maxSpeed The maximum speed to reach in the motion. By default, there is no maximum speed. 
+            * @param $deltaTime The time between calls to this function. The default value is Time.deltaTime, such that SmoothDamp is called once per frame.
             */
             public static SmoothDamp ($current: UnityEngine.Vector3, $target: UnityEngine.Vector3, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number, $maxSpeed: number) : UnityEngine.Vector3
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector3>, $target: $Ref<UnityEngine.Vector3>, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number, $maxSpeed: number) : UnityEngine.Vector3
             /** Gradually changes a vector towards a desired goal over time.
-            * @param $current The current position.
-            * @param $target The position we are trying to reach.
-            * @param $currentVelocity The current velocity, this value is modified by the function every time you call it.
+            * @param $current The initial position.
+            * @param $target The position to move towards.
+            * @param $currentVelocity The initial velocity. This value is modified by the function each time it runs in the Update function. Pass this parameter as a reference value. 
             * @param $smoothTime Approximately the time it will take to reach the target. A smaller value will reach the target faster.
-            * @param $maxSpeed Optionally allows you to clamp the maximum speed.
-            * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
+            * @param $maxSpeed The maximum speed to reach in the motion. By default, there is no maximum speed. 
+            * @param $deltaTime The time between calls to this function. The default value is Time.deltaTime, such that SmoothDamp is called once per frame.
             */
             public static SmoothDamp ($current: UnityEngine.Vector3, $target: UnityEngine.Vector3, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number) : UnityEngine.Vector3
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector3>, $target: $Ref<UnityEngine.Vector3>, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number) : UnityEngine.Vector3
             /** Gradually changes a vector towards a desired goal over time.
-            * @param $current The current position.
-            * @param $target The position we are trying to reach.
-            * @param $currentVelocity The current velocity, this value is modified by the function every time you call it.
+            * @param $current The initial position.
+            * @param $target The position to move towards.
+            * @param $currentVelocity The initial velocity. This value is modified by the function each time it runs in the Update function. Pass this parameter as a reference value. 
             * @param $smoothTime Approximately the time it will take to reach the target. A smaller value will reach the target faster.
-            * @param $maxSpeed Optionally allows you to clamp the maximum speed.
-            * @param $deltaTime The time since the last call to this function. By default Time.deltaTime.
+            * @param $maxSpeed The maximum speed to reach in the motion. By default, there is no maximum speed. 
+            * @param $deltaTime The time between calls to this function. The default value is Time.deltaTime, such that SmoothDamp is called once per frame.
             */
             public static SmoothDamp ($current: UnityEngine.Vector3, $target: UnityEngine.Vector3, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number, $maxSpeed: number, $deltaTime: number) : UnityEngine.Vector3
+            public static SmoothDamp ($current: $Ref<UnityEngine.Vector3>, $target: $Ref<UnityEngine.Vector3>, $currentVelocity: $Ref<UnityEngine.Vector3>, $smoothTime: number, $maxSpeed: number, $deltaTime: number) : UnityEngine.Vector3
             public get_Item ($index: number) : number
             public set_Item ($index: number, $value: number) : void
             /** Set x, y and z components of an existing Vector3.
+            * @param $newX X component value.
+            * @param $newY Y component value.
+            * @param $newZ Z component value.
             */
             public Set ($newX: number, $newY: number, $newZ: number) : void
             /** Multiplies two vectors component-wise.
             */
             public static Scale ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static Scale ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Multiplies every component of this vector by the same component of scale.
             */
             public Scale ($scale: UnityEngine.Vector3) : void
-            /** Cross Product of two vectors.
+            public Scale ($scale: $Ref<UnityEngine.Vector3>) : void
+            /** Calculates the cross product of two three-dimensional vectors.
+            * @param $lhs The first input vector.
+            * @param $rhs The second input vector.
+            * @returns The cross product of the lhs and rhs vectors. This vector is usually not normalized. 
             */
             public static Cross ($lhs: UnityEngine.Vector3, $rhs: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static Cross ($lhs: $Ref<UnityEngine.Vector3>, $rhs: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Returns true if the given vector is exactly equal to this vector.
             */
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Vector3) : boolean
-            /** Reflects a vector off the plane defined by a normal.
-            * @param $inDirection The direction vector towards the plane.
-            * @param $inNormal The normal vector that defines the plane.
+            public Equals ($other: $Ref<UnityEngine.Vector3>) : boolean
+            /** Reflects a vector off the plane defined by a normal vector.
+            * @param $inDirection The vector to be reflected in the plane.
+            * @param $inNormal The normal vector that defines the plane of reflection.
             */
             public static Reflect ($inDirection: UnityEngine.Vector3, $inNormal: UnityEngine.Vector3) : UnityEngine.Vector3
-            /** Returns a normalized vector based on the given vector. The normalized vector has a magnitude of 1 and is in the same direction as the given vector. Returns a zero vector If the given vector is too small to be normalized.
+            public static Reflect ($inDirection: $Ref<UnityEngine.Vector3>, $inNormal: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
+            /** Obtains the normalized version of an input vector.
             * @param $value The vector to be normalized.
             * @returns A new vector with the same direction as the original vector but with a magnitude of 1.0. 
             */
             public static Normalize ($value: UnityEngine.Vector3) : UnityEngine.Vector3
-            /** Makes this vector have a magnitude of 1.
+            public static Normalize ($value: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
+            /** Normalizes the magnitude of the current vector to 1 while maintaining the direction.
             */
             public Normalize () : void
-            /** Dot Product of two vectors.
+            /** Calculates the dot product of two three-dimensional vectors defined in the same coordinate space.
+            * @param $lhs The left operand of the dot product.
+            * @param $rhs The right operand of the dot product.
+            * @returns The dot product of the lhs and rhs vectors. 
             */
             public static Dot ($lhs: UnityEngine.Vector3, $rhs: UnityEngine.Vector3) : number
+            public static Dot ($lhs: $Ref<UnityEngine.Vector3>, $rhs: $Ref<UnityEngine.Vector3>) : number
             /** Projects a vector onto another vector.
+            * @param $vector The vector to project.
+            * @param $onNormal The vector to project onto. This vector doesn't need to be normalized.
+            * @returns The vector that results from the projection of vector. This vector points in the same direction as onNormal. 
             */
             public static Project ($vector: UnityEngine.Vector3, $onNormal: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static Project ($vector: $Ref<UnityEngine.Vector3>, $onNormal: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Projects a vector onto a plane.
             * @param $vector The vector to project on the plane.
             * @param $planeNormal The normal which defines the plane to project on.
-            * @returns The orthogonal projection of vector on the plane. 
+            * @returns The vector that results from projection of vector on the plane. 
             */
             public static ProjectOnPlane ($vector: UnityEngine.Vector3, $planeNormal: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static ProjectOnPlane ($vector: $Ref<UnityEngine.Vector3>, $planeNormal: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Calculates the angle between two vectors.
             * @param $from The vector from which the angular difference is measured.
             * @param $to The vector to which the angular difference is measured.
             * @returns The angle in degrees between the two vectors. 
             */
             public static Angle ($from: UnityEngine.Vector3, $to: UnityEngine.Vector3) : number
-            /** Calculates the signed angle between vectors from and to in relation to axis.
+            public static Angle ($from: $Ref<UnityEngine.Vector3>, $to: $Ref<UnityEngine.Vector3>) : number
+            /** Calculates the signed angle between two vectors, using a third vector to determine the sign.
             * @param $from The vector from which the angular difference is measured.
             * @param $to The vector to which the angular difference is measured.
-            * @param $axis A vector around which the other vectors are rotated.
+            * @param $axis The contextual direction for the calculation. 
             * @returns Returns the signed angle between from and to in degrees. 
             */
             public static SignedAngle ($from: UnityEngine.Vector3, $to: UnityEngine.Vector3, $axis: UnityEngine.Vector3) : number
-            /** Returns the distance between a and b.
+            public static SignedAngle ($from: $Ref<UnityEngine.Vector3>, $to: $Ref<UnityEngine.Vector3>, $axis: $Ref<UnityEngine.Vector3>) : number
+            /** Calculates the distance between two three-dimensional points.
+            * @param $a The first three-dimensional point as a Vector3.
+            * @param $b The second three-dimensional point as a Vector3.
+            * @returns The scalar distance between points a and b. 
             */
             public static Distance ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3) : number
+            public static Distance ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>) : number
             /** Returns a copy of vector with its magnitude clamped to maxLength.
             */
             public static ClampMagnitude ($vector: UnityEngine.Vector3, $maxLength: number) : UnityEngine.Vector3
+            public static ClampMagnitude ($vector: $Ref<UnityEngine.Vector3>, $maxLength: number) : UnityEngine.Vector3
             public static Magnitude ($vector: UnityEngine.Vector3) : number
+            public static Magnitude ($vector: $Ref<UnityEngine.Vector3>) : number
             public static SqrMagnitude ($vector: UnityEngine.Vector3) : number
+            public static SqrMagnitude ($vector: $Ref<UnityEngine.Vector3>) : number
             /** Returns a vector that is made from the smallest components of two vectors.
             */
             public static Min ($lhs: UnityEngine.Vector3, $rhs: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static Min ($lhs: $Ref<UnityEngine.Vector3>, $rhs: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Returns a vector that is made from the largest components of two vectors.
             */
             public static Max ($lhs: UnityEngine.Vector3, $rhs: UnityEngine.Vector3) : UnityEngine.Vector3
+            public static Max ($lhs: $Ref<UnityEngine.Vector3>, $rhs: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             public static op_Addition ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3) : UnityEngine.Vector3
             public static op_Subtraction ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3) : UnityEngine.Vector3
             public static op_UnaryNegation ($a: UnityEngine.Vector3) : UnityEngine.Vector3
@@ -1058,46 +1135,59 @@
             /** Linearly interpolates between two vectors.
             */
             public static Lerp ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4, $t: number) : UnityEngine.Vector4
+            public static Lerp ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>, $t: number) : UnityEngine.Vector4
             /** Linearly interpolates between two vectors.
             */
             public static LerpUnclamped ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4, $t: number) : UnityEngine.Vector4
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>, $t: number) : UnityEngine.Vector4
             /** Moves a point current towards target.
             */
             public static MoveTowards ($current: UnityEngine.Vector4, $target: UnityEngine.Vector4, $maxDistanceDelta: number) : UnityEngine.Vector4
+            public static MoveTowards ($current: $Ref<UnityEngine.Vector4>, $target: $Ref<UnityEngine.Vector4>, $maxDistanceDelta: number) : UnityEngine.Vector4
             /** Multiplies two vectors component-wise.
             */
             public static Scale ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : UnityEngine.Vector4
+            public static Scale ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>) : UnityEngine.Vector4
             /** Multiplies every component of this vector by the same component of scale.
             */
             public Scale ($scale: UnityEngine.Vector4) : void
+            public Scale ($scale: $Ref<UnityEngine.Vector4>) : void
             /** Returns true if the given vector is exactly equal to this vector.
             */
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Vector4) : boolean
+            public Equals ($other: $Ref<UnityEngine.Vector4>) : boolean
             /** Returns a normalized vector based on the given vector. The normalized vector has a magnitude of 1 and is in the same direction as the given vector. Returns a zero vector If the given vector is too small to be normalized.
             * @param $a The vector to be normalized.
             * @returns A new vector with the same direction as the original vector but with a magnitude of 1.0. 
             */
             public static Normalize ($a: UnityEngine.Vector4) : UnityEngine.Vector4
+            public static Normalize ($a: $Ref<UnityEngine.Vector4>) : UnityEngine.Vector4
             /** Makes this vector have a magnitude of 1.
             */
             public Normalize () : void
             /** Dot Product of two vectors.
             */
             public static Dot ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : number
+            public static Dot ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>) : number
             /** Projects a vector onto another vector.
             */
             public static Project ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : UnityEngine.Vector4
+            public static Project ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>) : UnityEngine.Vector4
             /** Returns the distance between a and b.
             */
             public static Distance ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : number
+            public static Distance ($a: $Ref<UnityEngine.Vector4>, $b: $Ref<UnityEngine.Vector4>) : number
             public static Magnitude ($a: UnityEngine.Vector4) : number
+            public static Magnitude ($a: $Ref<UnityEngine.Vector4>) : number
             /** Returns a vector that is made from the smallest components of two vectors.
             */
             public static Min ($lhs: UnityEngine.Vector4, $rhs: UnityEngine.Vector4) : UnityEngine.Vector4
+            public static Min ($lhs: $Ref<UnityEngine.Vector4>, $rhs: $Ref<UnityEngine.Vector4>) : UnityEngine.Vector4
             /** Returns a vector that is made from the largest components of two vectors.
             */
             public static Max ($lhs: UnityEngine.Vector4, $rhs: UnityEngine.Vector4) : UnityEngine.Vector4
+            public static Max ($lhs: $Ref<UnityEngine.Vector4>, $rhs: $Ref<UnityEngine.Vector4>) : UnityEngine.Vector4
             public static op_Addition ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : UnityEngine.Vector4
             public static op_Subtraction ($a: UnityEngine.Vector4, $b: UnityEngine.Vector4) : UnityEngine.Vector4
             public static op_UnaryNegation ($a: UnityEngine.Vector4) : UnityEngine.Vector4
@@ -1126,6 +1216,7 @@
             */
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
             public static SqrMagnitude ($a: UnityEngine.Vector4) : number
+            public static SqrMagnitude ($a: $Ref<UnityEngine.Vector4>) : number
             public SqrMagnitude () : number
             public constructor ($x: number, $y: number, $z: number, $w: number)
             public constructor ($x: number, $y: number, $z: number)
@@ -1165,9 +1256,11 @@
             * @returns A unit quaternion which rotates from fromDirection to toDirection. 
             */
             public static FromToRotation ($fromDirection: UnityEngine.Vector3, $toDirection: UnityEngine.Vector3) : UnityEngine.Quaternion
+            public static FromToRotation ($fromDirection: $Ref<UnityEngine.Vector3>, $toDirection: $Ref<UnityEngine.Vector3>) : UnityEngine.Quaternion
             /** Returns the Inverse of rotation.
             */
             public static Inverse ($rotation: UnityEngine.Quaternion) : UnityEngine.Quaternion
+            public static Inverse ($rotation: $Ref<UnityEngine.Quaternion>) : UnityEngine.Quaternion
             /** Spherically linear interpolates between unit quaternions a and b by a ratio of t.
             * @param $a Start unit quaternion value, returned when t = 0.
             * @param $b End unit quaternion value, returned when t = 1.
@@ -1192,19 +1285,26 @@
             /** Interpolates between a and b by t and normalizes the result afterwards. The parameter t is not clamped.
             */
             public static LerpUnclamped ($a: UnityEngine.Quaternion, $b: UnityEngine.Quaternion, $t: number) : UnityEngine.Quaternion
+            public static Slerp ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>, $t: number) : UnityEngine.Quaternion
+            public static SlerpUnclamped ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>, $t: number) : UnityEngine.Quaternion
+            public static Lerp ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>, $t: number) : UnityEngine.Quaternion
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>, $t: number) : UnityEngine.Quaternion
             /** Creates a rotation which rotates angle degrees around axis.
             */
             public static AngleAxis ($angle: number, $axis: UnityEngine.Vector3) : UnityEngine.Quaternion
+            public static AngleAxis ($angle: number, $axis: $Ref<UnityEngine.Vector3>) : UnityEngine.Quaternion
             /** Creates a rotation with the specified forward and upwards directions.
-            * @param $forward The direction to look in.
-            * @param $upwards The vector that defines in which direction up is.
+            * @param $forward The direction to look in, in world coordinates.
+            * @param $upwards The vector that defines in which direction up is, in world coordinates.
             */
             public static LookRotation ($forward: UnityEngine.Vector3, $upwards: UnityEngine.Vector3) : UnityEngine.Quaternion
+            public static LookRotation ($forward: $Ref<UnityEngine.Vector3>, $upwards: $Ref<UnityEngine.Vector3>) : UnityEngine.Quaternion
             /** Creates a rotation with the specified forward and upwards directions.
-            * @param $forward The direction to look in.
-            * @param $upwards The vector that defines in which direction up is.
+            * @param $forward The direction to look in, in world coordinates.
+            * @param $upwards The vector that defines in which direction up is, in world coordinates.
             */
             public static LookRotation ($forward: UnityEngine.Vector3) : UnityEngine.Quaternion
+            public static LookRotation ($forward: $Ref<UnityEngine.Vector3>) : UnityEngine.Quaternion
             public get_Item ($index: number) : number
             public set_Item ($index: number, $value: number) : void
             /** Set x, y, z and w components of an existing Quaternion.
@@ -1217,31 +1317,45 @@
             /** The dot product between two rotations.
             */
             public static Dot ($a: UnityEngine.Quaternion, $b: UnityEngine.Quaternion) : number
+            public static Dot ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>) : number
             /** Creates a rotation with the specified forward and upwards directions.
             * @param $view The direction to look in.
             * @param $up The vector that defines in which direction up is.
             */
             public SetLookRotation ($view: UnityEngine.Vector3) : void
+            public SetLookRotation ($view: $Ref<UnityEngine.Vector3>) : void
             /** Creates a rotation with the specified forward and upwards directions.
             * @param $view The direction to look in.
             * @param $up The vector that defines in which direction up is.
             */
             public SetLookRotation ($view: UnityEngine.Vector3, $up: UnityEngine.Vector3) : void
+            public SetLookRotation ($view: $Ref<UnityEngine.Vector3>, $up: $Ref<UnityEngine.Vector3>) : void
             /** Returns the angle in degrees between two rotations a and b. The resulting angle ranges from 0 to 180.
             */
             public static Angle ($a: UnityEngine.Quaternion, $b: UnityEngine.Quaternion) : number
-            /** Returns a rotation that rotates z degrees around the z axis, x degrees around the x axis, and y degrees around the y axis; applied in that order.
+            public static Angle ($a: $Ref<UnityEngine.Quaternion>, $b: $Ref<UnityEngine.Quaternion>) : number
+            /** Converts an input Euler angle rotation specified as three floats to a Quaternion.
+            * @param $x Rotation in degrees around the x-axis.
+            * @param $y Rotation in degrees around the y-axis.
+            * @param $z Rotation in degrees around the z-axis.
+            * @returns The Euler angle rotation specified by the angles x,y,z converted to a Quaternion. The rotation order is ZXY. 
             */
             public static Euler ($x: number, $y: number, $z: number) : UnityEngine.Quaternion
-            /** Returns a rotation that rotates z degrees around the z axis, x degrees around the x axis, and y degrees around the y axis.
+            /** Converts an input Euler angle rotation specified as a Vector3 to a Quaternion.
+            * @param $euler The x,y,z vector components of euler represent the input Euler angle rotations in degrees around the corresponding axes.
+            * @returns The Euler angle rotation specified by the angles euler.x,euler.y,euler.z converted to a Quaternion. The rotation order is ZXY. 
             */
             public static Euler ($euler: UnityEngine.Vector3) : UnityEngine.Quaternion
-            /** Converts a rotation to angle-axis representation (angles in degrees).
+            public static Euler ($euler: $Ref<UnityEngine.Vector3>) : UnityEngine.Quaternion
+            /** Converts a rotation to angle-axis representation.
+            * @param $angle The rotation angle in degrees. The value is in the range [0, 360].
+            * @param $axis The axis of rotation as a normalized Vector3. If the quaternion represents no rotation, the axis defaults to Vector3.right.
             */
             public ToAngleAxis ($angle: $Ref<number>, $axis: $Ref<UnityEngine.Vector3>) : void
             /** Creates a rotation which rotates from fromDirection to toDirection.
             */
             public SetFromToRotation ($fromDirection: UnityEngine.Vector3, $toDirection: UnityEngine.Vector3) : void
+            public SetFromToRotation ($fromDirection: $Ref<UnityEngine.Vector3>, $toDirection: $Ref<UnityEngine.Vector3>) : void
             /** Rotates a rotation from towards to.
             * @param $from The unit quaternion to be aligned with to.
             * @param $to The target unit quaternion.
@@ -1249,12 +1363,23 @@
             * @returns A unit quaternion rotated towards to by an angular step of maxDegreesDelta. 
             */
             public static RotateTowards ($from: UnityEngine.Quaternion, $to: UnityEngine.Quaternion, $maxDegreesDelta: number) : UnityEngine.Quaternion
+            public static RotateTowards ($from: $Ref<UnityEngine.Quaternion>, $to: $Ref<UnityEngine.Quaternion>, $maxDegreesDelta: number) : UnityEngine.Quaternion
             /** Converts this quaternion to a quaternion with the same orientation but with a magnitude of 1.0.
             */
             public static Normalize ($q: UnityEngine.Quaternion) : UnityEngine.Quaternion
+            public static Normalize ($q: $Ref<UnityEngine.Quaternion>) : UnityEngine.Quaternion
             public Normalize () : void
+            /** Performs exact binary comparison of each Quaternion component (x, y, z, w).
+            * @param $other The quaternion to compare with.
+            * @returns true if the quaternion components (x, y, z, w) are exactly equal. 
+            */
             public Equals ($other: any) : boolean
+            /** Performs exact binary comparison of each Quaternion component (x, y, z, w).
+            * @param $other The quaternion to compare with.
+            * @returns true if the quaternion components (x, y, z, w) are exactly equal. 
+            */
             public Equals ($other: UnityEngine.Quaternion) : boolean
+            public Equals ($other: $Ref<UnityEngine.Quaternion>) : boolean
             /** Returns a formatted string for this quaternion.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -1289,43 +1414,10 @@
             /** Alpha component of the color (0 is transparent, 1 is opaque).
             */
             public a : number
-            /** Solid red. RGBA is (1, 0, 0, 1).
-            */
-            public static get red(): UnityEngine.Color;
-            /** Solid green. RGBA is (0, 1, 0, 1).
-            */
-            public static get green(): UnityEngine.Color;
-            /** Solid blue. RGBA is (0, 0, 1, 1).
-            */
-            public static get blue(): UnityEngine.Color;
-            /** Solid white. RGBA is (1, 1, 1, 1).
-            */
-            public static get white(): UnityEngine.Color;
-            /** Solid black. RGBA is (0, 0, 0, 1).
-            */
-            public static get black(): UnityEngine.Color;
-            /** Yellow. RGBA is (1, 0.92, 0.016, 1), but the color is nice to look at!
-            */
-            public static get yellow(): UnityEngine.Color;
-            /** Cyan. RGBA is (0, 1, 1, 1).
-            */
-            public static get cyan(): UnityEngine.Color;
-            /** Magenta. RGBA is (1, 0, 1, 1).
-            */
-            public static get magenta(): UnityEngine.Color;
-            /** Gray. RGBA is (0.5, 0.5, 0.5, 1).
-            */
-            public static get gray(): UnityEngine.Color;
-            /** English spelling for gray. RGBA is the same (0.5, 0.5, 0.5, 1).
-            */
-            public static get grey(): UnityEngine.Color;
-            /** Completely transparent. RGBA is (0, 0, 0, 0).
-            */
-            public static get clear(): UnityEngine.Color;
             /** The grayscale value of the color. (Read Only)
             */
             public get grayscale(): number;
-            /** A linear value of an sRGB color.
+            /** A color value in linear space converted from an sRGB value.
             */
             public get linear(): UnityEngine.Color;
             /** A version of the color that has had the gamma curve applied.
@@ -1334,6 +1426,633 @@
             /** Returns the maximum color component value: Max(r,g,b).
             */
             public get maxColorComponent(): number;
+            /** 
+            Color Preset of RGBA(0.9411765f, 0.9725491f, 1f, 1f)
+            */
+            public static get aliceBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9803922f, 0.9215687f, 0.8431373f, 1f)
+            */
+            public static get antiqueWhite(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4980392f, 1f, 0.8313726f, 1f)
+            */
+            public static get aquamarine(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9411765f, 1f, 1f, 1f)
+            */
+            public static get azure(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9607844f, 0.9607844f, 0.8627452f, 1f)
+            */
+            public static get beige(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.8941177f, 0.7686275f, 1f)
+            */
+            public static get bisque(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 0f, 1f)
+            */
+            public static get black(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9215687f, 0.8039216f, 1f)
+            */
+            public static get blanchedAlmond(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 1f, 1f)
+            */
+            public static get blue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5411765f, 0.1686275f, 0.8862746f, 1f)
+            */
+            public static get blueViolet(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6470588f, 0.1647059f, 0.1647059f, 1f)
+            */
+            public static get brown(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8705883f, 0.7215686f, 0.5294118f, 1f)
+            */
+            public static get burlywood(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.372549f, 0.6196079f, 0.627451f, 1f)
+            */
+            public static get cadetBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4980392f, 1f, 0f, 1f)
+            */
+            public static get chartreuse(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8235295f, 0.4117647f, 0.1176471f, 1f)
+            */
+            public static get chocolate(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 0f, 0f)
+            */
+            public static get clear(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.4980392f, 0.3137255f, 1f)
+            */
+            public static get coral(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.3921569f, 0.5843138f, 0.9294118f, 1f)
+            */
+            public static get cornflowerBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9725491f, 0.8627452f, 1f)
+            */
+            public static get cornsilk(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8627452f, 0.07843138f, 0.2352941f, 1f)
+            */
+            public static get crimson(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 1f, 1f, 1f)
+            */
+            public static get cyan(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 0.5450981f, 1f)
+            */
+            public static get darkBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.5450981f, 0.5450981f, 1f)
+            */
+            public static get darkCyan(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7215686f, 0.5254902f, 0.04313726f, 1f)
+            */
+            public static get darkGoldenRod(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6627451f, 0.6627451f, 0.6627451f, 1f)
+            */
+            public static get darkGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.3921569f, 0f, 1f)
+            */
+            public static get darkGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7411765f, 0.7176471f, 0.4196079f, 1f)
+            */
+            public static get darkKhaki(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5450981f, 0f, 0.5450981f, 1f)
+            */
+            public static get darkMagenta(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.3333333f, 0.4196079f, 0.1843137f, 1f)
+            */
+            public static get darkOliveGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.5490196f, 0f, 1f)
+            */
+            public static get darkOrange(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6f, 0.1960784f, 0.8000001f, 1f)
+            */
+            public static get darkOrchid(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5450981f, 0f, 0f, 1f)
+            */
+            public static get darkRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9137256f, 0.5882353f, 0.4784314f, 1f)
+            */
+            public static get darkSalmon(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5607843f, 0.7372549f, 0.5607843f, 1f)
+            */
+            public static get darkSeaGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.282353f, 0.2392157f, 0.5450981f, 1f)
+            */
+            public static get darkSlateBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1843137f, 0.3098039f, 0.3098039f, 1f)
+            */
+            public static get darkSlateGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.8078432f, 0.8196079f, 1f)
+            */
+            public static get darkTurquoise(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5803922f, 0f, 0.8274511f, 1f)
+            */
+            public static get darkViolet(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.07843138f, 0.5764706f, 1f)
+            */
+            public static get deepPink(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.7490196f, 1f, 1f)
+            */
+            public static get deepSkyBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4117647f, 0.4117647f, 0.4117647f, 1f)
+            */
+            public static get dimGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1176471f, 0.5647059f, 1f, 1f)
+            */
+            public static get dodgerBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6980392f, 0.1333333f, 0.1333333f, 1f)
+            */
+            public static get firebrick(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9803922f, 0.9411765f, 1f)
+            */
+            public static get floralWhite(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1333333f, 0.5450981f, 0.1333333f, 1f)
+            */
+            public static get forestGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8627452f, 0.8627452f, 0.8627452f, 1f)
+            */
+            public static get gainsboro(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9725491f, 0.9725491f, 1f, 1f)
+            */
+            public static get ghostWhite(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.8431373f, 0f, 1f)
+            */
+            public static get gold(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.854902f, 0.6470588f, 0.1254902f, 1f)
+            */
+            public static get goldenRod(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5f, 0.5f, 0.5f, 1f)
+            */
+            public static get gray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5f, 0.5f, 0.5f, 1f)
+            */
+            public static get grey(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1f, 0.1f, 0.1f, 1f)
+            */
+            public static get gray1(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.2f, 0.2f, 0.2f, 1f)
+            */
+            public static get gray2(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.3f, 0.3f, 0.3f, 1f)
+            */
+            public static get gray3(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4f, 0.4f, 0.4f, 1f)
+            */
+            public static get gray4(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5f, 0.5f, 0.5f, 1f)
+            */
+            public static get gray5(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6f, 0.6f, 0.6f, 1f)
+            */
+            public static get gray6(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7f, 0.7f, 0.7f, 1f)
+            */
+            public static get gray7(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8f, 0.8f, 0.8f, 1f)
+            */
+            public static get gray8(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9f, 0.9f, 0.9f, 1f)
+            */
+            public static get gray9(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 1f, 0f, 1f)
+            */
+            public static get green(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6784314f, 1f, 0.1843137f, 1f)
+            */
+            public static get greenYellow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9411765f, 1f, 0.9411765f, 1f)
+            */
+            public static get honeydew(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.4117647f, 0.7058824f, 1f)
+            */
+            public static get hotPink(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8039216f, 0.3607843f, 0.3607843f, 1f)
+            */
+            public static get indianRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.2941177f, 0f, 0.509804f, 1f)
+            */
+            public static get indigo(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 1f, 0.9411765f, 1f)
+            */
+            public static get ivory(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9411765f, 0.9019608f, 0.5490196f, 1f)
+            */
+            public static get khaki(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9019608f, 0.9019608f, 0.9803922f, 1f)
+            */
+            public static get lavender(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9411765f, 0.9607844f, 1f)
+            */
+            public static get lavenderBlush(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4862745f, 0.9882354f, 0f, 1f)
+            */
+            public static get lawnGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9803922f, 0.8039216f, 1f)
+            */
+            public static get lemonChiffon(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6784314f, 0.8470589f, 0.9019608f, 1f)
+            */
+            public static get lightBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9411765f, 0.5019608f, 0.5019608f, 1f)
+            */
+            public static get lightCoral(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8784314f, 1f, 1f, 1f)
+            */
+            public static get lightCyan(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9333334f, 0.8666667f, 0.509804f, 1f)
+            */
+            public static get lightGoldenRod(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9803922f, 0.9803922f, 0.8235295f, 1f)
+            */
+            public static get lightGoldenRodYellow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8274511f, 0.8274511f, 0.8274511f, 1f)
+            */
+            public static get lightGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5647059f, 0.9333334f, 0.5647059f, 1f)
+            */
+            public static get lightGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.7137255f, 0.7568628f, 1f)
+            */
+            public static get lightPink(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.627451f, 0.4784314f, 1f)
+            */
+            public static get lightSalmon(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1254902f, 0.6980392f, 0.6666667f, 1f)
+            */
+            public static get lightSeaGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5294118f, 0.8078432f, 0.9803922f, 1f)
+            */
+            public static get lightSkyBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5176471f, 0.4392157f, 1f, 1f)
+            */
+            public static get lightSlateBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4666667f, 0.5333334f, 0.6f, 1f)
+            */
+            public static get lightSlateGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6901961f, 0.7686275f, 0.8705883f, 1f)
+            */
+            public static get lightSteelBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 1f, 0.8784314f, 1f)
+            */
+            public static get lightYellow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1960784f, 0.8039216f, 0.1960784f, 1f)
+            */
+            public static get limeGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9803922f, 0.9411765f, 0.9019608f, 1f)
+            */
+            public static get linen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0f, 1f, 1f)
+            */
+            public static get magenta(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6901961f, 0.1882353f, 0.3764706f, 1f)
+            */
+            public static get maroon(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4f, 0.8039216f, 0.6666667f, 1f)
+            */
+            public static get mediumAquamarine(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 0.8039216f, 1f)
+            */
+            public static get mediumBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7294118f, 0.3333333f, 0.8274511f, 1f)
+            */
+            public static get mediumOrchid(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5764706f, 0.4392157f, 0.8588236f, 1f)
+            */
+            public static get mediumPurple(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.2352941f, 0.7019608f, 0.4431373f, 1f)
+            */
+            public static get mediumSeaGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.482353f, 0.4078432f, 0.9333334f, 1f)
+            */
+            public static get mediumSlateBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.9803922f, 0.6039216f, 1f)
+            */
+            public static get mediumSpringGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.282353f, 0.8196079f, 0.8000001f, 1f)
+            */
+            public static get mediumTurquoise(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7803922f, 0.08235294f, 0.5215687f, 1f)
+            */
+            public static get mediumVioletRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.09803922f, 0.09803922f, 0.4392157f, 1f)
+            */
+            public static get midnightBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9607844f, 1f, 0.9803922f, 1f)
+            */
+            public static get mintCream(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.8941177f, 0.882353f, 1f)
+            */
+            public static get mistyRose(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.8941177f, 0.7098039f, 1f)
+            */
+            public static get moccasin(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.8705883f, 0.6784314f, 1f)
+            */
+            public static get navajoWhite(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0f, 0.5019608f, 1f)
+            */
+            public static get navyBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9921569f, 0.9607844f, 0.9019608f, 1f)
+            */
+            public static get oldLace(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5019608f, 0.5019608f, 0f, 1f)
+            */
+            public static get olive(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4196079f, 0.5568628f, 0.1372549f, 1f)
+            */
+            public static get oliveDrab(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.6470588f, 0f, 1f)
+            */
+            public static get orange(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.2705882f, 0f, 1f)
+            */
+            public static get orangeRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.854902f, 0.4392157f, 0.8392158f, 1f)
+            */
+            public static get orchid(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9333334f, 0.909804f, 0.6666667f, 1f)
+            */
+            public static get paleGoldenRod(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5960785f, 0.9843138f, 0.5960785f, 1f)
+            */
+            public static get paleGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6862745f, 0.9333334f, 0.9333334f, 1f)
+            */
+            public static get paleTurquoise(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8588236f, 0.4392157f, 0.5764706f, 1f)
+            */
+            public static get paleVioletRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.937255f, 0.8352942f, 1f)
+            */
+            public static get papayaWhip(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.854902f, 0.7254902f, 1f)
+            */
+            public static get peachPuff(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8039216f, 0.5215687f, 0.2470588f, 1f)
+            */
+            public static get peru(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.7529413f, 0.7960785f, 1f)
+            */
+            public static get pink(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8666667f, 0.627451f, 0.8666667f, 1f)
+            */
+            public static get plum(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6901961f, 0.8784314f, 0.9019608f, 1f)
+            */
+            public static get powderBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.627451f, 0.1254902f, 0.9411765f, 1f)
+            */
+            public static get purple(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4f, 0.2f, 0.6f, 1f)
+            */
+            public static get rebeccaPurple(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0f, 0f, 1f)
+            */
+            public static get red(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7372549f, 0.5607843f, 0.5607843f, 1f)
+            */
+            public static get rosyBrown(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.254902f, 0.4117647f, 0.882353f, 1f)
+            */
+            public static get royalBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5450981f, 0.2705882f, 0.07450981f, 1f)
+            */
+            public static get saddleBrown(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9803922f, 0.5019608f, 0.4470589f, 1f)
+            */
+            public static get salmon(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9568628f, 0.6431373f, 0.3764706f, 1f)
+            */
+            public static get sandyBrown(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1803922f, 0.5450981f, 0.3411765f, 1f)
+            */
+            public static get seaGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9607844f, 0.9333334f, 1f)
+            */
+            public static get seashell(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.627451f, 0.3215686f, 0.1764706f, 1f)
+            */
+            public static get sienna(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.7529413f, 0.7529413f, 0.7529413f, 1f)
+            */
+            public static get silver(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5294118f, 0.8078432f, 0.9215687f, 1f)
+            */
+            public static get skyBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4156863f, 0.3529412f, 0.8039216f, 1f)
+            */
+            public static get slateBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.4392157f, 0.5019608f, 0.5647059f, 1f)
+            */
+            public static get slateGray(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9803922f, 0.9803922f, 1f)
+            */
+            public static get snow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8627452f, 0.1921569f, 0.1960784f, 1f)
+            */
+            public static get softRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.1882353f, 0.682353f, 0.7490196f, 1f)
+            */
+            public static get softBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.5490196f, 0.7882354f, 0.1411765f, 1f)
+            */
+            public static get softGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.9333334f, 0.5490196f, 1f)
+            */
+            public static get softYellow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 1f, 0.4980392f, 1f)
+            */
+            public static get springGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.2745098f, 0.509804f, 0.7058824f, 1f)
+            */
+            public static get steelBlue(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8235295f, 0.7058824f, 0.5490196f, 1f)
+            */
+            public static get tan(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0f, 0.5019608f, 0.5019608f, 1f)
+            */
+            public static get teal(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8470589f, 0.7490196f, 0.8470589f, 1f)
+            */
+            public static get thistle(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.3882353f, 0.2784314f, 1f)
+            */
+            public static get tomato(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.2509804f, 0.8784314f, 0.8156863f, 1f)
+            */
+            public static get turquoise(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9333334f, 0.509804f, 0.9333334f, 1f)
+            */
+            public static get violet(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.8156863f, 0.1254902f, 0.5647059f, 1f)
+            */
+            public static get violetRed(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9607844f, 0.8705883f, 0.7019608f, 1f)
+            */
+            public static get wheat(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 1f, 1f, 1f)
+            */
+            public static get white(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.9607844f, 0.9607844f, 0.9607844f, 1f)
+            */
+            public static get whiteSmoke(): UnityEngine.Color;
+            /** Color Preset of RGBA(1f, 0.92f, 0.016f, 1f).
+            */
+            public static get yellow(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(0.6039216f, 0.8039216f, 0.1960784f, 1f)
+            */
+            public static get yellowGreen(): UnityEngine.Color;
+            /** 
+            Color Preset of RGBA(1f, 0.92f, 0.016f, 1f)
+            */
+            public static get yellowNice(): UnityEngine.Color;
             /** Returns a formatted string of this color.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -1349,25 +2068,42 @@
             * @param $formatProvider An object that specifies culture-specific formatting.
             */
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
+            /** Returns true if the given color is exactly equal to this color, i.e. if the red, green, blue, and alpha values are exactly the same.
+            * @param $other The other Color that is used for the equality check.
+            * @returns True if the given color is exactly equal to this color. 
+            */
             public Equals ($other: any) : boolean
+            /** Returns true if the given color is exactly equal to this color, i.e. if the red, green, blue, and alpha values are exactly the same.
+            * @param $other The other Color that is used for the equality check.
+            * @returns True if the given color is exactly equal to this color. 
+            */
             public Equals ($other: UnityEngine.Color) : boolean
+            public Equals ($other: $Ref<UnityEngine.Color>) : boolean
             public static op_Addition ($a: UnityEngine.Color, $b: UnityEngine.Color) : UnityEngine.Color
             public static op_Subtraction ($a: UnityEngine.Color, $b: UnityEngine.Color) : UnityEngine.Color
             public static op_Multiply ($a: UnityEngine.Color, $b: UnityEngine.Color) : UnityEngine.Color
+            public static op_Multiply ($a: UnityEngine.Color, $b: UnityEngine.Vector4) : UnityEngine.Color
             public static op_Multiply ($a: UnityEngine.Color, $b: number) : UnityEngine.Color
             public static op_Multiply ($b: number, $a: UnityEngine.Color) : UnityEngine.Color
             public static op_Division ($a: UnityEngine.Color, $b: number) : UnityEngine.Color
             public static op_Equality ($lhs: UnityEngine.Color, $rhs: UnityEngine.Color) : boolean
             public static op_Inequality ($lhs: UnityEngine.Color, $rhs: UnityEngine.Color) : boolean
-            /** Linearly interpolates between colors a and b by t.
-            * @param $a Color a.
-            * @param $b Color b.
-            * @param $t Float for combining a and b.
+            /** Linearly interpolates between colors a and b using the interpolation ratio t.
+            * @param $a The start color, returned when t = 0.
+            * @param $b The end color, returned when t = 1.
+            * @param $t The interpolation ratio. Will be clamped to the range [0; 1].
+            * @returns The color resulting from linear interpolation between a and b. 
             */
             public static Lerp ($a: UnityEngine.Color, $b: UnityEngine.Color, $t: number) : UnityEngine.Color
-            /** Linearly interpolates between colors a and b by t.
+            public static Lerp ($a: $Ref<UnityEngine.Color>, $b: $Ref<UnityEngine.Color>, $t: number) : UnityEngine.Color
+            /** Linearly interpolates between colors a and b using the interpolation ratio t.
+            * @param $a The start color, returned when t = 0.
+            * @param $b The end color, returned when t = 1.
+            * @param $t The interpolation ratio. The ratio will not be clamped, and can be outside of the [0; 1] range.
+            * @returns The color resulting from linear interpolation between a and b. 
             */
             public static LerpUnclamped ($a: UnityEngine.Color, $b: UnityEngine.Color, $t: number) : UnityEngine.Color
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Color>, $b: $Ref<UnityEngine.Color>, $t: number) : UnityEngine.Color
             public static op_Implicit ($c: UnityEngine.Color) : UnityEngine.Vector4
             public static op_Implicit ($v: UnityEngine.Vector4) : UnityEngine.Color
             public get_Item ($index: number) : number
@@ -1379,6 +2115,7 @@
             * @param $V Output variable for value.
             */
             public static RGBToHSV ($rgbColor: UnityEngine.Color, $H: $Ref<number>, $S: $Ref<number>, $V: $Ref<number>) : void
+            public static RGBToHSV ($rgbColor: $Ref<UnityEngine.Color>, $H: $Ref<number>, $S: $Ref<number>, $V: $Ref<number>) : void
             /** Creates an RGB colour from HSV input.
             * @param $H Hue [0..1].
             * @param $S Saturation [0..1].
@@ -1411,6 +2148,7 @@
             */
             public get hideFlags(): UnityEngine.HideFlags;
             public set hideFlags(value: UnityEngine.HideFlags);
+            public GetEntityId () : UnityEngine.EntityId
             /** Gets  the instance ID of the object.
             * @returns Returns the instance ID of the object. 
             */
@@ -1492,37 +2230,37 @@
             */
             public static Instantiate ($original: UnityEngine.Object, $parent: UnityEngine.Transform, $instantiateInWorldSpace: boolean) : UnityEngine.Object
             public static Instantiate ($original: UnityEngine.Object, $parent: UnityEngine.Transform, $worldPositionStays: boolean) : UnityEngine.Object
-            /** Removes a GameObject, component or asset.
+            /** Removes a GameObject, component, or asset.
             * @param $obj The object to destroy.
             * @param $t The optional amount of time to delay before destroying the object.
             */
             public static Destroy ($obj: UnityEngine.Object, $t: number) : void
-            /** Removes a GameObject, component or asset.
+            /** Removes a GameObject, component, or asset.
             * @param $obj The object to destroy.
             * @param $t The optional amount of time to delay before destroying the object.
             */
             public static Destroy ($obj: UnityEngine.Object) : void
-            /** Destroys the object obj immediately. You are strongly recommended to use Destroy instead.
+            /** Destroys the specified object immediately. Use with caution and in Edit mode only.
             * @param $obj Object to be destroyed.
             * @param $allowDestroyingAssets Set to true to allow assets to be destroyed.
             */
             public static DestroyImmediate ($obj: UnityEngine.Object, $allowDestroyingAssets: boolean) : void
-            /** Destroys the object obj immediately. You are strongly recommended to use Destroy instead.
+            /** Destroys the specified object immediately. Use with caution and in Edit mode only.
             * @param $obj Object to be destroyed.
             * @param $allowDestroyingAssets Set to true to allow assets to be destroyed.
             */
             public static DestroyImmediate ($obj: UnityEngine.Object) : void
             /** Retrieves a list of all loaded objects of Type type.
-            * @param $type The type of object to find.
+            * @param $type The type of object to find. Must be a reference type derived from UnityEngine.Object.
             * @param $findObjectsInactive Whether to include components attached to inactive GameObjects. If you don't specify this parameter, this function doesn't include inactive objects in the results.
-            * @param $sortMode Whether and how to sort the returned array. Not sorting the array makes this function run significantly faster.
+            * @param $sortMode Whether and how to sort the returned array. Not sorting saves time, which can be significant if the search returns many objects.
             * @returns The array of objects found matching the type specified. 
             */
             public static FindObjectsByType ($type: System.Type, $sortMode: UnityEngine.FindObjectsSortMode) : System.Array$1<UnityEngine.Object>
             /** Retrieves a list of all loaded objects of Type type.
-            * @param $type The type of object to find.
+            * @param $type The type of object to find. Must be a reference type derived from UnityEngine.Object.
             * @param $findObjectsInactive Whether to include components attached to inactive GameObjects. If you don't specify this parameter, this function doesn't include inactive objects in the results.
-            * @param $sortMode Whether and how to sort the returned array. Not sorting the array makes this function run significantly faster.
+            * @param $sortMode Whether and how to sort the returned array. Not sorting saves time, which can be significant if the search returns many objects.
             * @returns The array of objects found matching the type specified. 
             */
             public static FindObjectsByType ($type: System.Type, $findObjectsInactive: UnityEngine.FindObjectsInactive, $sortMode: UnityEngine.FindObjectsSortMode) : System.Array$1<UnityEngine.Object>
@@ -1566,6 +2304,9 @@
             /** The Transform attached to the GameObject (Read Only).
             */
             public get transform(): UnityEngine.Transform;
+            /** The TransformHandle of the GameObject (Read Only).
+            */
+            public get transformHandle(): UnityEngine.TransformHandle;
             /** Integer identifying the layer the GameObject is assigned to.
             */
             public get layer(): number;
@@ -1758,22 +2499,18 @@
             * @param $options Whether an error should be raised if the method doesn't exist on the target object.
             */
             public BroadcastMessage ($methodName: string) : void
-            /** Finds and returns a GameObject with the specified name.
-            * @param $name The name of the GameObject to find.
+            /** Finds and returns a GameObject with the specified name or hierarchy path.
+            * @param $name The name or hierarchy path of the GameObject to find.
             */
             public static Find ($name: string) : UnityEngine.GameObject
-            public static SetGameObjectsActive ($instanceIDs: Unity.Collections.NativeArray$1<number>, $active: boolean) : void
-            public static InstantiateGameObjects ($sourceInstanceID: number, $count: number, $newInstanceIDs: Unity.Collections.NativeArray$1<number>, $newTransformInstanceIDs: Unity.Collections.NativeArray$1<number>, $destinationScene?: UnityEngine.SceneManagement.Scene) : void
-            /** Retrieves the Scene which contains the GameObject with the specified instance ID.
-            * @param $instanceID The instance ID of the GameObject.
-            * @returns The Scene the GameObject with the specified instance ID is part of. 
-            */
-            public static GetScene ($instanceID: number) : UnityEngine.SceneManagement.Scene
+            public static SetGameObjectsActive ($entityIds: Unity.Collections.NativeArray$1<UnityEngine.EntityId>, $active: boolean) : void
+            public static InstantiateGameObjects ($sourceEntityId: UnityEngine.EntityId, $count: number, $newEntityIds: Unity.Collections.NativeArray$1<UnityEngine.EntityId>, $newTransformEntityIds: Unity.Collections.NativeArray$1<UnityEngine.EntityId>, $destinationScene?: UnityEngine.SceneManagement.Scene) : void
+            public static GetScene ($entityId: UnityEngine.EntityId) : UnityEngine.SceneManagement.Scene
             public constructor ($name: string)
             public constructor ()
             public constructor ($name: string, ...components: System.Type[])
         }
-        /** Base class for everything attached to a GameObject.
+        /** Base class for everything that can be attached to a GameObject.
         */
         class Component extends UnityEngine.Object
         {
@@ -1781,6 +2518,9 @@
             /** The Transform attached to this GameObject.
             */
             public get transform(): UnityEngine.Transform;
+            /** The TransformHandle of this GameObject.
+            */
+            public get transformHandle(): UnityEngine.TransformHandle;
             /** The game object this component is attached to. A component is always attached to a game object.
             */
             public get gameObject(): UnityEngine.GameObject;
@@ -1795,7 +2535,7 @@
             public GetComponent ($type: System.Type) : UnityEngine.Component
             /** The non-generic version of this method.
             * @param $type The type of component to search for.
-            * @param $component The output argument that will contain the component or null.
+            * @param $component The output argument that contains the component or null.
             * @returns Returns true if the component is found, false otherwise. 
             */
             public TryGetComponent ($type: System.Type, $component: $Ref<UnityEngine.Component>) : boolean
@@ -1825,19 +2565,19 @@
             public GetComponentsInChildren ($t: System.Type) : System.Array$1<UnityEngine.Component>
             /** The non-generic version of this method.
             * @param $t The type of component to search for.
-            * @param $includeInactive Whether to include inactive parent GameObjects in the search.
+            * @param $includeInactive Whether to include inactive GameObjects in the search.
             * @returns A Component of the matching type, otherwise null if no Component is found. 
             */
             public GetComponentInParent ($t: System.Type, $includeInactive: boolean) : UnityEngine.Component
             /** The non-generic version of this method.
             * @param $t The type of component to search for.
-            * @param $includeInactive Whether to include inactive parent GameObjects in the search.
+            * @param $includeInactive Whether to include inactive GameObjects in the search.
             * @returns A Component of the matching type, otherwise null if no Component is found. 
             */
             public GetComponentInParent ($t: System.Type) : UnityEngine.Component
             /** The non-generic version of this method.
             * @param $t The type of component to search for.
-            * @param $includeInactive Whether to include inactive parent GameObjects in the search.
+            * @param $includeInactive Whether to include inactive GameObjects in the search.
             * @returns An array of all found components matching the specified type. 
             */
             public GetComponentsInParent ($t: System.Type, $includeInactive: boolean) : System.Array$1<UnityEngine.Component>
@@ -2022,33 +2762,59 @@
             */
             public SetParent ($parent: UnityEngine.Transform, $worldPositionStays: boolean) : void
             /** Sets the world space position and rotation of the Transform component.
+            * @param $position The world space position to apply to the transform.
+            * @param $rotation The world space rotation to apply to the transform.
             */
             public SetPositionAndRotation ($position: UnityEngine.Vector3, $rotation: UnityEngine.Quaternion) : void
             /** Sets the position and rotation of the Transform component in local space (i.e. relative to its parent transform).
+            * @param $localPosition The local space position to apply to the transform.
+            * @param $localRotation The local space rotation to apply to the transform.
             */
             public SetLocalPositionAndRotation ($localPosition: UnityEngine.Vector3, $localRotation: UnityEngine.Quaternion) : void
-            /** Gets the position and rotation of the Transform component in world space.
+            /** Updates the value of the out parameters position and rotation with the transform's current position and rotation in world space (that is, relative to the scene's origin coordinates).
+            * @param $position Out parameter that will receive the position of the transform in world space.
+            * @param $rotation Out parameter that will receive the rotation of the transform in world space.
             */
             public GetPositionAndRotation ($position: $Ref<UnityEngine.Vector3>, $rotation: $Ref<UnityEngine.Quaternion>) : void
-            /** Gets the position and rotation of the Transform component in local space (that is, relative to its parent transform).
+            /** Updates the value of the out parameters localPosition and localRotation with the transform's current position and rotation in local space (that is, relative to its parent's transform).
+            * @param $localPosition Out parameter that will receive the position of the transform in local space.
+            * @param $localRotation Out parameter that will receive the rotation of the transform in local space.
             */
             public GetLocalPositionAndRotation ($localPosition: $Ref<UnityEngine.Vector3>, $localRotation: $Ref<UnityEngine.Quaternion>) : void
-            /** Moves the transform in the direction and distance of translation.
+            /** Moves the transform along its x, y, and z axes by the values of the translation parameter's x, y, and z components respectively.
+            * @param $translation The amount by which to move the Transform.
+            * @param $relativeTo The coordinate system in which to apply the translation.
             */
             public Translate ($translation: UnityEngine.Vector3, $relativeTo: UnityEngine.Space) : void
-            /** Moves the transform in the direction and distance of translation.
+            /** Moves the transform along its x, y, and z axes by the values of the translation parameter's x, y, and z components respectively.
+            * @param $translation The amount by which to move the Transform.
+            * @param $relativeTo The coordinate system in which to apply the translation.
             */
             public Translate ($translation: UnityEngine.Vector3) : void
             /** Moves the transform by x along the x axis, y along the y axis, and z along the z axis.
+            * @param $x The amount by which to move the Transform on the x-axis.
+            * @param $y The amount by which to move the Transform on the y-axis.
+            * @param $z The amount by which to move the Transform on the z-axis.
+            * @param $relativeTo The coordinate system in which the translation is applied.
             */
             public Translate ($x: number, $y: number, $z: number, $relativeTo: UnityEngine.Space) : void
             /** Moves the transform by x along the x axis, y along the y axis, and z along the z axis.
+            * @param $x The amount by which to move the Transform on the x-axis.
+            * @param $y The amount by which to move the Transform on the y-axis.
+            * @param $z The amount by which to move the Transform on the z-axis.
+            * @param $relativeTo The coordinate system in which the translation is applied.
             */
             public Translate ($x: number, $y: number, $z: number) : void
-            /** Moves the transform in the direction and distance of translation.
+            /** Moves the transform along its x, y, and z axes by the values of the translation parameter's x, y, and z components respectively.
+            * @param $translation The amount by which to move the Transform.
+            * @param $relativeTo Defines the coordinate system used for the translation.
             */
             public Translate ($translation: UnityEngine.Vector3, $relativeTo: UnityEngine.Transform) : void
             /** Moves the transform by x along the x axis, y along the y axis, and z along the z axis.
+            * @param $x The amount by which to move the Transform on the x-axis.
+            * @param $y The amount by which to move the Transform on the y-axis.
+            * @param $z The amount by which to move the Transform on the z-axis.
+            * @param $relativeTo Defines the coordinate system used for the translation.
             */
             public Translate ($x: number, $y: number, $z: number, $relativeTo: UnityEngine.Transform) : void
             /** Applies a rotation of eulerAngles.z degrees around the z-axis, eulerAngles.x degrees around the x-axis, and eulerAngles.y degrees around the y-axis (in that order).
@@ -2085,6 +2851,9 @@
             */
             public Rotate ($axis: UnityEngine.Vector3, $angle: number) : void
             /** Rotates the transform about axis passing through point in world coordinates by angle degrees.
+            * @param $point The world-space point to rotate the target object around.
+            * @param $axis The world-space axis to rotate the target object around. This vector does not need to be unit length.
+            * @param $angle The angle to rotate, provided in degrees.
             */
             public RotateAround ($point: UnityEngine.Vector3, $axis: UnityEngine.Vector3, $angle: number) : void
             /** Rotates the transform so the forward vector points at target's current position.
@@ -2120,15 +2889,27 @@
             */
             public InverseTransformDirection ($x: number, $y: number, $z: number) : UnityEngine.Vector3
             /** Transforms vector from local space to world space.
+            * @param $vector The vector to transform, in local space.
+            * @returns The transformed vector, in world space. 
             */
             public TransformVector ($vector: UnityEngine.Vector3) : UnityEngine.Vector3
             /** Transforms vector x, y, z from local space to world space.
+            * @param $x The x component of the vector to transform, in local space.
+            * @param $y The y component of the vector to transform, in local space.
+            * @param $z The z component of the vector to transform, in local space.
+            * @returns The transformed vector, in world space. 
             */
             public TransformVector ($x: number, $y: number, $z: number) : UnityEngine.Vector3
             /** Transforms a vector from world space to local space. The opposite of Transform.TransformVector.
+            * @param $vector The vector to transform, in world space.
+            * @returns The transformed vector, in local space. 
             */
             public InverseTransformVector ($vector: UnityEngine.Vector3) : UnityEngine.Vector3
             /** Transforms the vector x, y, z from world space to local space. The opposite of Transform.TransformVector.
+            * @param $x The x component of the vector to transform, in world space.
+            * @param $y The y component of the vector to transform, in world space.
+            * @param $z The z component of the vector to transform, in world space.
+            * @returns The transformed vector, in local space. 
             */
             public InverseTransformVector ($x: number, $y: number, $z: number) : UnityEngine.Vector3
             /** Transforms position from local space to world space.
@@ -2143,7 +2924,7 @@
             /** Transforms the position x, y, z from world space to local space.
             */
             public InverseTransformPoint ($x: number, $y: number, $z: number) : UnityEngine.Vector3
-            /** Unparents all children.
+            /** Unparents all of the target object's children.
             */
             public DetachChildren () : void
             /** Move the transform to the start of the local transform list.
@@ -2156,7 +2937,8 @@
             * @param $index Index to set.
             */
             public SetSiblingIndex ($index: number) : void
-            /** Gets the sibling index.
+            /** Gets the index of this Transform, relative to its siblings.
+            * @returns The index of this Transform, relative to its siblings. 
             */
             public GetSiblingIndex () : number
             /** Finds a child by name n and returns it.
@@ -2179,11 +2961,11 @@
         class Behaviour extends UnityEngine.Component
         {
             protected [__keep_incompatibility]: never;
-            /** Enabled Behaviours are Updated, disabled Behaviours are not.
+            /** True if this Behaviour is enabled, otherwise false.
             */
             public get enabled(): boolean;
             public set enabled(value: boolean);
-            /** Reports whether a GameObject and its associated Behaviour is active and enabled.
+            /** Checks whether a component is enabled, attached to a GameObject that is active in the hierarchy, and the component's OnEnable has been called.
             */
             public get isActiveAndEnabled(): boolean;
             public constructor ()
@@ -2219,10 +3001,10 @@
             /** Invokes the method methodName in time seconds.
             */
             public Invoke ($methodName: string, $time: number) : void
-            /** Invokes the method methodName in time seconds, then repeatedly every repeatRate seconds.
+            /** Invokes the specified method after a specified delay, then repeatedly at the specified rate.
             * @param $methodName The name of a method to invoke.
-            * @param $time Start invoking after n seconds.
-            * @param $repeatRate Repeat every n seconds.
+            * @param $time Time to wait in seconds before the first invocation.
+            * @param $repeatRate Interval in seconds between method invocations.
             */
             public InvokeRepeating ($methodName: string, $time: number, $repeatRate: number) : void
             /** Cancels all Invoke calls with name methodName on this behaviour.
@@ -2237,7 +3019,7 @@
             /** Starts a coroutine named methodName.
             */
             public StartCoroutine ($methodName: string, $value: any) : UnityEngine.Coroutine
-            /** Starts a Coroutine.
+            /** Starts a coroutine.
             */
             public StartCoroutine ($routine: System.Collections.IEnumerator) : UnityEngine.Coroutine
             /** Stops the first coroutine named methodName, or the coroutine stored in routine running on this behaviour.
@@ -2255,10 +3037,11 @@
             * @param $routine Name of the function in code, including coroutines.
             */
             public StopCoroutine ($methodName: string) : void
-            /** Stops all coroutines running on this behaviour.
+            /** Stops all coroutines running on this MonoBehaviour.
             */
             public StopAllCoroutines () : void
-            /** Logs message to the Unity Console (identical to Debug.Log).
+            /** Logs a message to the Unity Console. Functionally equivalent to Debug.Log.
+            * @param $message The message to display in the console.
             */
             public static print ($message: any) : void
             public constructor ()
@@ -2308,32 +3091,41 @@
             /** Returns the distance between a and b.
             */
             public static Distance ($a: UnityEngine.Vector2Int, $b: UnityEngine.Vector2Int) : number
+            public static Distance ($a: $Ref<UnityEngine.Vector2Int>, $b: $Ref<UnityEngine.Vector2Int>) : number
             /** Returns a vector that is made from the smallest components of two vectors.
             */
             public static Min ($lhs: UnityEngine.Vector2Int, $rhs: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
+            public static Min ($lhs: $Ref<UnityEngine.Vector2Int>, $rhs: $Ref<UnityEngine.Vector2Int>) : UnityEngine.Vector2Int
             /** Returns a vector that is made from the largest components of two vectors.
             */
             public static Max ($lhs: UnityEngine.Vector2Int, $rhs: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
+            public static Max ($lhs: $Ref<UnityEngine.Vector2Int>, $rhs: $Ref<UnityEngine.Vector2Int>) : UnityEngine.Vector2Int
             /** Multiplies two vectors component-wise.
             */
             public static Scale ($a: UnityEngine.Vector2Int, $b: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
+            public static Scale ($a: $Ref<UnityEngine.Vector2Int>, $b: $Ref<UnityEngine.Vector2Int>) : UnityEngine.Vector2Int
             /** Multiplies every component of this vector by the same component of scale.
             */
             public Scale ($scale: UnityEngine.Vector2Int) : void
+            public Scale ($scale: $Ref<UnityEngine.Vector2Int>) : void
             /** Clamps the Vector2Int to the bounds given by min and max.
             */
             public Clamp ($min: UnityEngine.Vector2Int, $max: UnityEngine.Vector2Int) : void
+            public Clamp ($min: $Ref<UnityEngine.Vector2Int>, $max: $Ref<UnityEngine.Vector2Int>) : void
             public static op_Implicit ($v: UnityEngine.Vector2Int) : UnityEngine.Vector2
             public static op_Explicit ($v: UnityEngine.Vector2Int) : UnityEngine.Vector3Int
             /** Converts a Vector2 to a Vector2Int by doing a Floor to each value.
             */
             public static FloorToInt ($v: UnityEngine.Vector2) : UnityEngine.Vector2Int
+            public static FloorToInt ($v: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2Int
             /** Converts a  Vector2 to a Vector2Int by doing a Ceiling to each value.
             */
             public static CeilToInt ($v: UnityEngine.Vector2) : UnityEngine.Vector2Int
+            public static CeilToInt ($v: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2Int
             /** Converts a  Vector2 to a Vector2Int by doing a Round to each value.
             */
             public static RoundToInt ($v: UnityEngine.Vector2) : UnityEngine.Vector2Int
+            public static RoundToInt ($v: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2Int
             public static op_UnaryNegation ($v: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
             public static op_Addition ($a: UnityEngine.Vector2Int, $b: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
             public static op_Subtraction ($a: UnityEngine.Vector2Int, $b: UnityEngine.Vector2Int) : UnityEngine.Vector2Int
@@ -2347,6 +3139,7 @@
             */
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Vector2Int) : boolean
+            public Equals ($other: $Ref<UnityEngine.Vector2Int>) : boolean
             /** Returns a formatted string for this vector.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -2408,7 +3201,7 @@
             /** Shorthand for writing Vector3Int(0, 0, 1).
             */
             public static get forward(): UnityEngine.Vector3Int;
-            /** Shorthand for writing Vector3Int(0, 0, -1).
+            /** The unit vector in the negative z direction
             */
             public static get back(): UnityEngine.Vector3Int;
             /** Set x, y and z components of an existing Vector3Int.
@@ -2419,32 +3212,41 @@
             /** Returns the distance between a and b.
             */
             public static Distance ($a: UnityEngine.Vector3Int, $b: UnityEngine.Vector3Int) : number
+            public static Distance ($a: $Ref<UnityEngine.Vector3Int>, $b: $Ref<UnityEngine.Vector3Int>) : number
             /** Returns a vector that is made from the smallest components of two vectors.
             */
             public static Min ($lhs: UnityEngine.Vector3Int, $rhs: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
+            public static Min ($lhs: $Ref<UnityEngine.Vector3Int>, $rhs: $Ref<UnityEngine.Vector3Int>) : UnityEngine.Vector3Int
             /** Returns a vector that is made from the largest components of two vectors.
             */
             public static Max ($lhs: UnityEngine.Vector3Int, $rhs: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
+            public static Max ($lhs: $Ref<UnityEngine.Vector3Int>, $rhs: $Ref<UnityEngine.Vector3Int>) : UnityEngine.Vector3Int
             /** Multiplies two vectors component-wise.
             */
             public static Scale ($a: UnityEngine.Vector3Int, $b: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
+            public static Scale ($a: $Ref<UnityEngine.Vector3Int>, $b: $Ref<UnityEngine.Vector3Int>) : UnityEngine.Vector3Int
             /** Multiplies every component of this vector by the same component of scale.
             */
             public Scale ($scale: UnityEngine.Vector3Int) : void
+            public Scale ($scale: $Ref<UnityEngine.Vector3Int>) : void
             /** Clamps the Vector3Int to the bounds given by min and max.
             */
             public Clamp ($min: UnityEngine.Vector3Int, $max: UnityEngine.Vector3Int) : void
+            public Clamp ($min: $Ref<UnityEngine.Vector3Int>, $max: $Ref<UnityEngine.Vector3Int>) : void
             public static op_Implicit ($v: UnityEngine.Vector3Int) : UnityEngine.Vector3
             public static op_Explicit ($v: UnityEngine.Vector3Int) : UnityEngine.Vector2Int
             /** Converts a  Vector3 to a Vector3Int by doing a Floor to each value.
             */
             public static FloorToInt ($v: UnityEngine.Vector3) : UnityEngine.Vector3Int
+            public static FloorToInt ($v: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3Int
             /** Converts a  Vector3 to a Vector3Int by doing a Ceiling to each value.
             */
             public static CeilToInt ($v: UnityEngine.Vector3) : UnityEngine.Vector3Int
+            public static CeilToInt ($v: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3Int
             /** Converts a  Vector3 to a Vector3Int by doing a Round to each value.
             */
             public static RoundToInt ($v: UnityEngine.Vector3) : UnityEngine.Vector3Int
+            public static RoundToInt ($v: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3Int
             public static op_Addition ($a: UnityEngine.Vector3Int, $b: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
             public static op_Subtraction ($a: UnityEngine.Vector3Int, $b: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
             public static op_Multiply ($a: UnityEngine.Vector3Int, $b: UnityEngine.Vector3Int) : UnityEngine.Vector3Int
@@ -2458,6 +3260,7 @@
             */
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Vector3Int) : boolean
+            public Equals ($other: $Ref<UnityEngine.Vector3Int>) : boolean
             /** Returns a formatted string for this vector.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -2528,20 +3331,26 @@
             */
             public ValidTRS () : boolean
             public static Determinant ($m: UnityEngine.Matrix4x4) : number
+            public static Determinant ($m: $Ref<UnityEngine.Matrix4x4>) : number
             /** Creates a translation, rotation and scaling matrix.
             */
             public static TRS ($pos: UnityEngine.Vector3, $q: UnityEngine.Quaternion, $s: UnityEngine.Vector3) : UnityEngine.Matrix4x4
+            public static TRS ($pos: $Ref<UnityEngine.Vector3>, $q: $Ref<UnityEngine.Quaternion>, $s: $Ref<UnityEngine.Vector3>) : UnityEngine.Matrix4x4
             /** Sets this matrix to a translation, rotation and scaling matrix.
             */
             public SetTRS ($pos: UnityEngine.Vector3, $q: UnityEngine.Quaternion, $s: UnityEngine.Vector3) : void
+            public SetTRS ($pos: $Ref<UnityEngine.Vector3>, $q: $Ref<UnityEngine.Quaternion>, $s: $Ref<UnityEngine.Vector3>) : void
             /** Computes the inverse of a 3D affine matrix.
             * @param $input Input matrix to invert.
             * @param $result The result of the inversion. Equal to the input matrix if the function fails.
             * @returns Returns true and a valid result if the function succeeds, false and a copy of the input matrix if the function fails. 
             */
             public static Inverse3DAffine ($input: UnityEngine.Matrix4x4, $result: $Ref<UnityEngine.Matrix4x4>) : boolean
+            public static Inverse3DAffine ($input: $Ref<UnityEngine.Matrix4x4>, $result: $Ref<UnityEngine.Matrix4x4>) : boolean
             public static Inverse ($m: UnityEngine.Matrix4x4) : UnityEngine.Matrix4x4
+            public static Inverse ($m: $Ref<UnityEngine.Matrix4x4>) : UnityEngine.Matrix4x4
             public static Transpose ($m: UnityEngine.Matrix4x4) : UnityEngine.Matrix4x4
+            public static Transpose ($m: $Ref<UnityEngine.Matrix4x4>) : UnityEngine.Matrix4x4
             /** Create an orthogonal projection matrix.
             * @param $left Left-side x-coordinate.
             * @param $right Right-side x-coordinate.
@@ -2567,6 +3376,7 @@
             * @returns The resulting transformation matrix. 
             */
             public static LookAt ($from: UnityEngine.Vector3, $to: UnityEngine.Vector3, $up: UnityEngine.Vector3) : UnityEngine.Matrix4x4
+            public static LookAt ($from: $Ref<UnityEngine.Vector3>, $to: $Ref<UnityEngine.Vector3>, $up: $Ref<UnityEngine.Vector3>) : UnityEngine.Matrix4x4
             /** This function returns a projection matrix with viewing frustum that has a near plane defined by the coordinates that were passed in.
             * @param $left The X coordinate of the left side of the near projection plane in view space.
             * @param $right The X coordinate of the right side of the near projection plane in view space.
@@ -2589,10 +3399,12 @@
             * @returns A projection matrix with a viewing frustum defined by the plane coordinates passed in. 
             */
             public static Frustum ($fp: UnityEngine.FrustumPlanes) : UnityEngine.Matrix4x4
+            public static Frustum ($fp: $Ref<UnityEngine.FrustumPlanes>) : UnityEngine.Matrix4x4
             public get_Item ($index: number) : number
             public set_Item ($index: number, $value: number) : void
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Matrix4x4) : boolean
+            public Equals ($other: $Ref<UnityEngine.Matrix4x4>) : boolean
             public static op_Multiply ($lhs: UnityEngine.Matrix4x4, $rhs: UnityEngine.Matrix4x4) : UnityEngine.Matrix4x4
             public static op_Multiply ($lhs: UnityEngine.Matrix4x4, $vector: UnityEngine.Vector4) : UnityEngine.Vector4
             public static op_Equality ($lhs: UnityEngine.Matrix4x4, $rhs: UnityEngine.Matrix4x4) : boolean
@@ -2609,30 +3421,39 @@
             /** Sets a column of the matrix.
             */
             public SetColumn ($index: number, $column: UnityEngine.Vector4) : void
+            public SetColumn ($index: number, $column: $Ref<UnityEngine.Vector4>) : void
             /** Sets a row of the matrix.
             */
             public SetRow ($index: number, $row: UnityEngine.Vector4) : void
+            public SetRow ($index: number, $row: $Ref<UnityEngine.Vector4>) : void
             /** Transforms a position by this matrix (generic).
             */
             public MultiplyPoint ($point: UnityEngine.Vector3) : UnityEngine.Vector3
+            public MultiplyPoint ($point: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Transforms a position by this matrix (fast).
             */
             public MultiplyPoint3x4 ($point: UnityEngine.Vector3) : UnityEngine.Vector3
+            public MultiplyPoint3x4 ($point: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Transforms a direction by this matrix.
             */
             public MultiplyVector ($vector: UnityEngine.Vector3) : UnityEngine.Vector3
+            public MultiplyVector ($vector: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Returns a plane that is transformed in space.
             */
             public TransformPlane ($plane: UnityEngine.Plane) : UnityEngine.Plane
+            public TransformPlane ($plane: $Ref<UnityEngine.Plane>) : UnityEngine.Plane
             /** Creates a scaling matrix.
             */
             public static Scale ($vector: UnityEngine.Vector3) : UnityEngine.Matrix4x4
+            public static Scale ($vector: $Ref<UnityEngine.Vector3>) : UnityEngine.Matrix4x4
             /** Creates a translation matrix.
             */
             public static Translate ($vector: UnityEngine.Vector3) : UnityEngine.Matrix4x4
+            public static Translate ($vector: $Ref<UnityEngine.Vector3>) : UnityEngine.Matrix4x4
             /** Creates a rotation matrix.
             */
             public static Rotate ($q: UnityEngine.Quaternion) : UnityEngine.Matrix4x4
+            public static Rotate ($q: $Ref<UnityEngine.Quaternion>) : UnityEngine.Matrix4x4
             /** Returns a formatted string for this matrix.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -2649,6 +3470,7 @@
             */
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
             public constructor ($column0: UnityEngine.Vector4, $column1: UnityEngine.Vector4, $column2: UnityEngine.Vector4, $column3: UnityEngine.Vector4)
+            public constructor ($column0: $Ref<UnityEngine.Vector4>, $column1: $Ref<UnityEngine.Vector4>, $column2: $Ref<UnityEngine.Vector4>, $column3: $Ref<UnityEngine.Vector4>)
         }
         /** This struct contains the view space coordinates of the near projection plane.
         */
@@ -2658,7 +3480,7 @@
         }
         /** Representation of a plane in 3D space.
         */
-        class Plane extends System.ValueType implements System.IFormattable
+        class Plane extends System.ValueType implements System.IFormattable, System.IEquatable$1<UnityEngine.Plane>
         {
             protected [__keep_incompatibility]: never;
             /** Normal vector of the plane.
@@ -2677,12 +3499,14 @@
             * @param $inPoint A point that lies on the plane.
             */
             public SetNormalAndPosition ($inNormal: UnityEngine.Vector3, $inPoint: UnityEngine.Vector3) : void
+            public SetNormalAndPosition ($inNormal: $Ref<UnityEngine.Vector3>, $inPoint: $Ref<UnityEngine.Vector3>) : void
             /** Sets a plane using three points that lie within it.  The points go around clockwise as you look down on the top surface of the plane.
             * @param $a First point in clockwise order.
             * @param $b Second point in clockwise order.
             * @param $c Third point in clockwise order.
             */
             public Set3Points ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $c: UnityEngine.Vector3) : void
+            public Set3Points ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $c: $Ref<UnityEngine.Vector3>) : void
             /** Makes the plane face in the opposite direction.
             */
             public Flip () : void
@@ -2690,35 +3514,50 @@
             * @param $translation The offset in space to move the plane with.
             */
             public Translate ($translation: UnityEngine.Vector3) : void
+            public Translate ($translation: $Ref<UnityEngine.Vector3>) : void
             /** Returns a copy of the given plane that is moved in space by the given translation.
             * @param $plane The plane to move in space.
             * @param $translation The offset in space to move the plane with.
             * @returns The translated plane. 
             */
             public static Translate ($plane: UnityEngine.Plane, $translation: UnityEngine.Vector3) : UnityEngine.Plane
+            public static Translate ($plane: $Ref<UnityEngine.Plane>, $translation: $Ref<UnityEngine.Vector3>) : UnityEngine.Plane
             /** For a given point returns the closest point on the plane.
             * @param $point The point to project onto the plane.
             * @returns A point on the plane that is closest to point. 
             */
             public ClosestPointOnPlane ($point: UnityEngine.Vector3) : UnityEngine.Vector3
+            public ClosestPointOnPlane ($point: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             /** Returns a signed distance from plane to point.
             */
             public GetDistanceToPoint ($point: UnityEngine.Vector3) : number
+            public GetDistanceToPoint ($point: $Ref<UnityEngine.Vector3>) : number
             /** Is a point on the positive side of the plane?
             */
             public GetSide ($point: UnityEngine.Vector3) : boolean
+            public GetSide ($point: $Ref<UnityEngine.Vector3>) : boolean
             /** Are two points on the same side of the plane?
             */
             public SameSide ($inPt0: UnityEngine.Vector3, $inPt1: UnityEngine.Vector3) : boolean
+            public SameSide ($inPt0: $Ref<UnityEngine.Vector3>, $inPt1: $Ref<UnityEngine.Vector3>) : boolean
             /** Intersects a ray with the plane.
             */
             public Raycast ($ray: UnityEngine.Ray, $enter: $Ref<number>) : boolean
+            public Raycast ($ray: $Ref<UnityEngine.Ray>, $enter: $Ref<number>) : boolean
+            public static op_Equality ($lhs: UnityEngine.Plane, $rhs: UnityEngine.Plane) : boolean
+            public static op_Inequality ($lhs: UnityEngine.Plane, $rhs: UnityEngine.Plane) : boolean
+            public Equals ($other: any) : boolean
+            public Equals ($other: UnityEngine.Plane) : boolean
+            public Equals ($other: $Ref<UnityEngine.Plane>) : boolean
             public ToString () : string
             public ToString ($format: string) : string
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
             public constructor ($inNormal: UnityEngine.Vector3, $inPoint: UnityEngine.Vector3)
+            public constructor ($inNormal: $Ref<UnityEngine.Vector3>, $inPoint: $Ref<UnityEngine.Vector3>)
             public constructor ($inNormal: UnityEngine.Vector3, $d: number)
+            public constructor ($inNormal: $Ref<UnityEngine.Vector3>, $d: number)
             public constructor ($a: UnityEngine.Vector3, $b: UnityEngine.Vector3, $c: UnityEngine.Vector3)
+            public constructor ($a: $Ref<UnityEngine.Vector3>, $b: $Ref<UnityEngine.Vector3>, $c: $Ref<UnityEngine.Vector3>)
         }
         /** Specifies Layers to use in a Physics.Raycast.
         */
@@ -2771,16 +3610,27 @@
             public a : number
             public static op_Implicit ($c: UnityEngine.Color) : UnityEngine.Color32
             public static op_Implicit ($c: UnityEngine.Color32) : UnityEngine.Color
-            /** Linearly interpolates between colors a and b by t.
+            /** Linearly interpolates between colors a and b using the interpolation ratio t.
+            * @param $a The start color, returned when t = 0.
+            * @param $b The end color, returned when t = 1.
+            * @param $t The interpolation ratio. Will be clamped to the range [0; 1].
+            * @returns The color resulting from linear interpolation between and a and b. 
             */
             public static Lerp ($a: UnityEngine.Color32, $b: UnityEngine.Color32, $t: number) : UnityEngine.Color32
-            /** Linearly interpolates between colors a and b by t.
+            public static Lerp ($a: $Ref<UnityEngine.Color32>, $b: $Ref<UnityEngine.Color32>, $t: number) : UnityEngine.Color32
+            /** Linearly interpolates between colors a and b using the interpolation ratio t.
+            * @param $a The start color, returned when t = 0.
+            * @param $b The end color, returned when t = 1.
+            * @param $t The interpolation ratio. The ratio will not be clamped, and can be outside of the [0; 1] range.
+            * @returns The color resulting from linear interpolation between and a and b. 
             */
             public static LerpUnclamped ($a: UnityEngine.Color32, $b: UnityEngine.Color32, $t: number) : UnityEngine.Color32
+            public static LerpUnclamped ($a: $Ref<UnityEngine.Color32>, $b: $Ref<UnityEngine.Color32>, $t: number) : UnityEngine.Color32
             public get_Item ($index: number) : number
             public set_Item ($index: number, $value: number) : void
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Color32) : boolean
+            public Equals ($other: $Ref<UnityEngine.Color32>) : boolean
             /** Returns a formatted string for this color.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -2875,42 +3725,50 @@
             * @returns True if the point lies within the specified rectangle. 
             */
             public Contains ($point: UnityEngine.Vector2) : boolean
+            public Contains ($point: $Ref<UnityEngine.Vector2>) : boolean
             /** Returns true if the x and y components of point is a point inside this rectangle. If allowInverse is present and true, the width and height of the Rect are allowed to take negative values (ie, the min value is greater than the max), and the test will still work.
             * @param $point Point to test.
             * @param $allowInverse Does the test allow the Rect's width and height to be negative?
             * @returns True if the point lies within the specified rectangle. 
             */
             public Contains ($point: UnityEngine.Vector3) : boolean
+            public Contains ($point: $Ref<UnityEngine.Vector3>) : boolean
             /** Returns true if the x and y components of point is a point inside this rectangle. If allowInverse is present and true, the width and height of the Rect are allowed to take negative values (ie, the min value is greater than the max), and the test will still work.
             * @param $point Point to test.
             * @param $allowInverse Does the test allow the Rect's width and height to be negative?
             * @returns True if the point lies within the specified rectangle. 
             */
             public Contains ($point: UnityEngine.Vector3, $allowInverse: boolean) : boolean
+            public Contains ($point: $Ref<UnityEngine.Vector3>, $allowInverse: boolean) : boolean
             /** Returns true if the other rectangle overlaps this one. If allowInverse is present and true, the widths and heights of the Rects are allowed to take negative values (ie, the min value is greater than the max), and the test will still work.
             * @param $other Other rectangle to test overlapping with.
             * @param $allowInverse Does the test allow the widths and heights of the Rects to be negative?
             */
             public Overlaps ($other: UnityEngine.Rect) : boolean
+            public Overlaps ($other: $Ref<UnityEngine.Rect>) : boolean
             /** Returns true if the other rectangle overlaps this one. If allowInverse is present and true, the widths and heights of the Rects are allowed to take negative values (ie, the min value is greater than the max), and the test will still work.
             * @param $other Other rectangle to test overlapping with.
             * @param $allowInverse Does the test allow the widths and heights of the Rects to be negative?
             */
             public Overlaps ($other: UnityEngine.Rect, $allowInverse: boolean) : boolean
+            public Overlaps ($other: $Ref<UnityEngine.Rect>, $allowInverse: boolean) : boolean
             /** Returns a point inside a rectangle, given normalized coordinates.
             * @param $rectangle Rectangle to get a point inside.
             * @param $normalizedRectCoordinates Normalized coordinates to get a point for.
             */
             public static NormalizedToPoint ($rectangle: UnityEngine.Rect, $normalizedRectCoordinates: UnityEngine.Vector2) : UnityEngine.Vector2
-            /** Returns the normalized coordinates cooresponding the the point.
+            public static NormalizedToPoint ($rectangle: $Ref<UnityEngine.Rect>, $normalizedRectCoordinates: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
+            /** Returns the normalized coordinates corresponding to the point.
             * @param $rectangle Rectangle to get normalized coordinates inside.
             * @param $point A point inside the rectangle to get normalized coordinates for.
             */
             public static PointToNormalized ($rectangle: UnityEngine.Rect, $point: UnityEngine.Vector2) : UnityEngine.Vector2
+            public static PointToNormalized ($rectangle: $Ref<UnityEngine.Rect>, $point: $Ref<UnityEngine.Vector2>) : UnityEngine.Vector2
             public static op_Inequality ($lhs: UnityEngine.Rect, $rhs: UnityEngine.Rect) : boolean
             public static op_Equality ($lhs: UnityEngine.Rect, $rhs: UnityEngine.Rect) : boolean
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Rect) : boolean
+            public Equals ($other: $Ref<UnityEngine.Rect>) : boolean
             /** Returns a formatted string for this Rect.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -2928,7 +3786,9 @@
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
             public constructor ($x: number, $y: number, $width: number, $height: number)
             public constructor ($position: UnityEngine.Vector2, $size: UnityEngine.Vector2)
+            public constructor ($position: $Ref<UnityEngine.Vector2>, $size: $Ref<UnityEngine.Vector2>)
             public constructor ($source: UnityEngine.Rect)
+            public constructor ($source: $Ref<UnityEngine.Rect>)
         }
         /** A 2D Rectangle defined by x, y, width, height with integers.
         */
@@ -2995,20 +3855,24 @@
             /** Sets the bounds to the min and max value of the rect.
             */
             public SetMinMax ($minPosition: UnityEngine.Vector2Int, $maxPosition: UnityEngine.Vector2Int) : void
+            public SetMinMax ($minPosition: $Ref<UnityEngine.Vector2Int>, $maxPosition: $Ref<UnityEngine.Vector2Int>) : void
             /** Clamps the position and size of the RectInt to the given bounds.
             * @param $bounds Bounds to clamp the RectInt.
             */
             public ClampToBounds ($bounds: UnityEngine.RectInt) : void
+            public ClampToBounds ($bounds: $Ref<UnityEngine.RectInt>) : void
             /** Returns true if the given position is within the RectInt.
             * @param $position Position to check.
             * @returns Whether the position is within the RectInt. 
             */
             public Contains ($position: UnityEngine.Vector2Int) : boolean
+            public Contains ($position: $Ref<UnityEngine.Vector2Int>) : boolean
             /** RectInts overlap if each RectInt Contains a shared point.
             * @param $other Other rectangle to test overlapping with.
             * @returns True if the other rectangle overlaps this one. 
             */
             public Overlaps ($other: UnityEngine.RectInt) : boolean
+            public Overlaps ($other: $Ref<UnityEngine.RectInt>) : boolean
             /** Returns the x, y, width and height of the RectInt.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -3030,8 +3894,10 @@
             /** Returns true if the given RectInt is equal to this RectInt.
             */
             public Equals ($other: UnityEngine.RectInt) : boolean
+            public Equals ($other: $Ref<UnityEngine.RectInt>) : boolean
             public constructor ($xMin: number, $yMin: number, $width: number, $height: number)
             public constructor ($position: UnityEngine.Vector2Int, $size: UnityEngine.Vector2Int)
+            public constructor ($position: $Ref<UnityEngine.Vector2Int>, $size: $Ref<UnityEngine.Vector2Int>)
         }
         /** Represents an axis aligned bounding box.
         */
@@ -3060,32 +3926,40 @@
             public set max(value: UnityEngine.Vector3);
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.Bounds) : boolean
+            public Equals ($other: $Ref<UnityEngine.Bounds>) : boolean
             public static op_Equality ($lhs: UnityEngine.Bounds, $rhs: UnityEngine.Bounds) : boolean
             public static op_Inequality ($lhs: UnityEngine.Bounds, $rhs: UnityEngine.Bounds) : boolean
             /** Sets the bounds to the min and max value of the box.
             */
             public SetMinMax ($min: UnityEngine.Vector3, $max: UnityEngine.Vector3) : void
+            public SetMinMax ($min: $Ref<UnityEngine.Vector3>, $max: $Ref<UnityEngine.Vector3>) : void
             /** Grows the Bounds to include the point.
             */
             public Encapsulate ($point: UnityEngine.Vector3) : void
+            public Encapsulate ($point: $Ref<UnityEngine.Vector3>) : void
             /** Grow the bounds to encapsulate the bounds.
             */
             public Encapsulate ($bounds: UnityEngine.Bounds) : void
-            /** Expand the bounds by increasing its size by amount along each side.
+            public Encapsulate ($bounds: $Ref<UnityEngine.Bounds>) : void
+            /** Expand the bounds by: size + (amount * 2) along each side.
             */
             public Expand ($amount: number) : void
-            /** Expand the bounds by increasing its size by amount along each side.
+            /** Expand the bounds by: size + (amount * 2) along each side.
             */
             public Expand ($amount: UnityEngine.Vector3) : void
+            public Expand ($amount: $Ref<UnityEngine.Vector3>) : void
             /** Does another bounding box intersect with this bounding box?
             */
             public Intersects ($bounds: UnityEngine.Bounds) : boolean
+            public Intersects ($bounds: $Ref<UnityEngine.Bounds>) : boolean
             /** Does ray intersect this bounding box?
             */
             public IntersectRay ($ray: UnityEngine.Ray) : boolean
+            public IntersectRay ($ray: $Ref<UnityEngine.Ray>) : boolean
             /** Does ray intersect this bounding box?
             */
             public IntersectRay ($ray: UnityEngine.Ray, $distance: $Ref<number>) : boolean
+            public IntersectRay ($ray: $Ref<UnityEngine.Ray>, $distance: $Ref<number>) : boolean
             /** Returns a formatted string for the bounds.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -3104,15 +3978,19 @@
             /** Is point contained in the bounding box?
             */
             public Contains ($point: UnityEngine.Vector3) : boolean
+            public Contains ($point: $Ref<UnityEngine.Vector3>) : boolean
             /** The smallest squared distance between the point and this bounding box.
             */
             public SqrDistance ($point: UnityEngine.Vector3) : number
+            public SqrDistance ($point: $Ref<UnityEngine.Vector3>) : number
             /** The closest point on the bounding box.
             * @param $point Arbitrary point.
             * @returns The point on the bounding box or inside the bounding box. 
             */
             public ClosestPoint ($point: UnityEngine.Vector3) : UnityEngine.Vector3
+            public ClosestPoint ($point: $Ref<UnityEngine.Vector3>) : UnityEngine.Vector3
             public constructor ($center: UnityEngine.Vector3, $size: UnityEngine.Vector3)
+            public constructor ($center: $Ref<UnityEngine.Vector3>, $size: $Ref<UnityEngine.Vector3>)
         }
         /** Representation of rays.
         */
@@ -3146,6 +4024,7 @@
             */
             public ToString ($format: string, $formatProvider: System.IFormatProvider) : string
             public constructor ($origin: UnityEngine.Vector3, $direction: UnityEngine.Vector3)
+            public constructor ($origin: $Ref<UnityEngine.Vector3>, $direction: $Ref<UnityEngine.Vector3>)
         }
         /** Represents an axis aligned bounding box with all values as integers.
         */
@@ -3213,15 +4092,18 @@
             /** Sets the bounds to the min and max value of the box.
             */
             public SetMinMax ($minPosition: UnityEngine.Vector3Int, $maxPosition: UnityEngine.Vector3Int) : void
+            public SetMinMax ($minPosition: $Ref<UnityEngine.Vector3Int>, $maxPosition: $Ref<UnityEngine.Vector3Int>) : void
             /** Clamps the position and size of this bounding box to the given bounds.
             * @param $bounds Bounds to clamp to.
             */
             public ClampToBounds ($bounds: UnityEngine.BoundsInt) : void
+            public ClampToBounds ($bounds: $Ref<UnityEngine.BoundsInt>) : void
             /** Is point contained in the bounding box?
             * @param $position Point to check.
             * @returns Is point contained in the bounding box? 
             */
             public Contains ($position: UnityEngine.Vector3Int) : boolean
+            public Contains ($position: $Ref<UnityEngine.Vector3Int>) : boolean
             /** Returns a formatted string for the bounds.
             * @param $format A numeric format string.
             * @param $formatProvider An object that specifies culture-specific formatting.
@@ -3241,10 +4123,12 @@
             public static op_Inequality ($lhs: UnityEngine.BoundsInt, $rhs: UnityEngine.BoundsInt) : boolean
             public Equals ($other: any) : boolean
             public Equals ($other: UnityEngine.BoundsInt) : boolean
+            public Equals ($other: $Ref<UnityEngine.BoundsInt>) : boolean
             public constructor ($xMin: number, $yMin: number, $zMin: number, $sizeX: number, $sizeY: number, $sizeZ: number)
             public constructor ($position: UnityEngine.Vector3Int, $size: UnityEngine.Vector3Int)
+            public constructor ($position: $Ref<UnityEngine.Vector3Int>, $size: $Ref<UnityEngine.Vector3Int>)
         }
-        /** Store a collection of Keyframes that can be evaluated over time.
+        /** Represents the variation of a value over time. AnimationCurves are typically used to animate the value of Component properties in AnimationClip, but you can use them to dynamically drive any float value. 
         */
         class AnimationCurve extends System.Object implements System.IEquatable$1<UnityEngine.AnimationCurve>
         {
@@ -3283,7 +4167,7 @@
             /** Moves the key at index to key.time and key.value.
             * @param $index The index of the key to move.
             * @param $key The keyframe containing the new time and value.
-            * @returns The index of the keyframe after moving it. 
+            * @returns The index of the keyframe after it is moved. 
             */
             public MoveKey ($index: number, $key: UnityEngine.Keyframe) : number
             /** Erases all KeyFrame from this instance of the AnimationCurve.
@@ -3331,7 +4215,7 @@
             public constructor (...keys: UnityEngine.Keyframe[])
             public constructor ()
         }
-        /** A single keyframe that can be injected into an animation curve.
+        /** A keyframe that can be injected into an AnimationCurve.
         */
         class Keyframe extends System.ValueType
         {
@@ -3376,13 +4260,17 @@
         */
         enum WeightedMode
         { None = 0, In = 1, Out = 2, Both = 3 }
+        class EntityId extends System.ValueType implements System.IComparable$1<UnityEngine.EntityId>, System.IEquatable$1<UnityEngine.EntityId>
+        {
+            protected [__keep_incompatibility]: never;
+        }
         /** Base class for all yield instructions.
         */
         class YieldInstruction extends System.Object
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Asynchronous operation coroutine.
+        /** Suspends a coroutine until an asynchronous operation completes.
         */
         class AsyncOperation extends UnityEngine.YieldInstruction
         {
@@ -3416,6 +4304,12 @@
         */
         enum HideFlags
         { None = 0, HideInHierarchy = 1, HideInInspector = 2, DontSaveInEditor = 4, NotEditable = 8, DontSaveInBuild = 16, DontUnloadUnusedAsset = 32, DontSave = 52, HideAndDontSave = 61 }
+        /** Position, rotation and scale of an object.
+        */
+        class TransformHandle extends System.ValueType implements System.IComparable$1<UnityEngine.TransformHandle>, System.IEquatable$1<UnityEngine.TransformHandle>
+        {
+            protected [__keep_incompatibility]: never;
+        }
         /** A handle to one of the tag values that can be applied to a GameObject.
         */
         class TagHandle extends System.ValueType
@@ -3583,15 +4477,15 @@
             * @param $context Object to which the message applies.
             */
             public static LogErrorFormat ($context: UnityEngine.Object, $format: string, ...args: any[]) : void
-            /** Clears errors from the developer console.
+            /** Clears all previously printed messages, warnings, and errors from the developer console.
             */
             public static ClearDeveloperConsole () : void
-            /** A variant of Debug.Log that logs an error message to the console.
+            /** A variant of Debug.Log that logs an exception message to the console.
             * @param $context Object to which the message applies.
             * @param $exception Runtime Exception.
             */
             public static LogException ($exception: System.Exception) : void
-            /** A variant of Debug.Log that logs an error message to the console.
+            /** A variant of Debug.Log that logs an exception message to the console.
             * @param $context Object to which the message applies.
             * @param $exception Runtime Exception.
             */
@@ -3742,10 +4636,10 @@
             /** The interval in seconds from the last frame to the current one (Read Only).
             */
             public static get deltaTime(): number;
-            /** The time at which the current MonoBehaviour.FixedUpdate started in seconds since the start of the game (Read Only).
+            /** The time at which the last MonoBehaviour.FixedUpdate started in seconds since the start of the game (Read Only).
             */
             public static get fixedTime(): number;
-            /** The double precision time since the last MonoBehaviour.FixedUpdate started (Read Only). This is the time in seconds since the start of the game.
+            /** The double-precision time at which the last MonoBehaviour.FixedUpdate started in seconds since the start of the game (Read Only).
             */
             public static get fixedTimeAsDouble(): number;
             /** The timeScale-independent time for this frame (Read Only). This is the time in seconds since the start of the game.
@@ -3781,7 +4675,7 @@
             */
             public static get maximumParticleDeltaTime(): number;
             public static set maximumParticleDeltaTime(value: number);
-            /** The scale at which time passes.
+            /** The rate at which in-game time passes relative to real time.
             */
             public static get timeScale(): number;
             public static set timeScale(value: number);
@@ -3832,7 +4726,7 @@
             /** Radians-to-degrees conversion constant (Read Only).
             */
             public static Rad2Deg : number
-            /** A tiny floating point value (Read Only).
+            /** The smallest positive non-zero value that a float can represent.
             */
             public static Epsilon : number
             /** Converts the given value from gamma (sRGB) to linear color space.
@@ -3867,86 +4761,145 @@
             * @returns A value in the range of 0.0 and 1.0. The value might be slightly higher or lower than this range. 
             */
             public static PerlinNoise1D ($x: number) : number
-            /** Returns the sine of angle f.
+            /** Returns the sine for the input angle f.
             * @param $f The input angle, in radians.
             * @returns The return value between -1 and +1. 
             */
             public static Sin ($f: number) : number
-            /** Returns the cosine of angle f.
+            /** Returns the cosine for the input angle f.
             * @param $f The input angle, in radians.
-            * @returns The return value between -1 and 1. 
+            * @returns The return value between -1 and +1. 
             */
             public static Cos ($f: number) : number
             /** Returns the tangent of angle f in radians.
+            * @param $f The input angle, in radians.
+            * @returns The return value in the range (-Infinity, Infinity). 
             */
             public static Tan ($f: number) : number
             /** Returns the arc-sine of f - the angle in radians whose sine is f.
+            * @param $f Value to compute the arc-sine for, in the range [-1,1].
+            * @returns Angle in radians whose sine equals f, in the range [-Pi2, Pi2]. 
             */
             public static Asin ($f: number) : number
             /** Returns the arc-cosine of f - the angle in radians whose cosine is f.
+            * @param $f Value to compute the arc-cosine for, in the range [-1,1].
+            * @returns Angle in radians whose cosine equals f, in the range [0, Pi]. 
             */
             public static Acos ($f: number) : number
             /** Returns the arc-tangent of f - the angle in radians whose tangent is f.
+            * @param $f Value to compute the arc-tangent for, in the range [-Infinity, Infinity].
+            * @returns Angle in radians whose tangent equals f, in the range [-Pi2, Pi2]. 
             */
             public static Atan ($f: number) : number
             /** Returns the angle in radians whose Tan is y/x.
+            * @param $y Y-component of the input 2D vector.
+            * @param $x X-component of the input 2D vector.
+            * @returns Angle in radians between the (x,y) vector and the (1,0) unit vector, in the range [-Pi, Pi]. 
             */
             public static Atan2 ($y: number, $x: number) : number
-            /** Returns square root of f.
+            /** Returns square root of f (real number whose square equals f).
+            * @param $f Real number whose square root to calculate.
+            * @returns Real number whose square is f. 
             */
             public static Sqrt ($f: number) : number
             /** Returns the absolute value of f.
+            * @param $f Real number whose absolute value will be returned.
+            * @returns Non-negative value of f. 
             */
             public static Abs ($f: number) : number
             /** Returns the absolute value of value.
+            * @param $value Integer number whose absolute value will be returned.
+            * @returns Non-negative value of value. 
             */
             public static Abs ($value: number) : number
-            /** Returns the smallest of two or more values.
+            /** Returns the minimum of two or more values.
+            * @param $a First value to compare.
+            * @param $b Second value to compare.
+            * @param $values Array of values to compare.
+            * @returns Smallest value found between all compared values. 
             */
             public static Min ($a: number, $b: number) : number
-            /** Returns the smallest of two or more values.
+            /** Returns the minimum of two or more values.
+            * @param $a First value to compare.
+            * @param $b Second value to compare.
+            * @param $values Array of values to compare.
+            * @returns Smallest value found between all compared values. 
             */
             public static Min (...values: number[]) : number
-            /** Returns the largest of two or more values. When comparing negative values, values closer to zero are considered larger.
+            /** Returns the maximum of two or more values.
+            * @param $a First value to compare.
+            * @param $b Second value to compare.
+            * @param $values Array of values to compare.
+            * @returns Greatest value found between all compared values. 
             */
             public static Max ($a: number, $b: number) : number
-            /** Returns the largest of two or more values. When comparing negative values, values closer to zero are considered larger.
+            /** Returns the maximum of two or more values.
+            * @param $a First value to compare.
+            * @param $b Second value to compare.
+            * @param $values Array of values to compare.
+            * @returns Greatest value found between all compared values. 
             */
             public static Max (...values: number[]) : number
-            /** Returns f raised to power p.
+            /** Returns the result of raising f to the power p.
+            * @param $f Base of the exponentiation operation.
+            * @param $p Exponent of the exponentiation operation.
+            * @returns Result of the exponentiation operation. 
             */
             public static Pow ($f: number, $p: number) : number
-            /** Returns e raised to the specified power.
+            /** Returns the result of raising euler's number (e) to the power power.
+            * @param $power Exponent of the exponentiation operation.
+            * @returns Result of the exponentiation operation. 
             */
             public static Exp ($power: number) : number
             /** Returns the logarithm of a specified number in a specified base.
+            * @param $f Value to compute the logarithm for.
+            * @param $p Base of the logarithm operation.
+            * @returns Result of the logarithm operation. 
             */
             public static Log ($f: number, $p: number) : number
             /** Returns the natural (base e) logarithm of a specified number.
+            * @param $f Value to compute the logarithm for.
+            * @returns Result of the logarithm operation. 
             */
             public static Log ($f: number) : number
             /** Returns the base 10 logarithm of a specified number.
+            * @param $f Value to compute the logarithm for.
+            * @returns Result of the logarithm operation. 
             */
             public static Log10 ($f: number) : number
-            /** Returns the smallest integer greater than or equal to f.
+            /** Returns the smallest integer number greater than or equal to f.
+            * @param $f Real number to round up.
+            * @returns Smallest integer number greater than f. 
             */
             public static Ceil ($f: number) : number
-            /** Returns the largest integer smaller than or equal to f.
+            /** Returns the greatest integer number smaller than or equal to f.
+            * @param $f Real number to round down.
+            * @returns Greatest integer number smaller than f. 
             */
             public static Floor ($f: number) : number
-            /** Returns f rounded to the nearest integer.
+            /** Returns f rounded to the nearest integer number.
+            * @param $f Real number to round.
+            * @returns Nearest integer number to f. 
             */
             public static Round ($f: number) : number
-            /** Returns the smallest integer greater to or equal to f.
+            /** Returns the smallest integer number (cast as int) greater than or equal to f.
+            * @param $f Real number to round up.
+            * @returns Smallest integer number greater than f. 
             */
             public static CeilToInt ($f: number) : number
-            /** Returns the largest integer smaller to or equal to f.
+            /** Returns the greatest integer number (cast as int) smaller than or equal to f.
+            * @param $f Real number to round down.
+            * @returns Greatest integer number smaller than f. 
             */
             public static FloorToInt ($f: number) : number
-            /** Returns f rounded to the nearest integer.
+            /** Returns f rounded to the nearest integer number (cast as int).
+            * @param $f Real number to round.
+            * @returns Nearest integer number to f. 
             */
             public static RoundToInt ($f: number) : number
-            /** Returns the sign of f.
+            /** Returns the mathematical sign of f.
+            * @param $f Real number whose sign will be retrieved.
+            * @returns Mathematical sign of f. 
             */
             public static Sign ($f: number) : number
             /** Clamps the given value between the given minimum float and maximum float values.  Returns the given value if it is within the minimum and maximum range.
@@ -4073,7 +5026,7 @@
             /** Calculates the shortest difference between two angles.
             * @param $current The current angle in degrees.
             * @param $target The target angle in degrees.
-            * @returns A value between -179 and 180, in degrees. 
+            * @returns A value between -180 (exclusive) and 180 (inclusive) in degrees 
             */
             public static DeltaAngle ($current: number, $target: number) : number
             /** Returns the next power of two that is equal to, or greater than, the argument.
@@ -4104,6 +5057,9 @@
             /** Returns a random point inside or on a circle with radius 1.0 (Read Only).
             */
             public static get insideUnitCircle(): UnityEngine.Vector2;
+            /** Returns a random point on the circumference of a circle with radius 1.0 (Read Only).
+            */
+            public static get onUnitCircle(): UnityEngine.Vector2;
             /** Returns a random point on the surface of a sphere with radius 1.0 (Read Only).
             */
             public static get onUnitSphere(): UnityEngine.Vector3;
@@ -4210,10 +5166,6 @@
             public get useAcceleration(): boolean;
             public set useAcceleration(value: boolean);
         }
-        /** The ConfigurableJoint attempts to attain position / velocity targets based on this flag.
-        */
-        enum JointDriveMode
-        { None = 0, Position = 1, Velocity = 2, PositionAndVelocity = 3 }
         /** JointLimits is used by the HingeJoint to limit the joints angle.
         */
         class JointLimits extends System.ValueType
@@ -4355,6 +5307,7 @@
             */
             public Rewind () : void
             /** Rewinds the animation named name.
+            * @param $name The name of the animation to rewind.
             */
             public Rewind ($name: string) : void
             /** Samples animations at the current state.
@@ -4378,12 +5331,21 @@
             */
             public Play ($animation: string, $mode: UnityEngine.PlayMode) : boolean
             /** Fades in the animation with the name animation over a period of time defined by fadeLength.
+            * @param $animation The name of the animation in the Animation component to crossfade to.
+            * @param $fadeLength The duration of the crossfade in seconds. Negative values are clamped to 0 seconds.
+            * @param $mode The layer behavior of the crossfade. This controls whether the crossfade is with animations on all layers or animations on the same later as animation.
             */
             public CrossFade ($animation: string) : void
             /** Fades in the animation with the name animation over a period of time defined by fadeLength.
+            * @param $animation The name of the animation in the Animation component to crossfade to.
+            * @param $fadeLength The duration of the crossfade in seconds. Negative values are clamped to 0 seconds.
+            * @param $mode The layer behavior of the crossfade. This controls whether the crossfade is with animations on all layers or animations on the same later as animation.
             */
             public CrossFade ($animation: string, $fadeLength: number) : void
             /** Fades in the animation with the name animation over a period of time defined by fadeLength.
+            * @param $animation The name of the animation in the Animation component to crossfade to.
+            * @param $fadeLength The duration of the crossfade in seconds. Negative values are clamped to 0 seconds.
+            * @param $mode The layer behavior of the crossfade. This controls whether the crossfade is with animations on all layers or animations on the same later as animation.
             */
             public CrossFade ($animation: string, $fadeLength: number, $mode: UnityEngine.PlayMode) : void
             /** Blends the animation named animation towards targetWeight over the next time seconds.
@@ -4441,13 +5403,14 @@
             public GetClip ($name: string) : UnityEngine.AnimationClip
             public constructor ()
         }
-        /** Base class for AnimationClips and BlendTrees.
+        /** Stores a reference to an animation asset associated with a state.
         */
         class Motion extends UnityEngine.Object
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Stores keyframe based animations.
+        /** 
+        Provides an asset that assigns animation curves to animatable properties.
         */
         class AnimationClip extends UnityEngine.Motion
         {
@@ -4587,7 +5550,7 @@
             public RemoveMixingTransform ($mix: UnityEngine.Transform) : void
             public constructor ()
         }
-        /** Used by Animation.Play function.
+        /** Options that choose which animations to stop when playing an animation.
         */
         enum PlayMode
         { StopSameLayer = 0, StopAll = 4 }
@@ -4615,7 +5578,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Interface to control the Mecanim animation system.
+        /** Manages, controls, and evaluates the animation of a GameObject.
         */
         class Animator extends UnityEngine.Behaviour
         {
@@ -4958,8 +5921,8 @@
             * @param $value The translative weight.
             */
             public SetIKHintPositionWeight ($hint: UnityEngine.AvatarIKHint, $value: number) : void
-            /** Sets the look at position.
-            * @param $lookAtPosition The position to lookAt.
+            /** Sets the look at position for a character during animations.
+            * @param $lookAtPosition The position in the world space to look at.
             */
             public SetLookAtPosition ($lookAtPosition: UnityEngine.Vector3) : void
             /** Set look at weights.
@@ -5013,9 +5976,9 @@
             * @returns The layer name. 
             */
             public GetLayerName ($layerIndex: number) : string
-            /** Returns the index of the layer with the given name.
-            * @param $layerName The layer name.
-            * @returns The layer index. 
+            /** Returns the index of the animation layer with the given name.
+            * @param $layerName The name of the animation layer to seek.
+            * @returns The index of the specified layer. Returns -1 if the layer name is not found. 
             */
             public GetLayerIndex ($layerName: string) : number
             /** Returns the weight of the layer at the specified index.
@@ -5023,9 +5986,9 @@
             * @returns The layer weight. 
             */
             public GetLayerWeight ($layerIndex: number) : number
-            /** Sets the weight of the layer at the given index.
+            /** Changes the weight of the layer at a specific index.
             * @param $layerIndex The layer index.
-            * @param $weight The new layer weight.
+            * @param $weight The new layer weight which is a value between 0 and 1.
             */
             public SetLayerWeight ($layerIndex: number, $weight: number) : void
             /** Returns an AnimatorStateInfo with the information on the current state.
@@ -5070,7 +6033,9 @@
             * @returns True if there is a transition on the given layer, false otherwise. 
             */
             public IsInTransition ($layerIndex: number) : boolean
-            /** See AnimatorController.parameters.
+            /** Obtains a reference to the AnimatorControllerParameter at the given index.
+            * @param $index The index of the parameter to obtain.
+            * @returns The parameter at the given index. 
             */
             public GetParameter ($index: number) : UnityEngine.AnimatorControllerParameter
             public MatchTarget ($matchPosition: UnityEngine.Vector3, $matchRotation: UnityEngine.Quaternion, $targetBodyPart: UnityEngine.AvatarTarget, $weightMask: UnityEngine.MatchTargetWeightMask, $startNormalizedTime: number) : void
@@ -5178,6 +6143,7 @@
             public Play ($stateNameHash: number, $layer: number, $normalizedTime: number) : void
             public Play ($stateNameHash: number, $layer: number) : void
             public Play ($stateNameHash: number) : void
+            public ResetControllerState ($resetParameters?: boolean) : void
             /** Sets an AvatarTarget and a targetNormalizedTime for the current state.
             * @param $targetIndex The avatar body part that is queried.
             * @param $targetNormalizedTime The current state Time that is queried.
@@ -5208,7 +6174,8 @@
             */
             public HasState ($layerIndex: number, $stateID: number) : boolean
             /** Generates a parameter id from a string.
-            * @param $name The string to convert to Id.
+            * @param $name The string to convert to an id.
+            * @returns The hash of the input string. 
             */
             public static StringToHash ($name: string) : number
             /** Evaluates the animator based on deltaTime.
@@ -5229,7 +6196,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** The update mode of the Animator.
+        /** Controls when and how the Animator component updates animations.
         */
         enum AnimatorUpdateMode
         { Normal = 0, Fixed = 1, UnscaledTime = 2, AnimatePhysics = 1 }
@@ -5245,19 +6212,19 @@
         */
         enum HumanBodyBones
         { Hips = 0, LeftUpperLeg = 1, RightUpperLeg = 2, LeftLowerLeg = 3, RightLowerLeg = 4, LeftFoot = 5, RightFoot = 6, Spine = 7, Chest = 8, UpperChest = 54, Neck = 9, Head = 10, LeftShoulder = 11, RightShoulder = 12, LeftUpperArm = 13, RightUpperArm = 14, LeftLowerArm = 15, RightLowerArm = 16, LeftHand = 17, RightHand = 18, LeftToes = 19, RightToes = 20, LeftEye = 21, RightEye = 22, Jaw = 23, LeftThumbProximal = 24, LeftThumbIntermediate = 25, LeftThumbDistal = 26, LeftIndexProximal = 27, LeftIndexIntermediate = 28, LeftIndexDistal = 29, LeftMiddleProximal = 30, LeftMiddleIntermediate = 31, LeftMiddleDistal = 32, LeftRingProximal = 33, LeftRingIntermediate = 34, LeftRingDistal = 35, LeftLittleProximal = 36, LeftLittleIntermediate = 37, LeftLittleDistal = 38, RightThumbProximal = 39, RightThumbIntermediate = 40, RightThumbDistal = 41, RightIndexProximal = 42, RightIndexIntermediate = 43, RightIndexDistal = 44, RightMiddleProximal = 45, RightMiddleIntermediate = 46, RightMiddleDistal = 47, RightRingProximal = 48, RightRingIntermediate = 49, RightRingDistal = 50, RightLittleProximal = 51, RightLittleIntermediate = 52, RightLittleDistal = 53, LastBone = 55 }
-        /** StateMachineBehaviour is a component that can be added to a state machine state. It's the base class any script on a state must derive from.
+        /** StateMachineBehaviour is a component that you add to a state machine state. It is the base class that a script must derive from.
         */
         class StateMachineBehaviour extends UnityEngine.ScriptableObject
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Information about the current or next state.
+        /** Runtime information on the current or next animation state, managed by an Animator.
         */
         class AnimatorStateInfo extends System.ValueType
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Information about the current transition.
+        /** Information about the current transition on a specific state machine layer.
         */
         class AnimatorTransitionInfo extends System.ValueType
         {
@@ -5269,7 +6236,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Used to communicate between scripting and the controller. Some parameters can be set in scripting and used by the controller, while other parameters are based on Custom Curves in Animation Clips and can be sampled using the scripting API.
+        /** Used to communicate between scripting and an AnimatorController.
         */
         class AnimatorControllerParameter extends System.Object
         {
@@ -5309,7 +6276,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Culling mode for the Animator.
+        /** The culling mode for an Animator.
         */
         enum AnimatorCullingMode
         { AlwaysAnimate = 0, CullUpdateTransforms = 1, CullCompletely = 2, BasedOnRenderers = 1 }
@@ -5317,7 +6284,7 @@
         */
         enum AnimatorRecorderMode
         { Offline = 0, Playback = 1, Record = 2 }
-        /** The runtime representation of the AnimatorController. Use this representation to change the Animator Controller during runtime.
+        /** A representation of the Animator Controller, optimized for runtime.
         */
         class RuntimeAnimatorController extends UnityEngine.Object
         {
@@ -5326,7 +6293,7 @@
             */
             public get animationClips(): System.Array$1<UnityEngine.AnimationClip>;
         }
-        /** Avatar definition.
+        /** The avatar asset describes the mapping of the character in the Animator.
         */
         class Avatar extends UnityEngine.Object
         {
@@ -5362,7 +6329,7 @@
             /** Delegate that you can use to execute custom code after a Camera renders the scene.
             */
             public static onPostRender : UnityEngine.Camera.CameraCallback
-            /** The distance of the near clipping plane from the the Camera, in world units.
+            /** The distance of the near clipping plane from the Camera, in world units.
             */
             public get nearClipPlane(): number;
             public set nearClipPlane(value: number);
@@ -5567,7 +6534,7 @@
             */
             public get worldToCameraMatrix(): UnityEngine.Matrix4x4;
             public set worldToCameraMatrix(value: UnityEngine.Matrix4x4);
-            /** Set a custom projection matrix.
+            /** The 4x4 matrix that's used to transform world space coordinates to clip space coordinates.
             */
             public get projectionMatrix(): UnityEngine.Matrix4x4;
             public set projectionMatrix(value: UnityEngine.Matrix4x4);
@@ -5623,10 +6590,13 @@
             */
             public static get allCameras(): System.Array$1<UnityEngine.Camera>;
             public get sceneViewFilterMode(): UnityEngine.Camera.SceneViewFilterMode;
-            /** If false, clouds are not rendered in the scene view of this camera.
+            /** Whether Unity renders clouds in the Scene view for this camera.
             */
             public get renderCloudsInSceneView(): boolean;
             public set renderCloudsInSceneView(value: boolean);
+            /** Whether the camera is currently processing a render request.
+            */
+            public get isProcessingRenderRequest(): boolean;
             /** Number of command buffers set up on this camera (Read Only).
             */
             public get commandBufferCount(): number;
@@ -5737,14 +6707,16 @@
             * @returns Focal length in millimeters. 
             */
             public static FieldOfViewToFocalLength ($fieldOfView: number, $sensorSize: number) : number
-            /** Converts the horizontal field of view (FOV) to the vertical FOV, based on the value of the aspect ratio parameter.
-            * @param $horizontalFOV The horizontal FOV value in degrees.
-            * @param $aspectRatio The aspect ratio value used for the conversion
+            /** Converts the horizontal <a href="..ManualUnderstandingFrustum.html">field of view</a> (FOV) to the vertical FOV, based on the value of the aspect ratio parameter.
+            * @param $horizontalFieldOfView The horizontal field of view value in degrees.
+            * @param $aspectRatio The aspect ratio value used for the conversion.
+            * @returns The vertical field of view in degrees. 
             */
             public static HorizontalToVerticalFieldOfView ($horizontalFieldOfView: number, $aspectRatio: number) : number
-            /** Converts the vertical field of view (FOV) to the horizontal FOV, based on the value of the aspect ratio parameter.
-            * @param $verticalFieldOfView The vertical FOV value in degrees.
-            * @param $aspectRatio The aspect ratio value used for the conversion
+            /** Converts the vertical <a href="..ManualUnderstandingFrustum.html">field of view</a> (FOV) to the horizontal FOV, based on the value of the aspect ratio parameter.
+            * @param $verticalFieldOfView The vertical field of view value in degrees.
+            * @param $aspectRatio The aspect ratio value used for the conversion.
+            * @returns The horizontal field of view in degrees. 
             */
             public static VerticalToHorizontalFieldOfView ($verticalFieldOfView: number, $aspectRatio: number) : number
             public GetStereoNonJitteredProjectionMatrix ($eye: UnityEngine.Camera.StereoscopicEye) : UnityEngine.Matrix4x4
@@ -5765,23 +6737,35 @@
             public static GetAllCameras ($cameras: System.Array$1<UnityEngine.Camera>) : number
             /** Render into a static cubemap from this camera.
             * @param $cubemap The cube map to render to.
-            * @param $faceMask A bitmask which determines which of the six faces are rendered to.
+            * @param $faceMask A bitmask which determines which of the six faces are rendered to. If not supplied, the mask is set to the value, 63, to render to all cube faces.
             * @returns False if rendering fails, else true. 
             */
             public RenderToCubemap ($cubemap: UnityEngine.Cubemap, $faceMask: number) : boolean
+            /** Render into a static cubemap from this camera.
+            * @param $cubemap The cube map to render to.
+            * @param $faceMask A bitmask which determines which of the six faces are rendered to. If not supplied, the mask is set to the value, 63, to render to all cube faces.
+            * @returns False if rendering fails, else true. 
+            */
             public RenderToCubemap ($cubemap: UnityEngine.Cubemap) : boolean
             /** Render into a cubemap from this camera.
-            * @param $faceMask A bitfield indicating which cubemap faces should be rendered into.
+            * @param $faceMask A bitmask indicating which cubemap faces should be rendered into. If not supplied, the mask is set to the value, 63, to render to all cube faces.
             * @param $cubemap The texture to render to.
             * @returns False if rendering fails, else true. 
             */
             public RenderToCubemap ($cubemap: UnityEngine.RenderTexture, $faceMask: number) : boolean
+            /** Render into a cubemap from this camera.
+            * @param $faceMask A bitmask indicating which cubemap faces should be rendered into. If not supplied, the mask is set to the value, 63, to render to all cube faces.
+            * @param $cubemap The texture to render to.
+            * @returns False if rendering fails, else true. 
+            */
             public RenderToCubemap ($cubemap: UnityEngine.RenderTexture) : boolean
             public RenderToCubemap ($cubemap: UnityEngine.RenderTexture, $faceMask: number, $stereoEye: UnityEngine.Camera.MonoOrStereoscopicEye) : boolean
             /** Render the camera manually.
             */
             public Render () : void
             /** Render the camera with shader replacement.
+            * @param $shader The shader to render visible objects with.
+            * @param $replacementTag The ShaderLab Tag used to filter which objects are rendered.
             */
             public RenderWithShader ($shader: UnityEngine.Shader, $replacementTag: string) : void
             public RenderDontRestore () : void
@@ -5885,7 +6869,7 @@
             /** The local keyword space of this shader.
             */
             public get keywordSpace(): UnityEngine.Rendering.LocalKeywordSpace;
-            /** Render queue of this shader. (Read Only)
+            /** The default render queue for this shader. (Read Only)
             */
             public get renderQueue(): number;
             /** Returns the number of shader passes on the active SubShader.
@@ -6329,7 +7313,7 @@
             /** Can be used with Texture constructors that take a mip count to indicate that all mips should be generated.  The value of this field is -1.
             */
             public static GenerateAllMips : number
-            /** How many mipmap levels are in this Texture (Read Only).
+            /** How many mipmap levels are in this Texture.
             */
             public get mipmapCount(): number;
             public static get anisotropicFiltering(): UnityEngine.AnisotropicFiltering;
@@ -6337,34 +7321,34 @@
             /** Returns the GraphicsFormat format or color format of a Texture object.
             */
             public get graphicsFormat(): UnityEngine.Experimental.Rendering.GraphicsFormat;
-            /** Width of the Texture in pixels (Read Only).
+            /** Width of the Texture in pixels.
             */
             public get width(): number;
             public set width(value: number);
-            /** Height of the Texture in pixels (Read Only).
+            /** Height of the Texture in pixels.
             */
             public get height(): number;
             public set height(value: number);
-            /** Dimensionality (type) of the Texture (Read Only).
+            /** Dimensionality (type) of the Texture.
             */
             public get dimension(): UnityEngine.Rendering.TextureDimension;
             public set dimension(value: UnityEngine.Rendering.TextureDimension);
             /** Whether Unity stores an additional copy of this texture's pixel data in CPU-addressable memory.
             */
             public get isReadable(): boolean;
-            /** Texture coordinate wrapping mode.
+            /** Options for sampling a texture if a texture coordinate is outside the [0, 1] range.
             */
             public get wrapMode(): UnityEngine.TextureWrapMode;
             public set wrapMode(value: UnityEngine.TextureWrapMode);
-            /** Texture U coordinate wrapping mode.
+            /** Options for sampling a texture if the U texture coordinate is outside the [0, 1] range.
             */
             public get wrapModeU(): UnityEngine.TextureWrapMode;
             public set wrapModeU(value: UnityEngine.TextureWrapMode);
-            /** Texture V coordinate wrapping mode.
+            /** Options for sampling a texture if the V texture coordinate is outside the [0, 1] range.
             */
             public get wrapModeV(): UnityEngine.TextureWrapMode;
             public set wrapModeV(value: UnityEngine.TextureWrapMode);
-            /** Texture W coordinate wrapping mode for Texture3D.
+            /** Options for sampling a texture if the W coordinate is outside the [0, 1] range.
             */
             public get wrapModeW(): UnityEngine.TextureWrapMode;
             public set wrapModeW(value: UnityEngine.TextureWrapMode);
@@ -6384,25 +7368,20 @@
             /** This counter is incremented when the Texture is updated.
             */
             public get updateCount(): number;
-            /** Returns true if the texture pixel data is in sRGB color space (Read Only).
+            /** Returns true if the texture pixel data is in sRGB color space.
             */
             public get isDataSRGB(): boolean;
             /** The hash value of the Texture.
             */
             public get imageContentsHash(): UnityEngine.Hash128;
             public set imageContentsHash(value: UnityEngine.Hash128);
-            /** The total amount of Texture memory that Unity would use if it loads all Textures at mipmap level 0.
-            This is a theoretical value that does not take into account any input from the streaming system or any other input, for example when you set the`Texture2D.requestedMipmapLevel` manually.
-            To see a Texture memory value that takes inputs into account, use `desiredTextureMemory`.
-            `totalTextureMemory` only includes instances of Texture2D and CubeMap Textures. This value does not include any other Texture types, or 2D and CubeMap Textures that Unity creates internally.
+            /** The total texture memory, in bytes, that Unity would use if all textures are loaded at full resolution.
             */
             public static get totalTextureMemory(): bigint;
-            /** The total size of the Textures, in bytes, that Unity loads if there were no other constraints. Before Unity loads any Textures, it applies the which reduces the loaded Texture resolution if the Texture sizes exceed its value. The desiredTextureMemory value takes into account the mipmap levels that Unity has requested or that you have set manually.
-            For example, if Unity does not load a Texture at full resolution because it is far away or its requested mipmap level is greater than 0,  Unity reduces the desiredTextureMemory value to match the total memory needed.
-            The desiredTextureMemory value can be greater than the Texture.targetTextureMemory value.
+            /** The total amount of texture memory, in bytes, that Unity would use if no constraints are applied.
             */
             public static get desiredTextureMemory(): bigint;
-            /** The total amount of Texture memory that Unity allocates to the Textures in the scene after it applies the and finishes loading Textures. `targetTextureMemory`also takes mipmap streaming settings into account. This value only includes instances of Texture2D and CubeMap Textures. This value does not include any other Texture types, or 2D and CubeMap Textures that Unity creates internally.
+            /** Total texture memory usage in bytes after applying the memory budget and loading all textures.
             */
             public static get targetTextureMemory(): bigint;
             /** The amount of memory that all Textures in the scene use.
@@ -6441,7 +7420,7 @@
             */
             public static get allowThreadedTextureCreation(): boolean;
             public static set allowThreadedTextureCreation(value: boolean);
-            /** GraphicsTexture that represents the texture resource uploaded to the graphics device (Read Only).
+            /** GraphicsTexture that represents the texture resource uploaded to the graphics device.
             */
             public get graphicsTexture(): UnityEngine.Rendering.GraphicsTexture;
             /** Sets Anisotropic limits.
@@ -6571,6 +7550,14 @@
             */
             public get allowOcclusionWhenDynamic(): boolean;
             public set allowOcclusionWhenDynamic(value: boolean);
+            /** Force a specific Mesh LOD level for this renderer if the mesh has Mesh LODs. If the value is -1, Unity uses the default Mesh LOD selection method.
+            */
+            public get forceMeshLod(): number;
+            public set forceMeshLod(value: number);
+            /** Bias to add to the calculated value when selecting a Mesh LOD level.
+            */
+            public get meshLodSelectionBias(): number;
+            public set meshLodSelectionBias(value: number);
             /** Indicates whether the renderer is part of a with other renderers.
             */
             public get isPartOfStaticBatch(): boolean;
@@ -7135,7 +8122,7 @@
             */
             public get shader(): UnityEngine.Shader;
             public set shader(value: UnityEngine.Shader);
-            /** The main color of the Material.
+            /** The main color property of the Material.
             */
             public get color(): UnityEngine.Color;
             public set color(value: UnityEngine.Color);
@@ -7143,7 +8130,7 @@
             */
             public get mainTexture(): UnityEngine.Texture;
             public set mainTexture(value: UnityEngine.Texture);
-            /** The offset of the main texture.
+            /** Defines the UV offset for the main texture in the Material. This property adjusts the position of the texture mapping on a Mesh surface relative to its UV coordinates.
             */
             public get mainTextureOffset(): UnityEngine.Vector2;
             public set mainTextureOffset(value: UnityEngine.Vector2);
@@ -7151,7 +8138,7 @@
             */
             public get mainTextureScale(): UnityEngine.Vector2;
             public set mainTextureScale(value: UnityEngine.Vector2);
-            /** Render queue of this material.
+            /** The render queue to use as an override on this material.
             */
             public get renderQueue(): number;
             public set renderQueue(value: number);
@@ -7513,25 +8500,25 @@
             * @param $name Property name, e.g. "_SrcBlend".
             */
             public SetInteger ($nameID: number, $value: number) : void
-            /** Sets a color value.
+            /** Sets the value of a color- or vector-type property.
             * @param $nameID Property name ID, use Shader.PropertyToID to get it.
             * @param $name Property name. For example, "_Color" in Built-in Render Pipeline, "_BaseColor" in URP.
             * @param $value Color value to set.
             */
             public SetColor ($name: string, $value: UnityEngine.Color) : void
-            /** Sets a color value.
+            /** Sets the value of a color- or vector-type property.
             * @param $nameID Property name ID, use Shader.PropertyToID to get it.
             * @param $name Property name. For example, "_Color" in Built-in Render Pipeline, "_BaseColor" in URP.
             * @param $value Color value to set.
             */
             public SetColor ($nameID: number, $value: UnityEngine.Color) : void
-            /** Sets a named vector value.
+            /** Sets a value for a named vector in the material.
             * @param $nameID Property name ID, use Shader.PropertyToID to get it.
             * @param $name Property name, e.g. "_WaveAndDistance".
             * @param $value Vector value to set.
             */
             public SetVector ($name: string, $value: UnityEngine.Vector4) : void
-            /** Sets a named vector value.
+            /** Sets a value for a named vector in the material.
             * @param $nameID Property name ID, use Shader.PropertyToID to get it.
             * @param $name Property name, e.g. "_WaveAndDistance".
             * @param $value Vector value to set.
@@ -7709,14 +8696,16 @@
             * @param $name The name of the property.
             */
             public GetFloat ($nameID: number) : number
-            /** Get a named integer value.
+            /** Get a named integer value. If the integer property is not found an exception is thrown.
             * @param $nameID The name ID of the property retrieved by Shader.PropertyToID.
             * @param $name The name of the property.
+            * @returns The integer property value. Returns 0 if the integer property is not found. 
             */
             public GetInteger ($name: string) : number
-            /** Get a named integer value.
+            /** Get a named integer value. If the integer property is not found an exception is thrown.
             * @param $nameID The name ID of the property retrieved by Shader.PropertyToID.
             * @param $name The name of the property.
+            * @returns The integer property value. Returns 0 if the integer property is not found. 
             */
             public GetInteger ($nameID: number) : number
             /** Get a named color value.
@@ -7932,6 +8921,10 @@
             */
             public get generateLightingData(): boolean;
             public set generateLightingData(value: boolean);
+            /** Set whether colors will be converted appropriately before being passed to the GPU when using Linear Rendering.
+            */
+            public get applyActiveColorSpace(): boolean;
+            public set applyActiveColorSpace(value: boolean);
             /** Choose whether the U coordinate of the line texture is tiled or stretched.
             */
             public get textureMode(): UnityEngine.LineTextureMode;
@@ -8045,7 +9038,7 @@
             */
             public get subMeshCount(): number;
             public set subMeshCount(value: number);
-            /** The bounding volume of the Mesh.
+            /** The bounding volume of the mesh that contain all vertices of the mesh.
             */
             public get bounds(): UnityEngine.Bounds;
             public set bounds(value: UnityEngine.Bounds);
@@ -8053,7 +9046,7 @@
             */
             public get vertices(): System.Array$1<UnityEngine.Vector3>;
             public set vertices(value: System.Array$1<UnityEngine.Vector3>);
-            /** The normals of the Mesh.
+            /** An array of vectors that defines the surface orientation at each vertex of the mesh.
             */
             public get normals(): System.Array$1<UnityEngine.Vector3>;
             public set normals(value: System.Array$1<UnityEngine.Vector3>);
@@ -8101,6 +9094,14 @@
             */
             public get colors32(): System.Array$1<UnityEngine.Color32>;
             public set colors32(value: System.Array$1<UnityEngine.Color32>);
+            /** The number of LOD levels in this mesh.
+            */
+            public get lodCount(): number;
+            public set lodCount(value: number);
+            /** This struct represents the parameters that Unity uses to calculate which Mesh LOD level to select. It contains the lodBias and lodSlope properties, which scale logarithmically using screen space pixel area.
+            */
+            public get lodSelectionCurve(): UnityEngine.Mesh.LodSelectionCurve;
+            public set lodSelectionCurve(value: UnityEngine.Mesh.LodSelectionCurve);
             /** Returns the number of vertex attributes that the mesh has. (Read Only)
             */
             public get vertexAttributeCount(): number;
@@ -8170,7 +9171,9 @@
             /** Returns name of BlendShape by given index.
             */
             public GetBlendShapeName ($shapeIndex: number) : string
-            /** Returns index of BlendShape by given name.
+            /** Gets the index of a blend shape by given name.
+            * @param $blendShapeName The name of the blend shape to find.
+            * @returns An integer representing the index of the blend shape if found. 
             */
             public GetBlendShapeIndex ($blendShapeName: string) : number
             /** Returns the frame count for a blend shape.
@@ -8200,15 +9203,15 @@
             public AddBlendShapeFrame ($shapeName: string, $frameWeight: number, $deltaVertices: System.Array$1<UnityEngine.Vector3>, $deltaNormals: System.Array$1<UnityEngine.Vector3>, $deltaTangents: System.Array$1<UnityEngine.Vector3>) : void
             public SetBoneWeights ($bonesPerVertex: Unity.Collections.NativeArray$1<number>, $weights: Unity.Collections.NativeArray$1<UnityEngine.BoneWeight1>) : void
             /** Gets the bone weights for the Mesh.
-            * @returns Returns all non-zero bone weights for the Mesh, in vertex index order. 
+            * @returns Returns all non-zero bone weights for the Mesh, in vertex index order. The array uses Allocator.None and does not have to be manually disposed. The data remains valid until the mesh is modified or destroyed. 
             */
             public GetAllBoneWeights () : Unity.Collections.NativeArray$1<UnityEngine.BoneWeight1>
             /** The number of non-zero bone weights for each vertex.
             * @returns Returns the number of non-zero bone weights for each vertex. 
             */
             public GetBonesPerVertex () : Unity.Collections.NativeArray$1<number>
-            /** Gets the bind poses of the Mesh.
-            * @returns The array of bind poses belonging to the Mesh. 
+            /** Obtains the bind pose matrices used in skinning calculations.
+            * @returns A NativeArray that references the mesh's internal bind pose data. The array uses Allocator.None and should not be disposed. Remains valid until the mesh is modified or destroyed. 
             */
             public GetBindposes () : Unity.Collections.NativeArray$1<UnityEngine.Matrix4x4>
             public SetBindposes ($poses: Unity.Collections.NativeArray$1<UnityEngine.Matrix4x4>) : void
@@ -8223,6 +9226,12 @@
             * @returns Sub-mesh data. 
             */
             public GetSubMesh ($index: number) : UnityEngine.Rendering.SubMeshDescriptor
+            /** Gets a Mesh LOD range (index start and index count) for a given Mesh LOD.
+            * @param $subMeshIndex Sub-mesh index to get LOD from.
+            * @param $levelIndex Level of detail to get range for.
+            * @returns Index range for the requested level of detail. 
+            */
+            public GetLod ($subMeshIndex: number, $levelIndex: number) : UnityEngine.MeshLodRange
             /** Notify Renderer components of mesh geometry change.
             */
             public MarkModified () : void
@@ -8236,21 +9245,21 @@
             public SetVertices ($inVertices: System.Collections.Generic.List$1<UnityEngine.Vector3>, $start: number, $length: number) : void
             public SetVertices ($inVertices: System.Collections.Generic.List$1<UnityEngine.Vector3>, $start: number, $length: number, $flags: UnityEngine.Rendering.MeshUpdateFlags) : void
             /** Assigns a new vertex positions array.
-            * @param $inVertices Per-vertex positions.
+            * @param $inVertices The vertex positions to copy, which replaces existing Mesh vertices and sets the new vertex count.
             */
             public SetVertices ($inVertices: System.Array$1<UnityEngine.Vector3>) : void
-            /** Sets the vertex positions of the Mesh, using a part of the input array.
-            * @param $inVertices Per-vertex positions.
-            * @param $start Index of the first element to take from the input array.
-            * @param $length Number of elements to take from the input array.
-            * @param $flags Flags controlling the function behavior, see MeshUpdateFlags.
+            /** Sets the vertex positions for the entire Mesh using data copied from a specific slice of a source container.
+            * @param $inVertices The vertex positions to copy, which replaces existing Mesh vertices and sets the new vertex count.
+            * @param $start The zero-based index within inVertices where the slice of data to be copied begins.
+            * @param $length The number of vertex positions to copy from inVertices, starting from the start index, which also becomes the new vertex count of the Mesh.
+            * @param $flags Optional flags to control behavior after setting the vertices, such as skipping automatic bounds recalculation (default is MeshUpdateFlags.Default).
             */
             public SetVertices ($inVertices: System.Array$1<UnityEngine.Vector3>, $start: number, $length: number) : void
-            /** Sets the vertex positions of the Mesh, using a part of the input array.
-            * @param $inVertices Per-vertex positions.
-            * @param $start Index of the first element to take from the input array.
-            * @param $length Number of elements to take from the input array.
-            * @param $flags Flags controlling the function behavior, see MeshUpdateFlags.
+            /** Sets the vertex positions for the entire Mesh using data copied from a specific slice of a source container.
+            * @param $inVertices The vertex positions to copy, which replaces existing Mesh vertices and sets the new vertex count.
+            * @param $start The zero-based index within inVertices where the slice of data to be copied begins.
+            * @param $length The number of vertex positions to copy from inVertices, starting from the start index, which also becomes the new vertex count of the Mesh.
+            * @param $flags Optional flags to control behavior after setting the vertices, such as skipping automatic bounds recalculation (default is MeshUpdateFlags.Default).
             */
             public SetVertices ($inVertices: System.Array$1<UnityEngine.Vector3>, $start: number, $length: number, $flags: UnityEngine.Rendering.MeshUpdateFlags) : void
             public GetNormals ($normals: System.Collections.Generic.List$1<UnityEngine.Vector3>) : void
@@ -8489,38 +9498,69 @@
             * @param $triangles A list of vertex indices to populate. Any existing items in the list are replaced.
             * @param $submesh The sub-mesh index. See subMeshCount.
             * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get triangles for the entire sub-mesh including all levels of detail.
             */
             public GetTriangles ($submesh: number) : System.Array$1<number>
             /** Fetches the triangle list for the specified sub-mesh on this object.
             * @param $triangles A list of vertex indices to populate. Any existing items in the list are replaced.
             * @param $submesh The sub-mesh index. See subMeshCount.
             * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get triangles for the entire sub-mesh including all levels of detail.
             */
             public GetTriangles ($submesh: number, $applyBaseVertex: boolean) : System.Array$1<number>
+            /** Fetches the triangle list for the specified sub-mesh on this object.
+            * @param $triangles A list of vertex indices to populate. Any existing items in the list are replaced.
+            * @param $submesh The sub-mesh index. See subMeshCount.
+            * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get triangles for the entire sub-mesh including all levels of detail.
+            */
+            public GetTriangles ($submesh: number, $meshLod: number, $applyBaseVertex: boolean) : System.Array$1<number>
             public GetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number) : void
             public GetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $applyBaseVertex: boolean) : void
+            public GetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $meshLod: number, $applyBaseVertex?: boolean) : void
             public GetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $applyBaseVertex?: boolean) : void
             /** Fetches the index list for the specified sub-mesh.
             * @param $submesh The sub-mesh index. See subMeshCount.
             * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get the entire sub-mesh.
             * @returns Array with face indices. 
             */
             public GetIndices ($submesh: number) : System.Array$1<number>
             /** Fetches the index list for the specified sub-mesh.
             * @param $submesh The sub-mesh index. See subMeshCount.
             * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get the entire sub-mesh.
             * @returns Array with face indices. 
             */
             public GetIndices ($submesh: number, $applyBaseVertex: boolean) : System.Array$1<number>
+            /** Fetches the index list for the specified sub-mesh.
+            * @param $submesh The sub-mesh index. See subMeshCount.
+            * @param $applyBaseVertex True (default value) will apply base vertex offset to returned indices.
+            * @param $meshLod The Mesh LOD index. Use -1 to get the entire sub-mesh.
+            * @returns Array with face indices. 
+            */
+            public GetIndices ($submesh: number, $meshLod: number, $applyBaseVertex?: boolean) : System.Array$1<number>
             public GetIndices ($indices: System.Collections.Generic.List$1<number>, $submesh: number) : void
             public GetIndices ($indices: System.Collections.Generic.List$1<number>, $submesh: number, $applyBaseVertex: boolean) : void
+            public GetIndices ($indices: System.Collections.Generic.List$1<number>, $submesh: number, $meshLod: number, $applyBaseVertex?: boolean) : void
             public GetIndices ($indices: System.Collections.Generic.List$1<number>, $submesh: number, $applyBaseVertex?: boolean) : void
             /** Gets the starting index location within the Mesh's index buffer, for the given sub-mesh.
             */
             public GetIndexStart ($submesh: number) : number
-            /** Gets the index count of the given sub-mesh.
+            /** Gets the starting index location within the Mesh's index buffer, for the given sub-mesh and level of detail.
+            */
+            public GetIndexStart ($submesh: number, $meshLod: number) : number
+            /** Gets the index count of the given sub-mesh. If the mesh contains Mesh LODs, the index count of LOD0.
+            * @param $submesh The index of the sub-mesh to get the indices for. See Mesh.subMeshCount|subMeshCount.
+            * @returns The index count. 
             */
             public GetIndexCount ($submesh: number) : number
+            /** Gets the index count of the given sub-mesh and level of detail. When meshlod has a value of -1, this returns the index count for the specified sub-mesh (which can include multiple LODs).
+            * @param $submesh The index of the sub-mesh to get the indices for. See Mesh.subMeshCount|subMeshCount.
+            * @param $meshLod The Mesh LOD index. A value of -1 gets the count for the sub-mesh.
+            * @returns The index count. 
+            */
+            public GetIndexCount ($submesh: number, $meshLod: number) : number
             /** Gets the base vertex index of the given sub-mesh.
             * @param $submesh The sub-mesh index. See subMeshCount.
             * @returns The offset applied to all vertex indices of this sub-mesh. 
@@ -8532,6 +9572,7 @@
             * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
             * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetTriangles ($triangles: System.Array$1<number>, $submesh: number) : void
             /** Sets the triangle list for the sub-mesh.
@@ -8540,6 +9581,7 @@
             * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
             * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetTriangles ($triangles: System.Array$1<number>, $submesh: number, $calculateBounds: boolean) : void
             /** Sets the triangle list for the sub-mesh.
@@ -8548,8 +9590,18 @@
             * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
             * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetTriangles ($triangles: System.Array$1<number>, $submesh: number, $calculateBounds: boolean, $baseVertex: number) : void
+            /** Sets the triangle list for the sub-mesh.
+            * @param $triangles The list of indices that define the triangles.
+            * @param $submesh The sub-mesh to modify.
+            * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
+            Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
+            * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
+            */
+            public SetTriangles ($triangles: System.Array$1<number>, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets the triangle list of the Mesh, using a part of the input array.
             * @param $triangles The list of indices that define the triangles.
             * @param $trianglesStart Index of the first element to take from the input array.
@@ -8560,18 +9612,31 @@
             * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
             */
             public SetTriangles ($triangles: System.Array$1<number>, $trianglesStart: number, $trianglesLength: number, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
+            /** Sets the triangle list of the Mesh, using a part of the input array.
+            * @param $triangles The list of indices that define the triangles.
+            * @param $trianglesStart Index of the first element to take from the input array.
+            * @param $trianglesLength Number of elements to take from the input array.
+            * @param $submesh The sub-mesh to modify.
+            * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
+            Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
+            * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            */
+            public SetTriangles ($triangles: System.Array$1<number>, $trianglesStart: number, $trianglesLength: number, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets the triangle list for the sub-mesh.
             * @param $triangles The list of indices that define the triangles.
             * @param $submesh The sub-mesh to modify.
             * @param $calculateBounds Calculate the bounding box of the Mesh after setting the triangles. This is done by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the triangles.
             * @param $baseVertex Optional vertex offset that is added to all triangle vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetTriangles ($triangles: System.Array$1<number>, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number) : void
             public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $calculateBounds: boolean) : void
             public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $calculateBounds: boolean, $baseVertex: number) : void
+            public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $trianglesStart: number, $trianglesLength: number, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
+            public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $trianglesStart: number, $trianglesLength: number, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             public SetTriangles ($triangles: System.Collections.Generic.List$1<number>, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets the index buffer for the sub-mesh.
             * @param $indices The array of indices that define the mesh faces.
@@ -8580,6 +9645,7 @@
             * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
             * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetIndices ($indices: System.Array$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number) : void
             /** Sets the index buffer for the sub-mesh.
@@ -8589,6 +9655,7 @@
             * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
             * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetIndices ($indices: System.Array$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds: boolean) : void
             /** Sets the index buffer for the sub-mesh.
@@ -8598,8 +9665,19 @@
             * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
             * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetIndices ($indices: System.Array$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds: boolean, $baseVertex: number) : void
+            /** Sets the index buffer for the sub-mesh.
+            * @param $indices The array of indices that define the mesh faces.
+            * @param $topology The topology of the Mesh, e.g: Triangles, Lines, Quads, Points, etc. See MeshTopology.
+            * @param $submesh The sub-mesh to modify.
+            * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
+            Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
+            * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
+            */
+            public SetIndices ($indices: System.Array$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets the index buffer of a sub-mesh, using a part of the input array.
             * @param $indices The array of indices that define the mesh faces.
             * @param $indicesStart Index of the first element to take from the input array.
@@ -8609,8 +9687,21 @@
             * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
             * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod Mesh level of detail to modify.
             */
             public SetIndices ($indices: System.Array$1<number>, $indicesStart: number, $indicesLength: number, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
+            /** Sets the index buffer of a sub-mesh, using a part of the input array.
+            * @param $indices The array of indices that define the mesh faces.
+            * @param $indicesStart Index of the first element to take from the input array.
+            * @param $indicesLength Number of elements to take from the input array.
+            * @param $topology The topology of the Mesh, e.g: Triangles, Lines, Quads, Points, etc. See MeshTopology.
+            * @param $submesh The sub-mesh to modify.
+            * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
+            Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
+            * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod Mesh level of detail to modify.
+            */
+            public SetIndices ($indices: System.Array$1<number>, $indicesStart: number, $indicesLength: number, $topology: UnityEngine.MeshTopology, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets the index buffer for the sub-mesh.
             * @param $indices The array of indices that define the mesh faces.
             * @param $topology The topology of the Mesh, e.g: Triangles, Lines, Quads, Points, etc. See MeshTopology.
@@ -8618,10 +9709,13 @@
             * @param $calculateBounds Calculate the bounding box of the sub-mesh after setting the indices. Unity does this by default.
             Use false when you want to use the existing bounding box and reduce the CPU cost of setting the indices.
             * @param $baseVertex Optional vertex offset that is added to all vertex indices.
+            * @param $meshLod The Mesh LOD to modify. Use -1 to modify the entire sub-mesh. If not provided, LOD0 is modified.
             */
             public SetIndices ($indices: System.Array$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             public SetIndices ($indices: System.Collections.Generic.List$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
+            public SetIndices ($indices: System.Collections.Generic.List$1<number>, $topology: UnityEngine.MeshTopology, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             public SetIndices ($indices: System.Collections.Generic.List$1<number>, $indicesStart: number, $indicesLength: number, $topology: UnityEngine.MeshTopology, $submesh: number, $calculateBounds?: boolean, $baseVertex?: number) : void
+            public SetIndices ($indices: System.Collections.Generic.List$1<number>, $indicesStart: number, $indicesLength: number, $topology: UnityEngine.MeshTopology, $submesh: number, $meshLod: number, $calculateBounds?: boolean, $baseVertex?: number) : void
             /** Sets information defining all sub-meshes in this Mesh, replacing any existing sub-meshes.
             * @param $desc An array or list of sub-mesh data descriptors.
             * @param $start Index of the first element to take from the array or list in desc.
@@ -8638,6 +9732,39 @@
             public SetSubMeshes ($desc: System.Array$1<UnityEngine.Rendering.SubMeshDescriptor>, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
             public SetSubMeshes ($desc: System.Collections.Generic.List$1<UnityEngine.Rendering.SubMeshDescriptor>, $start: number, $count: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
             public SetSubMeshes ($desc: System.Collections.Generic.List$1<UnityEngine.Rendering.SubMeshDescriptor>, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            /** Sets a Mesh LOD range (index start and index count) for a given sub-mesh and level of detail.
+            * @param $subMeshIndex Sub-mesh to set LOD for.
+            * @param $level Level to set.
+            * @param $levelRange Range for the set LOD.
+            * @param $flags Mesh update flags.  If set to DontValidateIndices, then index range validation is skipped.
+            */
+            public SetLod ($submesh: number, $level: number, $levelRange: UnityEngine.MeshLodRange, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            public SetLods ($levels: System.Collections.Generic.List$1<UnityEngine.MeshLodRange>, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            public SetLods ($levels: System.Collections.Generic.List$1<UnityEngine.MeshLodRange>, $start: number, $count: number, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            /** Sets the Mesh LOD ranges (index start and index count) for a given sub-mesh with an array.
+            * @param $flags Mesh update flags. If set to DontValidateIndices, then index range validation is skipped.
+            * @param $start Starting index in the array.
+            * @param $count Count of elements in array.
+            * @param $submesh The sub-mesh index to set LODS for.
+            * @param $levelRanges Index ranges for the mesh.
+            */
+            public SetLods ($levels: System.Array$1<UnityEngine.MeshLodRange>, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            /** Sets the Mesh LOD ranges (index start and index count) for a given sub-mesh with an array.
+            * @param $flags Mesh update flags. If set to DontValidateIndices, then index range validation is skipped.
+            * @param $start Starting index in the array.
+            * @param $count Count of elements in array.
+            * @param $submesh The sub-mesh index to set LODS for.
+            * @param $levelRanges Index ranges for the mesh.
+            */
+            public SetLods ($levels: System.Array$1<UnityEngine.MeshLodRange>, $start: number, $count: number, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            public SetLods ($levels: Unity.Collections.NativeArray$1<UnityEngine.MeshLodRange>, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            public SetLods ($levels: Unity.Collections.NativeArray$1<UnityEngine.MeshLodRange>, $start: number, $count: number, $submesh: number, $flags?: UnityEngine.Rendering.MeshUpdateFlags) : void
+            /** Gets an array containing the Mesh LOD ranges (index start and index count) for a given Mesh LOD.
+            * @param $subMeshIndex Sub-mesh index to get LOD ranges from.
+            * @returns Index ranges for all LODs in this sub-mesh. 
+            */
+            public GetLods ($submesh: number) : System.Array$1<UnityEngine.MeshLodRange>
+            public GetLods ($levels: System.Collections.Generic.List$1<UnityEngine.MeshLodRange>, $submesh: number) : void
             public GetBindposes ($bindposes: System.Collections.Generic.List$1<UnityEngine.Matrix4x4>) : void
             public GetBoneWeights ($boneWeights: System.Collections.Generic.List$1<UnityEngine.BoneWeight>) : void
             /** Clears all vertex data and all triangle indices.
@@ -8669,7 +9796,7 @@
             * @param $uvAreaThreshold The minimum UV area to consider. The default value is 1e-9f.
             */
             public RecalculateUVDistributionMetrics ($uvAreaThreshold?: number) : void
-            /** Optimize mesh for frequent updates.
+            /** Hints that the Mesh geometry data will be updated frequently, optimizing GPU buffer strategies for potentially faster data updates.
             */
             public MarkDynamic () : void
             /** Upload previously done Mesh modifications to the graphics API.
@@ -8685,7 +9812,9 @@
             /** Optimizes the vertices of the Mesh to improve rendering performance.
             */
             public OptimizeReorderVertexBuffer () : void
-            /** Gets the topology of a sub-mesh.
+            /** Retrieves the topology type of the specified submesh in the Mesh.
+            * @param $submesh The index of the submesh whose topology you want to retrieve. Submesh indices are zero-based, and the maximum index is Mesh.subMeshCount - 1.
+            * @returns Returns the topology type of the specified submesh, as defined in the MeshTopology enum. This value indicates how the submesh's vertices are connected. 
             */
             public GetTopology ($submesh: number) : UnityEngine.MeshTopology
             /** Combines several Meshes into this Mesh.
@@ -8724,7 +9853,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Renders meshes inserted by the MeshFilter or TextMesh.
+        /** Renders the mesh from the MeshFilter component on the same GameObject.
         */
         class MeshRenderer extends UnityEngine.Renderer
         {
@@ -8752,6 +9881,18 @@
             */
             public get stitchLightmapSeams(): boolean;
             public set stitchLightmapSeams(value: boolean);
+            /** Mesh LOD to use for Global Illumination.
+            */
+            public get globalIlluminationMeshLod(): number;
+            public set globalIlluminationMeshLod(value: number);
+            /** Assign a custom value to this renderer.
+            * @param $v The integer to assign to the renderer as a custom value to be used in shaders.
+            */
+            public SetShaderUserValue ($v: number) : void
+            /** Returns the custom value assigned to this renderer.
+            * @returns The integer assigned to the renderer as a custom value. 
+            */
+            public GetShaderUserValue () : number
             public constructor ()
         }
         /** This property only takes effect if you enable a global illumination setting such as for the GameObject associated with the target Mesh Renderer. Otherwise this property defaults to the Light Probes setting.
@@ -8821,6 +9962,14 @@
             * @returns The skinned mesh vertex buffer as a GraphicsBuffer. 
             */
             public GetPreviousVertexBuffer () : UnityEngine.GraphicsBuffer
+            /** Assign a custom value to this renderer.
+            * @param $v The integer to assign to the renderer as a custom value to be used in shaders.
+            */
+            public SetShaderUserValue ($v: number) : void
+            /** Returns the custom value assigned to this renderer.
+            * @returns The integer assigned to the renderer as a custom value. 
+            */
+            public GetShaderUserValue () : number
             public constructor ()
         }
         /** The maximum number of bones affecting a single vertex.
@@ -8843,7 +9992,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Represents the internal handle/id of a GraphicsBuffer.
+        /** Stores the internal handle of a GraphicsBuffer using a plain integer value.
         */
         class GraphicsBufferHandle extends System.ValueType implements System.IEquatable$1<UnityEngine.GraphicsBufferHandle>
         {
@@ -8859,6 +10008,14 @@
         {
             protected [__keep_incompatibility]: never;
         }
+        /** Index range (start index and index count) describing a single Mesh LOD within a Mesh.
+        The index range is relative to the sub-mesh holding the LOD. Add Rendering.SubMeshDescriptor.indexStart to this range to calculate the absolute position of the LOD within the whole index buffer.
+        Additional resources: Mesh.SetLod, Mesh.SetLods.
+        */
+        class MeshLodRange extends System.ValueType
+        {
+            protected [__keep_incompatibility]: never;
+        }
         /** Skin weights.
         */
         enum SkinWeights
@@ -8869,7 +10026,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Topology of Mesh faces.
+        /** Specifies how the indices in a mesh's index buffer are used to construct geometry.
         */
         enum MeshTopology
         { Triangles = 0, Quads = 2, Lines = 3, LineStrip = 4, Points = 5 }
@@ -8879,7 +10036,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Struct used to describe meshes to be combined using Mesh.CombineMeshes.
+        /** A struct that describes a single mesh to be merged with other instances into a combined mesh.
         */
         class CombineInstance extends System.ValueType
         {
@@ -8917,7 +10074,7 @@
             */
             public get innerSpotAngle(): number;
             public set innerSpotAngle(value: number);
-            /** The color of the light.
+            /** Specifies the color emitted by the light.
             */
             public get color(): UnityEngine.Color;
             public set color(value: UnityEngine.Color);
@@ -8993,15 +10150,11 @@
             */
             public get shadowMatrixOverride(): UnityEngine.Matrix4x4;
             public set shadowMatrixOverride(value: UnityEngine.Matrix4x4);
-            /** 
-            The range of each point of the light.
-            Since area lights have a light emitting surface instead of a single point, the cumulative range of the light is larger than this property. This larger range can be read from the Light.dilatedRange property. For non-area lights, Light.range and Light.dilatedRange return the same value.
+            /** The maximum distance that light travels from a point of emission. This property does not apply to directional lights.
             */
             public get range(): number;
             public set range(value: number);
-            /** 
-            The Light.range property describes the range of each point on the light. However, area lights consist of several light-emitting points, and so the effective range is a bit larger, and depends on the size of the area light. This property returns this larger range. Use this property to find whether a given world-space point will be lit by the area light.
-            If not an area light, then returns the same value as Light.range.
+            /** The maximum distance the emitted light might travel from the position of the light. This property does not apply to directional lights.
             */
             public get dilatedRange(): number;
             /** The to use for this light.
@@ -9032,7 +10185,7 @@
             */
             public get shadowAngle(): number;
             public set shadowAngle(value: number);
-            /** How this light casts shadows
+            /** Determines if this light will cast soft or hard shadows, or not cast shadows at all.
             */
             public get shadows(): UnityEngine.LightShadows;
             public set shadows(value: UnityEngine.LightShadows);
@@ -9040,7 +10193,7 @@
             */
             public get shadowStrength(): number;
             public set shadowStrength(value: number);
-            /** The resolution of the shadow map.
+            /** The resolution of the shadow map. Change it to balance shadow visual quality and performance.
             */
             public get shadowResolution(): UnityEngine.Rendering.LightShadowResolution;
             public set shadowResolution(value: UnityEngine.Rendering.LightShadowResolution);
@@ -9050,13 +10203,13 @@
             public set layerShadowCullDistances(value: System.Array$1<number>);
             /** The size of a directional light's cookie.
             */
-            public get cookieSize(): number;
-            public set cookieSize(value: number);
+            public get cookieSize2D(): UnityEngine.Vector2;
+            public set cookieSize2D(value: UnityEngine.Vector2);
             /** The cookie texture projected by the light.
             */
             public get cookie(): UnityEngine.Texture;
             public set cookie(value: UnityEngine.Texture);
-            /** How to render the light.
+            /** Controls how often the light's contribution is calculated during rendering.
             */
             public get renderMode(): UnityEngine.LightRenderMode;
             public set renderMode(value: UnityEngine.LightRenderMode);
@@ -9356,18 +10509,18 @@
             * @returns The pixel color. 
             */
             public GetPixel ($x: number, $y: number, $mipLevel: number) : UnityEngine.Color
-            /** Gets the filtered pixel color at the normalized coordinates (u, v).
-            * @param $u The u coordinate of the pixel to get.
-            * @param $v The v coordinate of the pixel to get.
+            /** Gets the filtered color at the normalized coordinates (u, v).
+            * @param $u The normalized U coordinate to interpolate to. 0 is the left of the mipmap level and 1 is one pixel beyond the right. Values outside the 0,1 range will be handled according to the texture's wrap mode.
+            * @param $v The normalized V coordinate to interpolate to. 0 is the bottom of the mipmap level and 1 is one pixel beyond the top. Values outside the 0,1 range will be handled according to the texture's wrap mode.
             * @param $mipLevel The mipmap level to read from. The range is 0 through the texture's Texture.mipmapCount. The default value is 0.
-            * @returns The pixel color. 
+            * @returns The bilinearly interpolated color for the given UV coordinates and mipmap level. 
             */
             public GetPixelBilinear ($u: number, $v: number) : UnityEngine.Color
-            /** Gets the filtered pixel color at the normalized coordinates (u, v).
-            * @param $u The u coordinate of the pixel to get.
-            * @param $v The v coordinate of the pixel to get.
+            /** Gets the filtered color at the normalized coordinates (u, v).
+            * @param $u The normalized U coordinate to interpolate to. 0 is the left of the mipmap level and 1 is one pixel beyond the right. Values outside the 0,1 range will be handled according to the texture's wrap mode.
+            * @param $v The normalized V coordinate to interpolate to. 0 is the bottom of the mipmap level and 1 is one pixel beyond the top. Values outside the 0,1 range will be handled according to the texture's wrap mode.
             * @param $mipLevel The mipmap level to read from. The range is 0 through the texture's Texture.mipmapCount. The default value is 0.
-            * @returns The pixel color. 
+            * @returns The bilinearly interpolated color for the given UV coordinates and mipmap level. 
             */
             public GetPixelBilinear ($u: number, $v: number, $mipLevel: number) : UnityEngine.Color
             /** Sets the raw data of an entire texture in CPU memory.
@@ -9657,7 +10810,12 @@
             */
             public GetTrails () : UnityEngine.ParticleSystem.Trails
             public GetTrails ($trailData: $Ref<UnityEngine.ParticleSystem.Trails>) : number
-            public SetTrails ($trailData: UnityEngine.ParticleSystem.Trails) : void
+            public SetParticlesAndTrails ($particles: System.Array$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails, $size: number, $offset: number) : void
+            public SetParticlesAndTrails ($particles: System.Array$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails, $size: number) : void
+            public SetParticlesAndTrails ($particles: System.Array$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails) : void
+            public SetParticlesAndTrails ($particles: Unity.Collections.NativeArray$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails, $size: number, $offset: number) : void
+            public SetParticlesAndTrails ($particles: Unity.Collections.NativeArray$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails, $size: number) : void
+            public SetParticlesAndTrails ($particles: Unity.Collections.NativeArray$1<UnityEngine.ParticleSystem.Particle>, $trailData: UnityEngine.ParticleSystem.Trails) : void
             /** Fast-forwards the Particle System by simulating particles over the given period of time, then pauses it.
             * @param $t Time period in seconds to advance the ParticleSystem simulation by. If restart is true, the ParticleSystem will be reset to 0 time, and then advanced by this value. If restart is false, the ParticleSystem simulation will be advanced in time from its current state by this value.
             * @param $withChildren Fast-forward all child Particle Systems as well.
@@ -9686,11 +10844,11 @@
             * @param $fixedTimeStep Only update the system at fixed intervals, based on the value in "Fixed Time" in the Time options.
             */
             public Simulate ($t: number) : void
-            /** Starts the Particle System.
+            /** Starts the Particle System and resets its playback time to 0.
             * @param $withChildren Play all child Particle Systems as well.
             */
             public Play ($withChildren: boolean) : void
-            /** Starts the Particle System.
+            /** Starts the Particle System and resets its playback time to 0.
             * @param $withChildren Play all child Particle Systems as well.
             */
             public Play () : void
@@ -9766,7 +10924,7 @@
             public AllocateCustomDataAttribute ($stream: UnityEngine.ParticleSystemCustomData) : void
             public constructor ()
         }
-        /** The space to simulate particles in.
+        /** Defines the coordinate space in which particles are simulated.
         */
         enum ParticleSystemSimulationSpace
         { Local = 0, World = 1, Custom = 2 }
@@ -9844,7 +11002,9 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Renders a Sprite for 2D graphics.
+        /** A component that renders a Sprite.
+        If a GameObject has a SpriteRenderer component, the component renders the assigned Sprite asset on the screen using the position, rotation and scale from the Transform component.
+        You can use this to draw characters, items, backgrounds, and other visual elements in a 2D game.
         */
         class SpriteRenderer extends UnityEngine.Renderer
         {
@@ -9929,7 +11089,7 @@
         interface ICanvasRaycastFilter
         {
         }
-        /** PlayerPrefs is a class that stores Player preferences between game sessions. It can store string, float and integer values into the user’s platform registry.
+        /** PlayerPrefs is a class that stores Player preferences between game sessions. It can store string, float and integer values into the user's platform registry.
         */
         class PlayerPrefs extends System.Object
         {
@@ -9937,28 +11097,43 @@
             /** Sets a single integer value for the preference identified by the given key. You can use PlayerPrefs.GetInt to retrieve this value.
             */
             public static SetInt ($key: string, $value: number) : void
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Gets the int value that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding int value in the player preferences.
+            * @param $defaultValue The value to return when no int value is found for the given key in the player preferences.
+            * @returns The int value that corresponds to the given key. Returns defaultValue if no int value is found for the given key. 
             */
             public static GetInt ($key: string, $defaultValue: number) : number
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Gets the int value that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding int value in the player preferences.
+            * @returns The int value that corresponds to the given key. Returns 0 if no int value is found for the given key. 
             */
             public static GetInt ($key: string) : number
             /** Sets the float value of the preference identified by the given key. You can use PlayerPrefs.GetFloat to retrieve this value.
             */
             public static SetFloat ($key: string, $value: number) : void
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Gets the float value that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding float value in the player preferences.
+            * @param $defaultValue The value to return when no float value is found for the given key in the player preferences.
+            * @returns The float value corresponding to the given key. Returns defaultValue if no float value is found for the given key. 
             */
             public static GetFloat ($key: string, $defaultValue: number) : number
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Returns the float value that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding float value in the player preferences.
+            * @returns The float value corresponding to the given key. Returns 0,0f if no float value is found for the given key. 
             */
             public static GetFloat ($key: string) : number
             /** Sets a single string value for the preference identified by the given key. You can use PlayerPrefs.GetString to retrieve this value. 
             */
             public static SetString ($key: string, $value: string) : void
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Gets the string that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding string in the player preferences.
+            * @param $defaultValue The value to return when no string is found for the given key in the player preferences.
+            * @returns The string corresponding to the given key, defaultValue if no string is found for the given key. 
             */
             public static GetString ($key: string, $defaultValue: string) : string
-            /** Returns the value corresponding to key in the preference file if it exists.
+            /** Gets the string that corresponds to key in the player preferences.
+            * @param $key The key used to retrieve the corresponding string in the player preferences.
+            * @returns The string corresponding to the given key, string.Empty if no string is found for the given key. 
             */
             public static GetString ($key: string) : string
             /** Returns true if the given key exists in PlayerPrefs, otherwise returns false.
@@ -9975,7 +11150,7 @@
             public static Save () : void
             public constructor ()
         }
-        /** Spectrum analysis windowing types.
+        /** Window functions for FFT spectrum analysis.
         */
         enum FFTWindow
         { Rectangular = 0, Triangle = 1, Hamming = 2, Hanning = 3, Blackman = 4, BlackmanHarris = 5 }
@@ -10144,6 +11319,7 @@
             public static uiMask : UnityEngine.LayerMask
             public static pinchMask : UnityEngine.LayerMask
             public static splatMask : UnityEngine.LayerMask
+            public static aiLineOfSightMask : UnityEngine.LayerMask
             public static splatMaskExcludeItem : UnityEngine.LayerMask
             public static characterOverlapExclusionMask : UnityEngine.LayerMask
             public static blastMarkMask : UnityEngine.LayerMask
@@ -10164,14 +11340,11 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityCharacter extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>, VoxelPlayground.Entity.ICombustible
+        class EntityCharacter extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Entity.ICombustible, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
         {
             protected [__keep_incompatibility]: never;
         }
         interface ICombustible
-        {
-        }
-        interface IVehicle
         {
         }
         class EntityItem extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
@@ -10182,13 +11355,19 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityFirableWeapon extends VoxelPlayground.Entity.EntityAttachmentItem implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class EntityFirableWeapon extends VoxelPlayground.Entity.EntityAttachmentItem implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityHoldWeapon extends VoxelPlayground.Entity.EntityFirableWeapon implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        interface IAmmoReadout
+        {
+        }
+        class EntityHoldWeapon extends VoxelPlayground.Entity.EntityFirableWeapon implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
         {
             protected [__keep_incompatibility]: never;
+        }
+        interface IVehicle
+        {
         }
     }
     namespace VoxelPlayground.Gaming {
@@ -10407,6 +11586,7 @@
             public Raycast ($ray: UnityEngine.Ray, $hitInfo: $Ref<Px5.UnityExtensions.RaycastHit>, $maxDistance?: number) : boolean
             public UpdatePose () : void
             public GetLocalBounds () : UnityEngine.Bounds
+            public ReAttach ($newRb: Px5.Unity.PxActor) : void
             public DebugParam () : void
             public constructor ()
         }
@@ -10460,6 +11640,7 @@
         class PxRigidBody extends Px5.Unity.PxActor implements Px5.Unity.IPxDependency
         {
             protected [__keep_incompatibility]: never;
+            public voxelDestructorComponent : UnityEngine.Component
             public get valid(): boolean;
             public get useGravity(): boolean;
             public set useGravity(value: boolean);
@@ -10502,6 +11683,8 @@
             public set automaticInertiaTensor(value: boolean);
             public get sleepThreshold(): number;
             public set sleepThreshold(value: number);
+            public get stabilizationThreshold(): number;
+            public set stabilizationThreshold(value: number);
             public get constraints(): UnityEngine.RigidbodyConstraints;
             public set constraints(value: UnityEngine.RigidbodyConstraints);
             public get interpolation(): UnityEngine.RigidbodyInterpolation;
@@ -10518,14 +11701,18 @@
             public set indestructible(value: boolean);
             public get materialSupportGraph(): boolean;
             public set materialSupportGraph(value: boolean);
+            public get preSimulationLocalToWorld(): UnityEngine.Matrix4x4;
             public AddForce ($force: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
             public AddForceAtPosition ($force: UnityEngine.Vector3, $position: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
+            public AddForceAtPosition ($force: UnityEngine.Vector3, $position: UnityEngine.Vector3, $mode: UnityEngine.ForceMode, $autoWake: boolean) : void
             public AddTorque ($torque: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
+            public AddTorque ($torque: UnityEngine.Vector3, $mode: UnityEngine.ForceMode, $autoWake: boolean) : void
             public MovePosition ($position: UnityEngine.Vector3) : void
             public MoveRotation ($rotation: UnityEngine.Quaternion) : void
             public MovePose ($position: UnityEngine.Vector3, $rotation: UnityEngine.Quaternion) : void
             public IsSleeping () : boolean
             public ForceSleep () : void
+            public RequestSleep () : void
             public WakeUp () : void
             public WorldBound () : UnityEngine.Bounds
             public UpdateMassAndInertia () : void
@@ -10647,7 +11834,6 @@
             public get angularXLimitSpring(): UnityEngine.SoftJointLimitSpring;
             public set angularXLimitSpring(value: UnityEngine.SoftJointLimitSpring);
             public UpdateAxis ($axis: UnityEngine.Vector3, $secondaryAxis: UnityEngine.Vector3) : void
-            public CaptureReferencePose () : void
             public static GetGizmoSize ($position: UnityEngine.Vector3) : number
             public DebugLog () : void
             public constructor ()
@@ -10819,20 +12005,20 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** A zero argument persistent callback that can be saved with the Scene.
+        /** A zero-argument event callback that persists with the Scene and allows the registration of runtime and persistent listeners.
         */
         class UnityEvent extends UnityEngine.Events.UnityEventBase implements UnityEngine.ISerializationCallbackReceiver
         {
             protected [__keep_incompatibility]: never;
-            /** Adds a non-persistent listener to the UnityEvent.
-            * @param $call Callback function.
+            /** Adds a runtime listener to the UnityEvent.
+            * @param $call The callback function to execute when the event is invoked.
             */
             public AddListener ($call: UnityEngine.Events.UnityAction) : void
-            /** Remove a non persistent listener from the UnityEvent. If you have added the same listener multiple times, this method will remove all occurrences of it.
-            * @param $call Callback function.
+            /** Removes a runtime listener from the UnityEvent.
+            * @param $call The callback function to remove.
             */
             public RemoveListener ($call: UnityEngine.Events.UnityAction) : void
-            /** Invoke all registered callbacks (runtime and persistent).
+            /** Invoke all registered callbacks both runtime and persistent.
             */
             public Invoke () : void
             public constructor ()
@@ -10890,6 +12076,10 @@
             public static showSkeleton : boolean
             public static showAttach : boolean
             public static showInput : boolean
+            public static showBackpack : boolean
+            public static showPouch : boolean
+            public static showIHP : boolean
+            public static showGrab : boolean
             public static showRayHit : boolean
             public static showPhys : boolean
             public static showAchievements : boolean
@@ -10907,6 +12097,7 @@
             public static DrawDashedLine ($start: UnityEngine.Vector3, $end: UnityEngine.Vector3, $dash: number, $gap: number, $color?: UnityEngine.Color) : void
             public static DrawLabel ($pos: UnityEngine.Vector3, $text: string, $color?: UnityEngine.Color, $sizeInPixels?: number) : void
             public static DrawLabel3D ($pos: UnityEngine.Vector3, $rotation: UnityEngine.Quaternion, $text: string, $worldSize?: number, $color?: UnityEngine.Color) : void
+            public static DrawCircle ($pos: UnityEngine.Vector3, $normal: UnityEngine.Vector3, $radius: number, $color?: UnityEngine.Color) : void
             public static DrawWireSphere ($pos: UnityEngine.Vector3, $radius: number, $color?: UnityEngine.Color) : void
             public static DrawSphereOutline ($pos: UnityEngine.Vector3, $radius: number, $color?: UnityEngine.Color) : void
             public static DrawWireCapsule ($start: UnityEngine.Vector3, $end: UnityEngine.Vector3, $radius: number, $color?: UnityEngine.Color) : void
@@ -10958,7 +12149,7 @@
         }
     }
     namespace UnityEngine.SceneManagement {
-        /** Run-time data structure for *.unity file.
+        /** The runtime data structure for a scene.
         */
         class Scene extends System.ValueType
         {
@@ -11024,10 +12215,6 @@
         { Left = 0, Right = 1 }
         enum SceneViewFilterMode
         { Off = 0, ShowFiltered = 1 }
-        class RenderRequest extends System.ValueType
-        {
-            protected [__keep_incompatibility]: never;
-        }
     }
     namespace UnityEngine.Rendering {
         /** Opaque object sorting mode of a Camera.
@@ -11085,7 +12272,7 @@
         /** Types of data that you can encapsulate within a render texture.
         */
         enum RenderTextureSubElement
-        { Color = 0, Depth = 1, Stencil = 2, Default = 3 }
+        { Color = 0, Depth = 1, Stencil = 2, Default = 3, ShadingRate = 4 }
         /** Spherical harmonics up to the second order (3 bands, 9 coefficients).
         */
         class SphericalHarmonicsL2 extends System.ValueType implements System.IEquatable$1<UnityEngine.Rendering.SphericalHarmonicsL2>
@@ -11102,7 +12289,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Possible attribute types that describe a vertex in a Mesh.
+        /** Options for the attributes a vertex can store in a mesh.
         */
         enum VertexAttribute
         { Position = 0, Normal = 1, Tangent = 2, Color = 3, TexCoord0 = 4, TexCoord1 = 5, TexCoord2 = 6, TexCoord3 = 7, TexCoord4 = 8, TexCoord5 = 9, TexCoord6 = 10, TexCoord7 = 11, BlendWeight = 12, BlendIndices = 13 }
@@ -11119,7 +12306,7 @@
         /** Mesh data update flags.
         */
         enum MeshUpdateFlags
-        { Default = 0, DontValidateIndices = 1, DontResetBoneBounds = 2, DontNotifyMeshUsers = 4, DontRecalculateBounds = 8 }
+        { Default = 0, DontValidateIndices = 1, DontResetBoneBounds = 2, DontNotifyMeshUsers = 4, DontRecalculateBounds = 8, DontValidateLodRanges = 16 }
         /** Determines the data that Unity returns when you call Mesh.GetBlendShapeBuffer.
         */
         enum BlendShapeBufferLayout
@@ -11158,19 +12345,19 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Represents the local keyword space of a Shader or ComputeShader.
+        /** Represents the local keyword space of a Shader, ComputeShader or RayTracingShader.
         */
         class LocalKeywordSpace extends System.ValueType implements System.IEquatable$1<UnityEngine.Rendering.LocalKeywordSpace>
         {
             protected [__keep_incompatibility]: never;
         }
-        /** Shader tag ids are used to refer to various names in shaders.
+        /** Unique identifier for a shader tag name or value.
         */
         class ShaderTagId extends System.ValueType implements System.IEquatable$1<UnityEngine.Rendering.ShaderTagId>
         {
             protected [__keep_incompatibility]: never;
         }
-        /** A data structure used to represent the geometry in the Scene for GPU ray tracing.
+        /** Spatial data structure optimized for efficient ray tracing on the GPU.
         */
         class RayTracingAccelerationStructure extends System.Object implements System.IDisposable
         {
@@ -11183,18 +12370,18 @@
         /** Flags that control how a shader property behaves.
         */
         enum ShaderPropertyFlags
-        { None = 0, HideInInspector = 1, PerRendererData = 2, NoScaleOffset = 4, Normal = 8, HDR = 16, Gamma = 32, NonModifiableTextureData = 64, MainTexture = 128, MainColor = 256 }
+        { None = 0, HideInInspector = 1, PerRendererData = 2, NoScaleOffset = 4, Normal = 8, HDR = 16, Gamma = 32, NonModifiableTextureData = 64, MainTexture = 128, MainColor = 256, Vector2 = 512, Vector3 = 1024 }
         /** A flag representing each UV channel.
         */
         enum UVChannelFlags
         { UV0 = 1, UV1 = 2, UV2 = 4, UV3 = 8 }
     }
     namespace UnityEngine.Experimental.Rendering {
-        /** Indicates how a Renderer is updated.
+        /** Options for updating a ray tracing instance added to a RayTracingAccelerationStructure.
         */
         enum RayTracingMode
-        { Off = 0, Static = 1, DynamicTransform = 2, DynamicGeometry = 3 }
-        /** Use this format to create either Textures or RenderTextures from scripts.
+        { Off = 0, Static = 1, DynamicTransform = 2, DynamicGeometry = 3, DynamicGeometryManualUpdate = 4 }
+        /** Use this format to create Textures or RenderTextures from scripts.
         */
         enum GraphicsFormat
         { None = 0, R8_SRGB = 1, R8G8_SRGB = 2, R8G8B8_SRGB = 3, R8G8B8A8_SRGB = 4, R8_UNorm = 5, R8G8_UNorm = 6, R8G8B8_UNorm = 7, R8G8B8A8_UNorm = 8, R8_SNorm = 9, R8G8_SNorm = 10, R8G8B8_SNorm = 11, R8G8B8A8_SNorm = 12, R8_UInt = 13, R8G8_UInt = 14, R8G8B8_UInt = 15, R8G8B8A8_UInt = 16, R8_SInt = 17, R8G8_SInt = 18, R8G8B8_SInt = 19, R8G8B8A8_SInt = 20, R16_UNorm = 21, R16G16_UNorm = 22, R16G16B16_UNorm = 23, R16G16B16A16_UNorm = 24, R16_SNorm = 25, R16G16_SNorm = 26, R16G16B16_SNorm = 27, R16G16B16A16_SNorm = 28, R16_UInt = 29, R16G16_UInt = 30, R16G16B16_UInt = 31, R16G16B16A16_UInt = 32, R16_SInt = 33, R16G16_SInt = 34, R16G16B16_SInt = 35, R16G16B16A16_SInt = 36, R32_UInt = 37, R32G32_UInt = 38, R32G32B32_UInt = 39, R32G32B32A32_UInt = 40, R32_SInt = 41, R32G32_SInt = 42, R32G32B32_SInt = 43, R32G32B32A32_SInt = 44, R16_SFloat = 45, R16G16_SFloat = 46, R16G16B16_SFloat = 47, R16G16B16A16_SFloat = 48, R32_SFloat = 49, R32G32_SFloat = 50, R32G32B32_SFloat = 51, R32G32B32A32_SFloat = 52, B8G8R8_SRGB = 56, B8G8R8A8_SRGB = 57, B8G8R8_UNorm = 58, B8G8R8A8_UNorm = 59, B8G8R8_SNorm = 60, B8G8R8A8_SNorm = 61, B8G8R8_UInt = 62, B8G8R8A8_UInt = 63, B8G8R8_SInt = 64, B8G8R8A8_SInt = 65, R4G4B4A4_UNormPack16 = 66, B4G4R4A4_UNormPack16 = 67, R5G6B5_UNormPack16 = 68, B5G6R5_UNormPack16 = 69, R5G5B5A1_UNormPack16 = 70, B5G5R5A1_UNormPack16 = 71, A1R5G5B5_UNormPack16 = 72, E5B9G9R9_UFloatPack32 = 73, B10G11R11_UFloatPack32 = 74, A2B10G10R10_UNormPack32 = 75, A2B10G10R10_UIntPack32 = 76, A2B10G10R10_SIntPack32 = 77, A2R10G10B10_UNormPack32 = 78, A2R10G10B10_UIntPack32 = 79, A2R10G10B10_SIntPack32 = 80, A2R10G10B10_XRSRGBPack32 = 81, A2R10G10B10_XRUNormPack32 = 82, R10G10B10_XRSRGBPack32 = 83, R10G10B10_XRUNormPack32 = 84, A10R10G10B10_XRSRGBPack32 = 85, A10R10G10B10_XRUNormPack32 = 86, D16_UNorm = 90, D24_UNorm = 91, D24_UNorm_S8_UInt = 92, D32_SFloat = 93, D32_SFloat_S8_UInt = 94, S8_UInt = 95, RGB_DXT1_SRGB = 96, RGBA_DXT1_SRGB = 96, RGB_DXT1_UNorm = 97, RGBA_DXT1_UNorm = 97, RGBA_DXT3_SRGB = 98, RGBA_DXT3_UNorm = 99, RGBA_DXT5_SRGB = 100, RGBA_DXT5_UNorm = 101, R_BC4_UNorm = 102, R_BC4_SNorm = 103, RG_BC5_UNorm = 104, RG_BC5_SNorm = 105, RGB_BC6H_UFloat = 106, RGB_BC6H_SFloat = 107, RGBA_BC7_SRGB = 108, RGBA_BC7_UNorm = 109, RGB_PVRTC_2Bpp_SRGB = 110, RGB_PVRTC_2Bpp_UNorm = 111, RGB_PVRTC_4Bpp_SRGB = 112, RGB_PVRTC_4Bpp_UNorm = 113, RGBA_PVRTC_2Bpp_SRGB = 114, RGBA_PVRTC_2Bpp_UNorm = 115, RGBA_PVRTC_4Bpp_SRGB = 116, RGBA_PVRTC_4Bpp_UNorm = 117, RGB_ETC_UNorm = 118, RGB_ETC2_SRGB = 119, RGB_ETC2_UNorm = 120, RGB_A1_ETC2_SRGB = 121, RGB_A1_ETC2_UNorm = 122, RGBA_ETC2_SRGB = 123, RGBA_ETC2_UNorm = 124, R_EAC_UNorm = 125, R_EAC_SNorm = 126, RG_EAC_UNorm = 127, RG_EAC_SNorm = 128, RGBA_ASTC4X4_SRGB = 129, RGBA_ASTC4X4_UNorm = 130, RGBA_ASTC5X5_SRGB = 131, RGBA_ASTC5X5_UNorm = 132, RGBA_ASTC6X6_SRGB = 133, RGBA_ASTC6X6_UNorm = 134, RGBA_ASTC8X8_SRGB = 135, RGBA_ASTC8X8_UNorm = 136, RGBA_ASTC10X10_SRGB = 137, RGBA_ASTC10X10_UNorm = 138, RGBA_ASTC12X12_SRGB = 139, RGBA_ASTC12X12_UNorm = 140, YUV2 = 141, DepthAuto = 142, ShadowAuto = 143, VideoAuto = 144, RGBA_ASTC4X4_UFloat = 145, RGBA_ASTC5X5_UFloat = 146, RGBA_ASTC6X6_UFloat = 147, RGBA_ASTC8X8_UFloat = 148, RGBA_ASTC10X10_UFloat = 149, RGBA_ASTC12X12_UFloat = 150, D16_UNorm_S8_UInt = 151 }
@@ -11211,21 +12398,25 @@
         { Vertex = 1, Index = 2, CopySource = 4, CopyDestination = 8, Structured = 16, Raw = 32, Append = 64, Counter = 128, IndirectArguments = 256, Constant = 512 }
     }
     namespace UnityEngine.Mesh {
+        class LodSelectionCurve extends System.ValueType
+        {
+            protected [__keep_incompatibility]: never;
+        }
         class MeshDataArray extends System.ValueType implements System.IDisposable
         {
             protected [__keep_incompatibility]: never;
         }
     }
     namespace UnityEngine.ParticleSystem {
+        class Trails extends System.ValueType
+        {
+            protected [__keep_incompatibility]: never;
+        }
         class Particle extends System.ValueType
         {
             protected [__keep_incompatibility]: never;
         }
         class PlaybackState extends System.ValueType
-        {
-            protected [__keep_incompatibility]: never;
-        }
-        class Trails extends System.ValueType
         {
             protected [__keep_incompatibility]: never;
         }
@@ -11982,19 +13173,10 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        interface IEventSystemHandler
-        {
-        }
-        interface IPointerEnterHandler extends UnityEngine.EventSystems.IEventSystemHandler
-        {
-        }
-        interface ISelectHandler extends UnityEngine.EventSystems.IEventSystemHandler
-        {
-        }
-        interface IPointerExitHandler extends UnityEngine.EventSystems.IEventSystemHandler
-        {
-        }
         interface IDeselectHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface IEventSystemHandler
         {
         }
         interface IPointerDownHandler extends UnityEngine.EventSystems.IEventSystemHandler
@@ -12004,6 +13186,15 @@
         {
         }
         interface IMoveHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface IPointerEnterHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface ISelectHandler extends UnityEngine.EventSystems.IEventSystemHandler
+        {
+        }
+        interface IPointerExitHandler extends UnityEngine.EventSystems.IEventSystemHandler
         {
         }
         interface ISubmitHandler extends UnityEngine.EventSystems.IEventSystemHandler
@@ -12071,24 +13262,24 @@
         interface IMaskable
         {
         }
-        class Selectable extends UnityEngine.EventSystems.UIBehaviour implements UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler
+        class Selectable extends UnityEngine.EventSystems.UIBehaviour implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler
         {
             protected [__keep_incompatibility]: never;
         }
         interface ILayoutElement
         {
         }
-        class Scrollbar extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler
+        class Scrollbar extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler
         {
             protected [__keep_incompatibility]: never;
         }
         enum CanvasUpdate
         { Prelayout = 0, Layout = 1, PostLayout = 2, PreRender = 3, LatePreRender = 4, MaxUpdateValue = 5 }
-        class Image extends UnityEngine.UI.MaskableGraphic implements UnityEngine.UI.IClippable, UnityEngine.UI.IMaterialModifier, UnityEngine.ICanvasRaycastFilter, UnityEngine.ISerializationCallbackReceiver, UnityEngine.UI.IMaskable, UnityEngine.UI.ICanvasElement, UnityEngine.UI.ILayoutElement
+        class Image extends UnityEngine.UI.MaskableGraphic implements UnityEngine.UI.IClippable, UnityEngine.UI.IMaterialModifier, UnityEngine.UI.IMaskable, UnityEngine.ICanvasRaycastFilter, UnityEngine.UI.ICanvasElement, UnityEngine.ISerializationCallbackReceiver, UnityEngine.UI.ILayoutElement
         {
             protected [__keep_incompatibility]: never;
         }
-        class Button extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler
+        class Button extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler
         {
             protected [__keep_incompatibility]: never;
             public get onClick(): UnityEngine.UI.Button.ButtonClickedEvent;
@@ -12096,7 +13287,7 @@
             public OnPointerClick ($eventData: UnityEngine.EventSystems.PointerEventData) : void
             public OnSubmit ($eventData: UnityEngine.EventSystems.BaseEventData) : void
         }
-        class Slider extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler
+        class Slider extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.IInitializePotentialDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler
         {
             protected [__keep_incompatibility]: never;
             public get fillRect(): UnityEngine.RectTransform;
@@ -12194,6 +13385,8 @@
             public set alignment(value: TMPro.TextAlignmentOptions);
             public get characterSpacing(): number;
             public set characterSpacing(value: number);
+            public get characterHorizontalScale(): number;
+            public set characterHorizontalScale(value: number);
             public get wordSpacing(): number;
             public set wordSpacing(value: number);
             public get lineSpacing(): number;
@@ -12383,7 +13576,7 @@
         }
         enum TMP_VertexDataUpdateFlags
         { None = 0, Vertices = 1, Uv0 = 2, Uv2 = 4, Uv4 = 8, Colors32 = 16, All = 255 }
-        class TMP_InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IScrollHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.UI.ILayoutElement
+        class TMP_InputField extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IBeginDragHandler, UnityEngine.UI.ICanvasElement, UnityEngine.EventSystems.IDragHandler, UnityEngine.EventSystems.IEndDragHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IScrollHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IUpdateSelectedHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.UI.ILayoutElement
         {
             protected [__keep_incompatibility]: never;
             public isAlert : boolean
@@ -12523,7 +13716,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class TMP_Dropdown extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler, UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler
+        class TMP_Dropdown extends UnityEngine.UI.Selectable implements UnityEngine.EventSystems.IDeselectHandler, UnityEngine.EventSystems.IPointerDownHandler, UnityEngine.EventSystems.IPointerUpHandler, UnityEngine.EventSystems.IMoveHandler, UnityEngine.EventSystems.ISubmitHandler, UnityEngine.EventSystems.IPointerClickHandler, UnityEngine.EventSystems.ICancelHandler, UnityEngine.EventSystems.IEventSystemHandler, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.ISelectHandler, UnityEngine.EventSystems.IPointerExitHandler
         {
             protected [__keep_incompatibility]: never;
             public get template(): UnityEngine.RectTransform;
@@ -12786,23 +13979,6 @@
             public static RemoveCharacterStateChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Utility.State>) : void
             public static AddCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
             public static RemoveCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
-            public static GetXRControllerTransform ($isLeft: boolean) : UnityEngine.Transform
-            public static VibrateXRController ($isLeft: boolean, $amplitude?: number, $duration?: number, $frequency?: number) : void
-            public static GetMainCamera () : UnityEngine.Camera
-            public static AddCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
-            public static RemoveCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
-            public static SpawnItem ($itemKey: string, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : UnityEngine.GameObject
-            public static PlaySoundAt ($soundKey: string, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static PlayBulletHitSound ($materialId: number, $hitPoint: UnityEngine.Vector3, $volume?: number) : void
-            public static PlaySoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static PlaySoundAtPosition ($soundEvent: Sonity.SoundEvent, $emitter: UnityEngine.Transform, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static StopSoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : void
-            public static IsSoundPlaying ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : boolean
-            public static PushBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
-            public static PopBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
-            public static PlayVFX ($effectKey: string, $pos: UnityEngine.Vector3, $scale?: number) : UnityEngine.GameObject
-            public static GetCurrentVersion () : VoxelPlayground.Mod.SemanticVersion
-            public static Log ($message: string) : void
             public static GetEntityMainRigidbody ($e: VoxelPlayground.Entity.Entity) : Px5.Unity.PxRigidBody
             public static GetEntityRigidbodies ($e: VoxelPlayground.Entity.Entity) : System.Array$1<Px5.Unity.PxRigidBody>
             public static GetConnectedEntities ($e: VoxelPlayground.Entity.Entity) : System.Array$1<VoxelPlayground.Entity.Entity>
@@ -12885,6 +14061,23 @@
             public static GetCharacterFaceRenderTarget ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Engine.VoxelVolume
             public static SetVoxelFaceProperties ($target: VoxelPlayground.Engine.VoxelVolume, $material: UnityEngine.Material, $animationEnable: boolean, $direction: number, $depth: number) : void
             public static IsVoxelCollider ($collider: Px5.Unity.PxCollider) : boolean
+            public static GetXRControllerTransform ($isLeft: boolean) : UnityEngine.Transform
+            public static VibrateXRController ($isLeft: boolean, $amplitude?: number, $duration?: number, $frequency?: number) : void
+            public static GetMainCamera () : UnityEngine.Camera
+            public static AddCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
+            public static RemoveCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
+            public static SpawnItem ($itemKey: string, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : UnityEngine.GameObject
+            public static PlaySoundAt ($soundKey: string, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static PlayBulletHitSound ($materialId: number, $hitPoint: UnityEngine.Vector3, $volume?: number) : void
+            public static PlaySoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static PlaySoundAtPosition ($soundEvent: Sonity.SoundEvent, $emitter: UnityEngine.Transform, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static StopSoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : void
+            public static IsSoundPlaying ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : boolean
+            public static PushBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
+            public static PopBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
+            public static PlayVFX ($effectKey: string, $pos: UnityEngine.Vector3, $scale?: number) : UnityEngine.GameObject
+            public static GetCurrentVersion () : VoxelPlayground.Mod.SemanticVersion
+            public static Log ($message: string) : void
         }
         class SemanticVersion extends System.ValueType implements System.IComparable$1<VoxelPlayground.Mod.SemanticVersion>, System.IEquatable$1<VoxelPlayground.Mod.SemanticVersion>
         {
@@ -12943,14 +14136,6 @@
             public constructor ()
         }
     }
-    namespace VoxelPlayground.Sound.SoundManager {
-        enum SoundMixerType
-        { Master = 0, SFX = 1, UI = 2, Music = 3 }
-    }
-    namespace VoxelPlayground.Sound {
-        enum BgmPriority
-        { MainMenu = 0, Level = 1, LevelCustom = 2, TutorialSilent = 5, HostileRankStart = 10, HostileRandEnd = 100, VictoryOrDefeated = 1000 }
-    }
     namespace VoxelPlayground.Destruction {
         class VoxelDestructor extends UnityEngine.MonoBehaviour implements VoxelPlayground.Engine.IVoxelDestructible
         {
@@ -12964,6 +14149,14 @@
     namespace VoxelPlayground.Engine.Destruction {
         enum SplatType
         { Blood = 0, Acid = 1, Fire = 2, ColorOnly = 3 }
+    }
+    namespace VoxelPlayground.Sound.SoundManager {
+        enum SoundMixerType
+        { Master = 0, SFX = 1, UI = 2, Music = 3 }
+    }
+    namespace VoxelPlayground.Sound {
+        enum BgmPriority
+        { MainMenu = 0, Level = 1, LevelCustom = 2, TutorialSilent = 5, HostileRankStart = 10, HostileRandEnd = 100, VictoryOrDefeated = 1000 }
     }
     namespace VoxelPlayground.Mod.ModAPI {
         class Input extends System.Object implements System.IDisposable

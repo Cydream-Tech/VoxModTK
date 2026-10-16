@@ -40,8 +40,8 @@ MonoBehaviour:
   angularYZLimitSpring_damper: 0
   targetPosition: {x: 0, y: 0, z: 0}
   targetRotation: {x: 0, y: 0, z: 0, w: 1}
-  positionSpring: 10
-  positionDamper: 5
+  positionSpring: 5
+  positionDamper: 1
   maximumForce: 0
   slerpPositionSpring: 0
   selrpPositionDamper: 0

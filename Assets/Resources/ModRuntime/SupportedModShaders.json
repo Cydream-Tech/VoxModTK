@@ -12,6 +12,7 @@
         "Shader Graphs/Texture_Alpha",
         "Shader Graphs/Texture_Color",
         "Shader Graphs/Texture_Override",
+        "Shader Graphs/Texture_Override2",
         "Sprites/Default",
         "Standard",
         "UI/Default",
@@ -20,5 +21,105 @@
         "Universal Render Pipeline/Particles/Lit",
         "Universal Render Pipeline/Particles/Unlit",
         "Universal Render Pipeline/Unlit"
+    ],
+    "shaders": [
+        {
+            "shaderName": "Shader Graphs/CenterGlow",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_CenterGlow_16568274"
+        },
+        {
+            "shaderName": "Shader Graphs/Flowing_Add",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Flowing_Add_a08edfdc"
+        },
+        {
+            "shaderName": "Shader Graphs/Flowing_Alpha",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Flowing_Alpha_1a66c054"
+        },
+        {
+            "shaderName": "Shader Graphs/Flowing_Override",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Flowing_Override_d6660c7a"
+        },
+        {
+            "shaderName": "Shader Graphs/ParticleNoiseTurbulence",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_ParticleNoiseTurbulence_ee576860"
+        },
+        {
+            "shaderName": "Shader Graphs/RimLight",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_RimLight_724782fc"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Add",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Add_e2cde358"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Add_NoZTest",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Add_NoZTest_2a3a12d8"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Add_Override",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Add_Override_72f709b4"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Alpha",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Alpha_19453a94"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Color",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Color_40dffc38"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Override",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Override_5fc8a334"
+        },
+        {
+            "shaderName": "Shader Graphs/Texture_Override2",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Texture_Override2_f4ae3830"
+        },
+        {
+            "shaderName": "Sprites/Default",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Sprites_Default_053f32c1"
+        },
+        {
+            "shaderName": "Standard",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Standard_76b81d52"
+        },
+        {
+            "shaderName": "UI/Default",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/UI_Default_b6610567"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/2D/Sprite-Unlit-Default",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_2D_Sprite-Unlit-Default_38f21863"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/Lit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Lit_04f5da8b"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/Particles/Lit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Particles_Lit_dad0b188"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/Particles/Unlit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Particles_Unlit_69c3e4ee"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/Unlit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Unlit_57100b61"
+        }
+    ],
+    "fallbackShaders": [
+        {
+            "shaderName": "Universal Render Pipeline/Unlit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Unlit_57100b61"
+        },
+        {
+            "shaderName": "Universal Render Pipeline/Particles/Unlit",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Universal_Render_Pipeline_Particles_Unlit_69c3e4ee"
+        },
+        {
+            "shaderName": "Sprites/Default",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Sprites_Default_053f32c1"
+        }
     ]
 }

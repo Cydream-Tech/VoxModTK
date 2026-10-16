@@ -320,7 +320,7 @@ export class Gojo {
     private nextPurpleChargeVortexRefreshTime = 0;
     private purpleChargeVortexRigidbodies: CS.Px5.Unity.PxRigidBody[] = [];
 
-    constructor(bindTo: VX.Mod.JsComponentProxy) {
+    constructor(bindTo: VX.Mod.JsComponentProxy, private readonly npcControlled = false) {
         CS.UnityEngine.Debug.Log("Gojo constructor");
         this.bindTo = bindTo;
         this.character = bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
@@ -328,6 +328,15 @@ export class Gojo {
         this.leftAbility = this.createHandRuntime(true);
         this.rightAbility = this.createHandRuntime(false);
         this.readProperties();
+        if (this.npcControlled) {
+            // CharacterPresetFactory destroys the authoring proxy after copying
+            // JsProperties. Move its referenced FX before that destruction.
+            for (const root of [this.handMagicOrb, this.redFxRoot, this.purpleFxRoot]) {
+                if (this.isUnityObjectAlive(root)) {
+                    root.SetParent(this.bindTo.transform, true);
+                }
+            }
+        }
 
         this.bindTo.onStart = () => this.onStart();
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
@@ -408,7 +417,7 @@ export class Gojo {
         this.purpleFXHasAnimation = this.hasAnimationComponent(this.purpleFX);
     }
 
-    private onStart(): void {
+    protected onStart(): void {
         const character = this.getCharacter();
         this.setupPerHandFx(character);
         this.ensurePurpleFxRootAttachedToHand(character, false);
@@ -515,11 +524,13 @@ export class Gojo {
             ?? null;
     }
 
-    private onUpdate(deltaTime: number): void {
+    protected onUpdate(deltaTime: number): void {
         const character = this.getCharacter();
         this.updateOrbAttachment(this.leftAbility, character);
         this.updateOrbAttachment(this.rightAbility, character);
-        this.updateAbilityState(character);
+        if (!this.npcControlled) {
+            this.updateAbilityState(character);
+        }
         this.updateSlowField(character);
         this.updateSingularityTarget(this.leftAbility, character, deltaTime);
         this.updateSingularityTarget(this.rightAbility, character, deltaTime);
@@ -712,7 +723,42 @@ export class Gojo {
         this.redProjectiles = remaining;
     }
 
-    private beginRedProjectile(runtime: HandAbilityRuntime, character: VX.Entity.EntityCharacter, hand: HandState): void {
+    protected beginNpcRedCharge(): boolean {
+        const character = this.getCharacter();
+        if (!this.npcControlled || !character || !ModAPI.GetCharacterBody(character, "RightHand")) {
+            return false;
+        }
+
+        this.beginRedCharge(this.rightAbility, character, false);
+        return this.rightAbility.mode === GojoAbilityMode.RedCharge;
+    }
+
+    protected cancelNpcRedCharge(): void {
+        this.deactivateHandAbility(this.rightAbility);
+    }
+
+    protected fireNpcRedProjectile(targetPosition: CS.UnityEngine.Vector3): boolean {
+        const character = this.getCharacter();
+        const hand = character ? ModAPI.GetCharacterBody(character, "RightHand") : null;
+        if (!character || !hand || this.rightAbility.mode !== GojoAbilityMode.RedCharge) {
+            return false;
+        }
+
+        this.beginRedProjectile(
+            this.rightAbility,
+            character,
+            { isLeft: false, gripHeld: false, rb: hand },
+            targetPosition
+        );
+        return true;
+    }
+
+    private beginRedProjectile(
+        runtime: HandAbilityRuntime,
+        character: VX.Entity.EntityCharacter,
+        hand: HandState,
+        targetPosition?: CS.UnityEngine.Vector3
+    ): void {
         if (!hand.rb) {
             this.deactivateHandAbility(runtime);
             return;
@@ -720,7 +766,9 @@ export class Gojo {
 
         const target = this.getRedDotHandTarget(character, hand.isLeft);
         runtime.redProjectilePosition = target ? target.position : runtime.redProjectilePosition;
-        runtime.redProjectileDirection = this.safeDirection(hand.rb.transform.up, this.getViewForward());
+        runtime.redProjectileDirection = targetPosition
+            ? this.safeDirection(Vec3.op_Subtraction(targetPosition, runtime.redProjectilePosition), hand.rb.transform.up)
+            : this.safeDirection(hand.rb.transform.up, this.getViewForward());
         runtime.redPiercedVoxelIds.clear();
         const projectileFx = this.createProjectileFxClone(
             runtime.fx.redDotFX,
@@ -2088,6 +2136,9 @@ export class Gojo {
 
         const hitCharacter = this.getHitCharacter(self, collider, rb);
         if (hitCharacter) {
+            if (this.npcControlled && UnityObject.op_Equality(hitCharacter, ModAPI.ControlledCharacter)) {
+                ModAPI.PlayerHealth = Math.max(0, ModAPI.PlayerHealth - this.npcRedDamage);
+            }
             this.launchCharacterWithRed(hitCharacter, projectile.direction);
             return true;
         }
@@ -4534,7 +4585,9 @@ export class Gojo {
         return true;
     }
 
-    private getCharacter(): VX.Entity.EntityCharacter | null {
+    protected npcRedDamage = 25;
+
+    protected getCharacter(): VX.Entity.EntityCharacter | null {
         if (this.character) {
             return this.character;
         }
@@ -4544,7 +4597,7 @@ export class Gojo {
             return this.character;
         }
 
-        return ModAPI.ControlledCharacter as VX.Entity.EntityCharacter | null;
+        return this.npcControlled ? null : ModAPI.ControlledCharacter as VX.Entity.EntityCharacter | null;
     }
 
     private getCharacterCenter(character: VX.Entity.EntityCharacter): CS.UnityEngine.Vector3 {
@@ -4595,7 +4648,7 @@ export class Gojo {
         return !UnityObject.op_Equality(obj, null as never as CS.UnityEngine.Object);
     }
 
-    private onDestroy(): void {
+    protected onDestroy(): void {
         this.deactivateAllAbilities();
         this.hideOrbImmediately(this.leftAbility);
         this.hideOrbImmediately(this.rightAbility);

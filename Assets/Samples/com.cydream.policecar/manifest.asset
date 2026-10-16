@@ -28,7 +28,7 @@ MonoBehaviour:
   Scenes: []
   Items:
   - name: PoliceCar
-    icon: {fileID: 0}
+    icon: {fileID: -2063108918, guid: 6582008a87c74b74cb223a8ed7c39b63, type: 3}
     prefab: {fileID: 8279019402131638881, guid: 9d88653dd96f9b34d969e4a8ab86e18d,
       type: 3}
     itemType: 0

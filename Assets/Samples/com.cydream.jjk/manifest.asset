@@ -32,3 +32,13 @@ MonoBehaviour:
     prefab: {fileID: 2413609621388439138, guid: 68eea0e6e8407644998faf85241d4ba5,
       type: 3}
     itemType: 2
+  - name: Satoru Gojo NPC
+    icon: {fileID: 21300000, guid: f59a48af69f217a47932c9323df6ab74, type: 3}
+    prefab: {fileID: 2413609621388439138, guid: 8f194b25af67f8d40a8078847c4ffcc2,
+      type: 3}
+    itemType: 1
+  - name: Gojo Red Cast Focus
+    icon: {fileID: 21300000, guid: f59a48af69f217a47932c9323df6ab74, type: 3}
+    prefab: {fileID: 5338647297141181312, guid: 82602aa36c107de4a8cb2e7bcf36cf44,
+      type: 3}
+    itemType: 0
