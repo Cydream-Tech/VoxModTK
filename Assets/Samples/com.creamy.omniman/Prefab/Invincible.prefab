@@ -47,6 +47,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 67f1509fc9276044bb8965ae24e617bd, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1032934403484967930
 GameObject:
   m_ObjectHideFlags: 0
@@ -94,6 +95,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 4126c8298dd061e408d94aca5c6a4f53, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1112445110096475881
 GameObject:
   m_ObjectHideFlags: 0
@@ -120,7 +122,7 @@ Transform:
   m_GameObject: {fileID: 1112445110096475881}
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -2.9999924, y: 50.13, z: -2.8000002}
+  m_LocalPosition: {x: -3.9999924, y: 50.13, z: -3.8000002}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -140,7 +142,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: c9fb37c344039774a84fa5cd3a1f351e, type: 3}
-  originalSolidBlockCount: 441
+  originalSolidBlockCount: 403
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1421611236305718651
 GameObject:
   m_ObjectHideFlags: 0
@@ -234,6 +237,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 69860a8ac94e0bf45b7b0b014b7722bf, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1878590925585301139
 GameObject:
   m_ObjectHideFlags: 0
@@ -281,6 +285,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: d2ee3d79b23e5f24694f92c7e9ae646f, type: 3}
   originalSolidBlockCount: 190
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2327965386645849171
 GameObject:
   m_ObjectHideFlags: 0
@@ -328,6 +333,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 6359eb3b4e9a01c4fb895baab0741fb2, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2541832290561965822
 GameObject:
   m_ObjectHideFlags: 0
@@ -374,7 +380,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 5dd375cab6aafb441b8b2c1bf9910347, type: 3}
-  originalSolidBlockCount: 325
+  originalSolidBlockCount: 390
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2962127906515705630
 GameObject:
   m_ObjectHideFlags: 0
@@ -421,7 +428,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 5a7da6f0623af7745a68f6777dbccad8, type: 3}
-  originalSolidBlockCount: 1248
+  originalSolidBlockCount: 1456
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3766336928019812385
 GameObject:
   m_ObjectHideFlags: 0
@@ -469,6 +477,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: b3b98baf35488d74882edf7805442a4a, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3939594092486857093
 GameObject:
   m_ObjectHideFlags: 0
@@ -515,7 +524,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: d7ae038f4f07fdb4abf2cab519532109, type: 3}
-  originalSolidBlockCount: 108
+  originalSolidBlockCount: 144
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4331090387888911105
 GameObject:
   m_ObjectHideFlags: 0
@@ -563,6 +573,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 5a2f40c107445f0478cc9aa8598a78f1, type: 3}
   originalSolidBlockCount: 178
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4910505071093283535
 GameObject:
   m_ObjectHideFlags: 0
@@ -610,6 +621,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: b593b2ef7c4d56d41b1769534caf1d87, type: 3}
   originalSolidBlockCount: 534
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5654866102270977857
 GameObject:
   m_ObjectHideFlags: 0
@@ -620,6 +632,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4040164489064705298}
   - component: {fileID: 7695492077580118834}
+  - component: {fileID: 4487199757528041193}
   m_Layer: 0
   m_Name: Invincible
   m_TagString: Untagged
@@ -657,6 +670,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ModId: com.creamy.omniman
   ClassName: OmniMan
+  CharacterSize: 0
   Head: {fileID: 5437137825671062386}
   Chest: {fileID: 6617879769211834845}
   Pelvis: {fileID: 8069239570883981073}
@@ -676,7 +690,6 @@ MonoBehaviour:
     character: {fileID: 0}
     equipment: {fileID: 0}
     equipmentLeftHand: {fileID: 0}
-    controllerOffset: 0
     chest: {fileID: 0}
     helmet: {fileID: 0}
     hip: {fileID: 0}
@@ -693,8 +706,8 @@ MonoBehaviour:
     handL: {fileID: 0}
     handR: {fileID: 0}
     characterId: 
-    leftHandItemId: 
     rightHandItemId: 
+    leftHandItemId: 
     helmetId: 
     hipId: 
     chestId: 
@@ -712,6 +725,28 @@ MonoBehaviour:
     handRId: 
     legacyLeftHandItemId: 
     legacyRightHandItemId: 
+    controllerOffset: 0
+--- !u!114 &4487199757528041193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5654866102270977857}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -253148736, guid: d42c24262cd148448b5c94c1471bfb55, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: ModRuntime.dll::VoxelPlayground.Mod.JsProperties
+  StringPairs: []
+  NumberPairs: []
+  BooleanPairs:
+  - index: 0
+    key: DestructionModeAllowed
+    value: 1
+  ComponentPairs: []
+  ObjectPairs: []
+  GameObjectArrayPairs: []
 --- !u!1 &7466980389357425178
 GameObject:
   m_ObjectHideFlags: 0
@@ -759,6 +794,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 1ee08003236cfc340a27c7dbbeb1c527, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &7552242150045673527
 GameObject:
   m_ObjectHideFlags: 0
@@ -805,7 +841,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 7c6994ffa095d584dbb515b0ae751689, type: 3}
-  originalSolidBlockCount: 324
+  originalSolidBlockCount: 389
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8563851588311755046
 GameObject:
   m_ObjectHideFlags: 0
@@ -852,4 +889,5 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 556711fd0d822524dbe5e9418797de69, type: 3}
-  originalSolidBlockCount: 108
+  originalSolidBlockCount: 144
+  physicsMaterial: {fileID: 0}

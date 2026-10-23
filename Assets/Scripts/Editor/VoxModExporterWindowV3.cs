@@ -618,6 +618,23 @@ public class VoxModExporterWindowV3 : EditorWindow
             return false;
         }
 
+        if (manifest.Items != null)
+        {
+            foreach (var item in manifest.Items)
+            {
+                if (item.prefab != null && item.prefab.GetComponent<CreaturePresetProxy>() != null)
+                {
+                    if (item.itemType != ItemTypeV2.Character)
+                    {
+                        errorMessage = $"Animal prefab '{item.prefab.name}' must be registered as Character.";
+                        return false;
+                    }
+                    if (!item.prefab.GetComponent<CreaturePresetProxy>().TryGetBodyParts(out _, out errorMessage))
+                        return false;
+                }
+            }
+        }
+
         exportFolderPath = Path.Combine(GetProjectRootAbsolutePath(), ExportRootFolderName, manifest.id);
         var prefabsFolderPath = Path.Combine(exportFolderPath, "prefabs");
         var scriptsFolderPath = Path.Combine(exportFolderPath, "script");

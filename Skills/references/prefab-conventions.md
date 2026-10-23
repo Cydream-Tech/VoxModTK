@@ -29,6 +29,7 @@ Prop is the practical bucket for normal items and weapons.
 - Add child transforms with stable names when the entity class expects them:
 - `GripPoint`: hand attachment point
 - `FirePoint`: muzzle or projectile spawn point
+- `CasingPoint`: optional gun ejection-port anchor, assigned to `casingPoint`
 - `InfoPose`: optional UI or info anchor
 - `Tip`: common for blades or trace-based weapons when the script needs one
 - Keep the transform orientation intentional. `FirePoint` forward is the firing direction. `GripPoint` rotation controls how the item sits in hand.
@@ -37,6 +38,12 @@ Prop is the practical bucket for normal items and weapons.
 Observed samples:
 - `com.cydream.katana/Prefab/katana.prefab`
 - `com.cydream.asteroid/Prefab/wand.prefab`
+
+For physical firearms, read [gun-authoring.md](gun-authoring.md) before placing
+anchors or magazine sockets. It specifies insertion-frame Y/Z axes, Down/Up
+faces, required query colliders, and charging-handle ownership and grip policy.
+The working M60 is a content-only built-in-component example; it does not need
+a custom `JsComponentProxy` firing loop.
 
 ## Character Prefabs
 

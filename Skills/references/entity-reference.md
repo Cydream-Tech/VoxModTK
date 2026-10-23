@@ -15,6 +15,8 @@ Entity
       EntityFirableWeapon (trigger/ability input, ammo, firePoint, reload helpers)
         EntityHoldWeapon (continuous fire while trigger held)
           EntityGunItem (projectile spawning, spread, recoil, muzzle FX, casing)
+            EntityChamberedGun (explicit chamber state)
+              EntityRifle (automatic next-round feeding)
         EntityToggleWeapon (press-to-toggle active state)
     EntityCharacter (health, state machine, ragdoll — configure via CharacterPresetProxy instead)
 ```
@@ -53,25 +55,28 @@ BladeTrigger fields:
 - **Weapon with trigger semantics but not a normal gun**: `EntityFirableWeapon` component
 
 `EntityFirableWeapon` requires a `FirePoint` child transform. See [prefab-conventions.md](prefab-conventions.md) for transform placement and orientation rules.
+For chambered guns, physical magazines, and charging handles, read
+[gun-authoring.md](gun-authoring.md). Use the actual built-in component names
+and fields, rather than inventing a custom firing loop.
 
 ### EntityFirableWeapon Common Fields
 
 | Field | Description |
 | :--- | :--- |
-| `MagAmmo` | Total ammo capacity |
-| `ReloadTime` | Time to reload in seconds |
-| `WindUpTime` | Delay before first shot (e.g. minigun spin-up) |
-| `AttackRange` | Max range for AI usage |
+| `magAmmo` | Legacy/timed-reload capacity; physical magazines own their capacity |
+| `reloadTime` | Reload timing setting; not a replacement for physical insertion |
+| `windUpTime` | Delay before first shot (e.g. minigun spin-up) |
+| `attackRange` | Max range for AI usage |
 
 ### EntityGunItem Fields
 
 | Field | Description |
 | :--- | :--- |
-| `BulletInitSpeed` | Projectile speed |
-| `ShotBias` | Spread/inaccuracy angle |
-| `NumBulletsPerFire` | Pellets per shot (shotgun) |
-| `MuzzleFlash` | Prefab spawned at `FirePoint` |
-| `ShellCasing` | Prefab ejected on fire |
+| `bulletInitSpeed` | Projectile speed |
+| `shotBias` | Spread/inaccuracy setting |
+| `numBulletsPerFire` | Pellets per shot (shotgun) |
+| `fireEffectName` | Pooled firing-effect key; uses `fireEffectPoint` or `firePoint` |
+| `casingPoint` / `needCasing` | Ejection anchor and whether to eject casings |
 
 ## 5. Weapon Patterns
 
@@ -85,8 +90,13 @@ BladeTrigger fields:
 
 ## 6. Ammo & Reloading
 
-- `CheckAmmoOtherwiseDestroy()` — Consumes ammo. For players, running out usually discards the weapon.
+- `CheckAmmoOtherwiseDestroy()` — Lower-level ammo hook; do not call it again from a TS firing callback when the gun already owns consumption.
 - `UpdateReload(float deltaTime)` — Use this if the weapon owns its own reload timing instead of relying on a base implementation.
+
+Physical-magazine guns use `EntityGunMagazine` and, for chambered guns, a
+separate chambered-round state. Do not apply legacy disposable/timed-reload
+assumptions to them. See [gun-authoring.md](gun-authoring.md) for the complete
+replacement-box and required-cycle checks.
 
 ## 7. Custom Axis Input (Advanced)
 

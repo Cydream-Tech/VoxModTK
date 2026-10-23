@@ -130,6 +130,10 @@ public class VoxModAssetsProcessor : EditorWindow
         // Convert buttons
         // Convert type selection
         selectedConvertType = (ConvertType)EditorGUILayout.EnumPopup(new GUIContent("Convert Type"), selectedConvertType);
+        if (selectedConvertType == ConvertType.Creature)
+        {
+            EditorGUILayout.HelpBox("Uses the shared quadruped skeleton. Adjust Character Height Scale on the generated CreaturePresetProxy and register the prefab as Character in the mod manifest.", MessageType.Info);
+        }
         GUILayout.Space(5);
 
         GUI.enabled = selectedPaths.Count > 0;

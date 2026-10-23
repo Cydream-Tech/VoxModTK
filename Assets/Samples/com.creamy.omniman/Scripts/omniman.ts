@@ -12,6 +12,16 @@ interface CollisionRegistrableActor {
     enableCollisionEvent: boolean;
 }
 
+interface ImpactBody {
+    name: string;
+    rb: CS.Px5.Unity.PxRigidBody;
+    handler: CollisionCallback;
+    nextAllowedTime: number;
+    originalContactModify: boolean;
+    originalPenetration: boolean;
+    originalCollisionEvent: boolean;
+}
+
 interface KnockoutableCharacter {
     KnockOut(): void;
     IsKnockedOut(): boolean;
@@ -32,6 +42,12 @@ const LAUNCH_LIMBS = new Set<string>([
 export class OmniMan {
     private readonly bindTo: VX.Mod.JsComponentProxy;
     private character: VX.Entity.EntityCharacter | null = null;
+    private destructionModeAllowed = false;
+    private destructionModeEnabled = false;
+    private input: VX.Mod.ModAPI.Input | null = null;
+    private abilityRWasPressed = false;
+    private modeText: CS.TMPro.TMP_Text | null = null;
+    private modeTextHideTime = 0;
 
     private readonly velocityThreshold: number = 1.0;
     private readonly demolishWallThreshold: number = 1.0;
@@ -84,7 +100,7 @@ export class OmniMan {
     private hasLastChestPosition: boolean = false;
     private lastChestPosition: CS.UnityEngine.Vector3 = Vec3.zero;
 
-    private readonly limbBodies: Array<{ name: string; rb: CS.Px5.Unity.PxRigidBody; handler: CollisionCallback; nextAllowedTime: number }> = [];
+    private readonly limbBodies: ImpactBody[] = [];
 
     constructor(bindTo: VX.Mod.JsComponentProxy) {
         this.bindTo = bindTo;
@@ -92,6 +108,7 @@ export class OmniMan {
 
         this.bindTo.onStart = () => this.onStart();
         this.bindTo.onDestroy = () => this.onDestroy();
+        this.bindTo.onDisable = () => this.onDisable();
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
 
         CS.UnityEngine.Debug.Log(
@@ -109,7 +126,24 @@ export class OmniMan {
     }
 
     private onUpdate(deltaTime: number): void {
-        if (!this.character) return;
+        this.updateModeNotification();
+        if (!this.destructionModeAllowed || !this.isControlledAvatar()) {
+            this.onDisable();
+            return;
+        }
+
+        if (!this.input) {
+            this.input = new ModAPI.Input();
+            // A held button while equipping an avatar must be released before toggling.
+            this.abilityRWasPressed = this.input.GetAbilityRInput() >= 0.5;
+        }
+        const abilityRPressed = this.input.GetAbilityRInput() >= 0.5;
+        if (abilityRPressed && !this.abilityRWasPressed) {
+            this.setDestructionMode(!this.destructionModeEnabled);
+            this.showModeNotification();
+        }
+        this.abilityRWasPressed = abilityRPressed;
+        if (!this.destructionModeEnabled || !this.character) return;
 
         const ch = this.character as unknown as { IsFlying: boolean };
         if (ch.IsFlying !== true) {
@@ -231,35 +265,126 @@ export class OmniMan {
         CS.UnityEngine.Debug.Log(
             `[OmniMan DEBUG 2026-05-06] onStart: hasCharacter=${this.character !== null}, flightCullSpeedThreshold=${this.flightCullSpeedThreshold}, explosionOffsetMin=${this.explosionOffsetMin}`
         );
-        this.soundMgr = this.resolveSoundManager();
-        if (!this.character) return;
+        const props = this.bindTo.GetComponent(puerts.$typeof(VX.Mod.JsProperties)) as VX.Mod.JsProperties | null;
+        // Only avatar prefabs opt in. NPCs cannot enable this, even if later possessed.
+        this.destructionModeAllowed = props !== null && props.Get("DestructionModeAllowed") === true;
+        if (this.destructionModeAllowed) this.soundMgr = this.resolveSoundManager();
+    }
 
+    private isControlledAvatar(): boolean {
+        return this.character !== null && this.character === ModAPI.ControlledCharacter;
+    }
+
+    private setDestructionMode(enabled: boolean): void {
+        enabled = enabled && this.destructionModeAllowed && this.isControlledAvatar();
+        if (enabled === this.destructionModeEnabled) return;
+        this.destructionModeEnabled = enabled;
+        this.hasLastChestPosition = false;
+        this.seenDestructorIds.clear();
+        this.nextFlightImpactSoundTime = 0;
+        this.nextFlightMetalSweetenerTime = 0;
+        if (enabled) this.setupImpactBodies();
+        else this.teardownImpactBodies();
+    }
+
+    private setupImpactBodies(): void {
+        if (!this.character || this.limbBodies.length > 0) return;
         for (const name of STRIKE_BODY_NAMES) {
             const rb = ModAPI.GetCharacterBody(this.character, name);
             if (!rb) continue;
 
             const penetrable = rb as unknown as { hasContactModify: boolean; easyKinematicPenetration: boolean };
+            const actor = rb as unknown as CollisionRegistrableActor;
+            const entry: ImpactBody = {
+                name, rb, handler: null as unknown as CollisionCallback, nextAllowedTime: 0,
+                originalContactModify: penetrable.hasContactModify,
+                originalPenetration: penetrable.easyKinematicPenetration,
+                originalCollisionEvent: actor.enableCollisionEvent,
+            };
             penetrable.hasContactModify = true;
             penetrable.easyKinematicPenetration = true;
-
-            const actor = rb as unknown as CollisionRegistrableActor;
             actor.enableCollisionEvent = true;
-
-            const entry = { name, rb, handler: null as unknown as CollisionCallback, nextAllowedTime: 0 };
             entry.handler = (collision) => this.onLimbCollision(entry, collision);
             actor.RegisterOnCollisionEnter(entry.handler);
             this.limbBodies.push(entry);
         }
     }
 
-    private onDestroy(): void {
+    private teardownImpactBodies(): void {
         for (const entry of this.limbBodies) {
-            (entry.rb as unknown as CollisionRegistrableActor).UnregisterOnCollisionEnter(entry.handler);
+            if (!entry.rb) continue;
+            const actor = entry.rb as unknown as CollisionRegistrableActor;
+            actor.UnregisterOnCollisionEnter(entry.handler);
+            actor.enableCollisionEvent = entry.originalCollisionEvent;
+            const penetrable = entry.rb as unknown as { hasContactModify: boolean; easyKinematicPenetration: boolean };
+            penetrable.hasContactModify = entry.originalContactModify;
+            penetrable.easyKinematicPenetration = entry.originalPenetration;
         }
         this.limbBodies.length = 0;
     }
 
+    private onDisable(): void {
+        this.setDestructionMode(false);
+        this.hasLastChestPosition = false;
+        if (this.input) {
+            this.input.Dispose();
+            this.input = null;
+        }
+        this.abilityRWasPressed = false;
+        if (this.modeText) this.modeText.gameObject.SetActive(false);
+    }
+
+    private onDestroy(): void {
+        this.onDisable();
+        if (this.modeText) {
+            CS.UnityEngine.Object.Destroy(this.modeText.gameObject);
+            this.modeText = null;
+        }
+    }
+
+    private showModeNotification(): void {
+        let camera = ModAPI.GetMainCamera();
+        if (!camera || !camera.isActiveAndEnabled) camera = CS.UnityEngine.Camera.main;
+        if (!camera || !camera.isActiveAndEnabled) return;
+        if (!this.modeText) {
+            const textType = CS.System.Type.GetType("TMPro.TextMeshPro, Unity.TextMeshPro");
+            const go = new CS.UnityEngine.GameObject("OmniManDestructionModeStatus");
+            // Camera-attached world text is visible in both VR eyes and flatscreen.
+            go.layer = CS.UnityEngine.LayerMask.NameToLayer("Ignore Raycast");
+            this.modeText = go.AddComponent(textType) as CS.TMPro.TMP_Text;
+            (this.modeText.rectTransform as unknown as { sizeDelta: CS.UnityEngine.Vector2 }).sizeDelta = new CS.UnityEngine.Vector2(18, 2);
+            this.modeText.fontSize = 14;
+            this.modeText.alignment = CS.TMPro.TextAlignmentOptions.Center;
+            this.modeText.overflowMode = CS.TMPro.TextOverflowModes.Overflow;
+            (this.modeText as unknown as { raycastTarget: boolean }).raycastTarget = false;
+            this.modeText.outlineWidth = 0.2;
+            const material = this.modeText.fontMaterial;
+            if (material.HasProperty("_ZTestMode")) material.SetFloat("_ZTestMode", 8);
+            material.renderQueue = 4000;
+        }
+        // Reattach on each toggle in case the view switched between Flat and VR.
+        const transform = this.modeText.transform;
+        transform.SetParent(camera.transform, false);
+        transform.localPosition = new Vec3(0, -0.12, 1.1);
+        transform.localRotation = CS.UnityEngine.Quaternion.identity;
+        transform.localScale = new Vec3(0.04, 0.04, 0.04);
+        this.modeText.text = this.destructionModeEnabled ? "Destruction Mode Enabled" : "Destruction Mode Disabled";
+        this.modeText.color = this.destructionModeEnabled
+            ? new CS.UnityEngine.Color(0.45, 1, 0.55, 1)
+            : new CS.UnityEngine.Color(1, 0.8, 0.45, 1);
+        this.modeText.gameObject.SetActive(true);
+        this.modeText.ForceMeshUpdate();
+        this.modeTextHideTime = CS.UnityEngine.Time.unscaledTime + 3.5;
+    }
+
+    private updateModeNotification(): void {
+        if (this.modeText && CS.UnityEngine.Time.unscaledTime >= this.modeTextHideTime) {
+            this.modeText.gameObject.SetActive(false);
+        }
+    }
+
     private onLimbCollision(entry: { name: string; rb: CS.Px5.Unity.PxRigidBody; nextAllowedTime: number }, collision: CS.Px5.UnityExtensions.Collision): void {
+        if (!this.destructionModeAllowed || !this.destructionModeEnabled || !this.isControlledAvatar()) return;
         const limbName = entry.name;
         const limbRb = entry.rb;
         if (!collision || !collision.collider) return;

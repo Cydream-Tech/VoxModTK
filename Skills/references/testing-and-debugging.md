@@ -89,3 +89,8 @@ Use this order:
 7. API not actually exposed through typings.
 
 If the code is correct but the needed API is missing from generated typings, treat it as an engine-support gap rather than a script bug.
+
+For guns, use the runtime checks in [gun-authoring.md](gun-authoring.md#runtime-checks-and-purchase-scope).
+An initial box attached by startup code does not validate physical reinsertion,
+and a joint alone does not establish that the handle is currently eligible for
+grip. Keep purchase/recipe failures separate from physical attachment failures.

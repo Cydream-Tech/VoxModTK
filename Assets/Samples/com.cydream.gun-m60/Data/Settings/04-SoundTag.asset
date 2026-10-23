@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -709553462, guid: f2b1ccf6afbe80545ae962b98ed2a7a7, type: 3}
+  m_Name: 04-SoundTag
+  m_EditorClassIdentifier: VoxEngine.dll::VoxelPlayground.Sound.SoundTag
+  defaultSound: {fileID: 11400000, guid: 998880bf8142e8d4b91d4c572f7aa371, type: 2}
+  materialSounds: []
+  suppressOtherImpactSound: 0
+  playImpactOnlyOnVerticalVelocity: 0

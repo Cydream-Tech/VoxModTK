@@ -46,3 +46,23 @@ MonoBehaviour:
     icon: {fileID: 21300000, guid: 550971028300f044b88173e4ec2849de, type: 3}
     prefab: {fileID: 758986707194461296, guid: 308af510cdf13a14c9ce32a7a43ea836, type: 3}
     itemType: 1
+  - name: Conquest
+    icon: {fileID: 21300000, guid: 930b575effc51954e86542e3532b6fe0, type: 3}
+    prefab: {fileID: 2030597336434434486, guid: d29b114b05f1d0b41aa4221c7d42a395,
+      type: 3}
+    itemType: 2
+  - name: Conquest_NPC
+    icon: {fileID: 21300000, guid: 930b575effc51954e86542e3532b6fe0, type: 3}
+    prefab: {fileID: 7585522429046233314, guid: fb6fb0c5d4934bb4c984ae2059d5f85f,
+      type: 3}
+    itemType: 1
+  - name: allen
+    icon: {fileID: 21300000, guid: 566379d7620d36744bd9c6d4d79af431, type: 3}
+    prefab: {fileID: 2030597336434434486, guid: 0c2c8b06cb767994498899e2ec80fcb2,
+      type: 3}
+    itemType: 2
+  - name: allen_NPC
+    icon: {fileID: 21300000, guid: 566379d7620d36744bd9c6d4d79af431, type: 3}
+    prefab: {fileID: 7585522429046233314, guid: ab2ca606ae16b634f94a9186238706d6,
+      type: 3}
+    itemType: 1

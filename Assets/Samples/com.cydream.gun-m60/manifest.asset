@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: -185086359, guid: b3c590d4f1db7254ea39fb77f44f6f00, type: 3}
+  m_Name: manifest
+  m_EditorClassIdentifier: ModData.dll::VoxelPlayground.Mod.ModManifestV2
+  id: com.cydream.gun-m60
+  description: 'An M60 for Melon: sustained automatic fire, 100-round ammo boxes,
+    and a manually operable charging handle. Uses the built-in rifle gun system.'
+  author: Cydream
+  modName: M60
+  modVersion:
+    major: 1
+    minor: 0
+    patch: 2
+  minimalMainGameVersion:
+    major: 0
+    minor: 7
+    patch: 0
+  dependencies: []
+  Scenes: []
+  Items:
+  - name: M60
+    icon: {fileID: 21300000, guid: 014c4e9a607829e42895ee4b81763dca, type: 3}
+    prefab: {fileID: 3864797532206059567, guid: 905e5c2ead8dab448b77d236b2bd05ff,
+      type: 3}
+    itemType: 0
+  - name: M60 Ammo Box
+    icon: {fileID: 21300000, guid: cfcc991a673b71141bf44ae995597b3c, type: 3}
+    prefab: {fileID: 9110567029935178167, guid: 17c90cfd865f9484eab556a2b6048ab4,
+      type: 3}
+    itemType: 0

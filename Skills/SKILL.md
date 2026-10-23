@@ -1,6 +1,6 @@
 ---
 name: voxmodtk
-description: guidance for writing game mod work in this Unity project, write mod scripts in TypeScript with specific conventions
+description: Author and troubleshoot Voxel Playground mods in VoxModTK, including TypeScript behavior, VOX assets, and built-in weapon prefab contracts.
 ---
 
 # Voxel Playground ModTK
@@ -19,14 +19,15 @@ This skill is primarily for code-authoring work in this toolkit: TypeScript game
 ### Write gameplay scripts
 
 - Use TypeScript when the behavior maps cleanly to `JsComponentProxy` lifecycle hooks, `VX.Mod.ModAPI`, and the generated typings.
-- Read [scripting-best-practices.md](Skills/references/scripting-best-practices.md) before writing gameplay code. It covers Puerts usage and project-specific conventions.
-- Read [content-types.md](Skills/references/content-types.md) before deciding whether the request is a scene, prop, character, avatar, or global mod.
-- Read [prefab-conventions.md](Skills/references/prefab-conventions.md) before changing prefab structure or adding helper transforms/components.
-- Read [mod-constitution.md](Skills/references/mod-constitution.md) before creating or reorganizing mod folders, manifests, prefabs, scripts, or support assets.
-- Read [gameplay-engine-overview.md](Skills/references/gameplay-engine-overview.md) before making gameplay assumptions about entities, physics, voxels, rendering, or character setup.
-- Read [entity-reference.md](Skills/references/entity-reference.md) before choosing an entity base class or configuring weapon-specific fields.
-- Read [voxel-reference.md](Skills/references/voxel-reference.md) before working with material IDs, voxel data, or voxel destruction APIs.
-- Read [testing-and-debugging.md](Skills/references/testing-and-debugging.md) before telling the user how to validate runtime behavior or diagnose script failures.
+- Read [scripting-best-practices.md](references/scripting-best-practices.md) before writing gameplay code. It covers Puerts usage and project-specific conventions.
+- Read [content-types.md](references/content-types.md) before deciding whether the request is a scene, prop, character, avatar, or global mod.
+- Read [prefab-conventions.md](references/prefab-conventions.md) before changing prefab structure or adding helper transforms/components.
+- Read [mod-constitution.md](references/mod-constitution.md) before creating or reorganizing mod folders, manifests, prefabs, scripts, or support assets.
+- Read [gameplay-engine-overview.md](references/gameplay-engine-overview.md) before making gameplay assumptions about entities, physics, voxels, rendering, or character setup.
+- Read [entity-reference.md](references/entity-reference.md) before choosing an entity base class or configuring weapon-specific fields.
+- Read [gun-authoring.md](references/gun-authoring.md) when authoring or debugging guns, physical magazines/ammo boxes, charging handles, or gun helper transforms. It covers anchor placement, socket axes and query colliders, chamber/grip rules, and export pitfalls.
+- Read [voxel-reference.md](references/voxel-reference.md) before working with material IDs, voxel data, or voxel destruction APIs.
+- Read [testing-and-debugging.md](references/testing-and-debugging.md) before telling the user how to validate runtime behavior or diagnose script failures.
 - Generated typings live at `Assets\Plugins\Core\Gen\Typing\csharp\index.d.ts`.
 - Prefer the supported scripting surface under `VX.Mod.ModAPI`. Do not assume direct use of arbitrary engine internals is the intended script path.
 - Do not assume Puerts exposes every C# API. If a required API is missing from the typings, tell the user they need support from the developer side.
