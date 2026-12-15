@@ -1,4 +1,4 @@
-﻿
+
     declare namespace CS {
     //keep type incompatibility / 此属性保持类型不兼容
     const __keep_incompatibility: unique symbol;
@@ -371,22 +371,50 @@
         () : TResult; 
         Invoke?: () => TResult;
         }
-        interface IFormatProvider
+        interface Action$2<T1, T2>
+        { 
+        (arg1: T1, arg2: T2) : void; 
+        Invoke?: (arg1: T1, arg2: T2) => void;
+        }
+        interface Func$4<T1, T2, T3, TResult>
+        { 
+        (arg1: T1, arg2: T2, arg3: T3) : TResult; 
+        Invoke?: (arg1: T1, arg2: T2, arg3: T3) => TResult;
+        }
+        interface Action$3<T1, T2, T3>
+        { 
+        (arg1: T1, arg2: T2, arg3: T3) : void; 
+        Invoke?: (arg1: T1, arg2: T2, arg3: T3) => void;
+        }
+        class UInt32 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
         {
+            protected [__keep_incompatibility]: never;
+        }
+        class Double extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
+        {
+            protected [__keep_incompatibility]: never;
+        }
+        class Enum extends System.ValueType implements System.IFormattable, System.IComparable, System.IConvertible
+        {
+            protected [__keep_incompatibility]: never;
         }
         class Byte extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
         {
             protected [__keep_incompatibility]: never;
+        }
+        interface Func$2<T, TResult>
+        { 
+        (arg: T) : TResult; 
+        Invoke?: (arg: T) => TResult;
+        }
+        interface IFormatProvider
+        {
         }
         class Span$1<T> extends System.ValueType
         {
             protected [__keep_incompatibility]: never;
         }
         class ReadOnlySpan$1<T> extends System.ValueType
-        {
-            protected [__keep_incompatibility]: never;
-        }
-        class Enum extends System.ValueType implements System.IFormattable, System.IComparable, System.IConvertible
         {
             protected [__keep_incompatibility]: never;
         }
@@ -398,15 +426,7 @@
         {
             protected [__keep_incompatibility]: never;
         }
-        class Double extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
-        {
-            protected [__keep_incompatibility]: never;
-        }
         class UInt16 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
-        {
-            protected [__keep_incompatibility]: never;
-        }
-        class UInt32 extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<number>, System.IConvertible, System.IEquatable$1<number>
         {
             protected [__keep_incompatibility]: never;
         }
@@ -432,16 +452,6 @@
         class Guid extends System.ValueType implements System.IFormattable, System.ISpanFormattable, System.IComparable, System.IComparable$1<System.Guid>, System.IEquatable$1<System.Guid>
         {
             protected [__keep_incompatibility]: never;
-        }
-        interface Func$2<T, TResult>
-        { 
-        (arg: T) : TResult; 
-        Invoke?: (arg: T) => TResult;
-        }
-        interface Func$4<T1, T2, T3, TResult>
-        { 
-        (arg1: T1, arg2: T2, arg3: T3) : TResult; 
-        Invoke?: (arg1: T1, arg2: T2, arg3: T3) => TResult;
         }
     }
     namespace System.Collections.Generic {
@@ -11233,6 +11243,8 @@
             public get ColorRaw(): number;
             public get ID(): number;
             public set ID(value: number);
+            public get ValueUnits(): number;
+            public set ValueUnits(value: number);
             public get Value(): number;
             public set Value(value: number);
             public get Weights(): number;
@@ -11336,33 +11348,43 @@
         }
     }
     namespace VoxelPlayground.Entity {
-        class Entity extends VoxelPlayground.Engine.SerializableMonoBehaviour implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class Entity extends VoxelPlayground.Engine.SerializableMonoBehaviour implements VoxelPlayground.Gaming.IPinchable
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityCharacter extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Entity.ICombustible, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class CharacterDeathInfo extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get Character(): VoxelPlayground.Entity.EntityCharacter;
+            public get Killer(): VoxelPlayground.Entity.EntityCharacter;
+            public get Source(): VoxelPlayground.Entity.Entity;
+            public get Weapon(): VoxelPlayground.Entity.EntityFirableWeapon;
+            public get Cause(): string;
+            public get IsCombatDeath(): boolean;
+        }
+        class EntityCharacter extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Gaming.IPinchable, VoxelPlayground.Entity.ICombustible
         {
             protected [__keep_incompatibility]: never;
         }
         interface ICombustible
         {
         }
-        class EntityItem extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class EntityItem extends VoxelPlayground.Entity.Entity implements VoxelPlayground.Gaming.IPinchable
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityAttachmentItem extends VoxelPlayground.Entity.EntityItem implements VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class EntityAttachmentItem extends VoxelPlayground.Entity.EntityItem implements VoxelPlayground.Gaming.IPinchable
         {
             protected [__keep_incompatibility]: never;
         }
-        class EntityFirableWeapon extends VoxelPlayground.Entity.EntityAttachmentItem implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class EntityFirableWeapon extends VoxelPlayground.Entity.EntityAttachmentItem implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable
         {
             protected [__keep_incompatibility]: never;
         }
         interface IAmmoReadout
         {
         }
-        class EntityHoldWeapon extends VoxelPlayground.Entity.EntityFirableWeapon implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable, System.IEquatable$1<VoxelPlayground.Entity.Entity>
+        class EntityHoldWeapon extends VoxelPlayground.Entity.EntityFirableWeapon implements VoxelPlayground.Entity.IAmmoReadout, VoxelPlayground.Gaming.IPinchable
         {
             protected [__keep_incompatibility]: never;
         }
@@ -11373,6 +11395,23 @@
     namespace VoxelPlayground.Gaming {
         interface IPinchable
         {
+        }
+        enum NpcRagdollBodyId
+        { None = 0, Pelvis = 1, Chest = 2, Head = 3, UpperArmLeft = 4, UpperArmRight = 5, LowerArmLeft = 6, LowerArmRight = 7, HandLeft = 8, HandRight = 9, UpperLegLeft = 10, UpperLegRight = 11, LowerLegLeft = 12, LowerLegRight = 13, FootLeft = 14, FootRight = 15 }
+        class BodyNetworkRef extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get EntityId(): string;
+            public get BodyId(): number;
+            public get Session(): number;
+            public get Level(): number;
+            public get Topology(): number;
+            public get AvatarVersion(): number;
+            public get BodyGeneration(): number;
+            public static TryCapture ($body: Px5.Unity.PxRigidBody, $value: $Ref<VoxelPlayground.Gaming.BodyNetworkRef>) : boolean
+            public Resolve () : Px5.Unity.PxRigidBody
+            public Matches ($entity: VoxelPlayground.Entity.Entity, $body: Px5.Unity.PxRigidBody) : boolean
+            public constructor ($entityId: string, $bodyId: number, $session: number, $level: number, $topology: number, $avatarVersion?: number, $bodyGeneration?: number)
         }
     }
     namespace System.Reflection {
@@ -11501,6 +11540,451 @@
         interface _AssemblyName
         {
         }
+    }
+    namespace VoxelPlayground.Mod {
+        class ModGameplayModule extends System.Object implements System.IDisposable
+        {
+            protected [__keep_incompatibility]: never;
+            public StateProvider : System.Func$1<ArrayBuffer>
+            public StateChanged : System.Action$1<ArrayBuffer>
+            public EventReceived : System.Action$2<string, ArrayBuffer>
+            public RequestReceived : System.Func$4<number, string, ArrayBuffer, string>
+            public InputReceived : System.Action$3<number, string, ArrayBuffer>
+            public RequestCompleted : System.Action$2<number, string>
+            public Failed : System.Action$1<string>
+            public get IsHost(): boolean;
+            public get IsClosed(): boolean;
+            public get HasState(): boolean;
+            public get LastError(): string;
+            public get HostTime(): number;
+            public get MinPublishInterval(): number;
+            public set MinPublishInterval(value: number);
+            public SetState ($payload: ArrayBuffer) : boolean
+            public Request ($name: string, $payload: ArrayBuffer) : number
+            public SendUnreliableInput ($name: string, $payload: ArrayBuffer) : boolean
+            public RelayUnreliableInput ($playerId: number, $name: string, $payload: ArrayBuffer) : boolean
+            public Emit ($name: string, $payload: ArrayBuffer) : boolean
+            public MarkStateDirty () : boolean
+            public PresentCurrentState () : void
+            public FlushState () : void
+            public Dispose () : void
+        }
+        class AbilityCast extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get Ability(): VoxelPlayground.Mod.AbilityHandle;
+            public get Caster(): VoxelPlayground.Entity.EntityCharacter;
+            public get Source(): UnityEngine.GameObject;
+            public get Hand(): VoxelPlayground.Mod.AbilityHand;
+            public get AimRay(): UnityEngine.Ray;
+            public get IsActive(): boolean;
+            public get IsCommitted(): boolean;
+            public get Id(): string;
+            public get IsReporter(): boolean;
+            public get StartedAt(): number;
+            public get HeldSeconds(): number;
+            public get CancelReason(): string;
+            public UpdateAim ($ray: UnityEngine.Ray) : void
+            public TryCommit () : boolean
+            public Release () : void
+            public End () : void
+            public Cancel ($reason?: string) : void
+        }
+        class ModAPI extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public static get ControlledVehicle(): VoxelPlayground.Entity.IVehicle;
+            public static get ControlledCharacter(): VoxelPlayground.Entity.EntityCharacter;
+            public static get PlayerHealth(): number;
+            public static set PlayerHealth(value: number);
+            public static get PlayerMaxHealth(): number;
+            public static get ShowHUD(): boolean;
+            public static get OnSceneLoaded(): UnityEngine.Events.UnityEvent;
+            public static set OnSceneLoaded(value: UnityEngine.Events.UnityEvent);
+            public static get OnSceneUnloaded(): UnityEngine.Events.UnityEvent;
+            public static set OnSceneUnloaded(value: UnityEngine.Events.UnityEvent);
+            public static BindAbilities ($owner: VoxelPlayground.Mod.JsComponentProxy) : VoxelPlayground.Mod.AbilitySetBinding
+            public static BindAbilities ($owner: VoxelPlayground.Mod.JsComponentProxy, $set: VoxelPlayground.Mod.AbilitySetProxy) : VoxelPlayground.Mod.AbilitySetBinding
+            public static IsCharacterDead ($ch: VoxelPlayground.Entity.EntityCharacter) : boolean
+            public static IsPlayerCharacter ($ch: VoxelPlayground.Entity.EntityCharacter) : boolean
+            public static GetCharacterDeathInfo ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Entity.CharacterDeathInfo
+            public static AddCharacterDiedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: System.Action$1<VoxelPlayground.Entity.CharacterDeathInfo>) : void
+            public static RemoveCharacterDiedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: System.Action$1<VoxelPlayground.Entity.CharacterDeathInfo>) : void
+            public static SetCharacterPerformanceManagementEnabled ($ch: VoxelPlayground.Entity.EntityCharacter, $enabled: boolean) : boolean
+            public static IsCharacterPerformanceManagementEnabled ($ch: VoxelPlayground.Entity.EntityCharacter) : boolean
+            public static GetCharacterCarriedWeapon ($ch: VoxelPlayground.Entity.EntityCharacter, $isLeftHand?: boolean) : VoxelPlayground.Entity.EntityFirableWeapon
+            public static GetAllCharacters () : System.Array$1<VoxelPlayground.Entity.EntityCharacter>
+            public static GetCharactersInRange ($center: UnityEngine.Vector3, $radius: number) : System.Array$1<VoxelPlayground.Entity.EntityCharacter>
+            public static GetCharacterModel ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.GameObject
+            public static GetCharacterAnimator ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.Animator
+            public static GetCharacterBody ($ch: VoxelPlayground.Entity.EntityCharacter, $bodyName: string) : Px5.Unity.PxRigidBody
+            public static AttachJointToCharacter ($ch: VoxelPlayground.Entity.EntityCharacter, $connectedBody: Px5.Unity.PxRigidBody, $bodyName?: string) : Px5.Unity.PxD6Joint
+            public static CharacterContainsRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $rb: Px5.Unity.PxRigidBody) : boolean
+            public static IsCharacterCarryingRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $rb: Px5.Unity.PxRigidBody) : boolean
+            public static GetCharacterCarriedRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $isLeftHand: boolean) : Px5.Unity.PxRigidBody
+            public static IsCharacterGrounded ($ch: VoxelPlayground.Entity.EntityCharacter) : boolean
+            public static SetCharacterHanging ($ch: VoxelPlayground.Entity.EntityCharacter, $hanging: boolean) : void
+            public static GetCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.Vector3
+            public static GetCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter) : number
+            public static SetCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $multiplier: number) : void
+            public static ScaleCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $scale: number) : void
+            public static UnscaleCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $scale: number) : void
+            public static SetCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3) : void
+            public static AddCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
+            public static AddCharacterMotion ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
+            public static GetCharacterTeamFlag ($ch: VoxelPlayground.Entity.EntityCharacter) : number
+            public static TurnCharacterTowardsDirection ($ch: VoxelPlayground.Entity.EntityCharacter, $direction: UnityEngine.Vector3, $speed?: number) : void
+            public static TurnCharacterTowardsPosition ($ch: VoxelPlayground.Entity.EntityCharacter, $targetPos: UnityEngine.Vector3, $speed?: number) : void
+            public static TeleportCharacter ($ch: VoxelPlayground.Entity.EntityCharacter, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : void
+            public static GetCharacterCurrentState ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Utility.State
+            public static SetCharacterCurrentState ($ch: VoxelPlayground.Entity.EntityCharacter, $stateName: string) : void
+            public static AddCharacterStateChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Utility.State>) : void
+            public static RemoveCharacterStateChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Utility.State>) : void
+            public static AddCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
+            public static RemoveCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
+            public static GetEntityMainRigidbody ($e: VoxelPlayground.Entity.Entity) : Px5.Unity.PxRigidBody
+            public static GetEntityRigidbodies ($e: VoxelPlayground.Entity.Entity) : System.Array$1<Px5.Unity.PxRigidBody>
+            public static GetConnectedEntities ($e: VoxelPlayground.Entity.Entity) : System.Array$1<VoxelPlayground.Entity.Entity>
+            public static SetEntityPinned ($e: VoxelPlayground.Entity.Entity, $pinned: boolean) : void
+            public static SetEntityGravityEnabled ($e: VoxelPlayground.Entity.Entity, $enabled: boolean) : void
+            public static SetEntityActivated ($e: VoxelPlayground.Entity.Entity, $active: boolean) : void
+            public static IsEntityActivated ($e: VoxelPlayground.Entity.Entity) : boolean
+            public static SetEntityVisible ($e: VoxelPlayground.Entity.Entity, $visible: boolean) : void
+            public static SetEntityHighlight ($e: VoxelPlayground.Entity.Entity, $highlighted: boolean) : void
+            public static TeleportEntity ($e: VoxelPlayground.Entity.Entity, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : void
+            public static AddWeaponTriggerPressedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
+            public static RemoveWeaponTriggerPressedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
+            public static AddWeaponTriggerReleasedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
+            public static RemoveWeaponTriggerReleasedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
+            public static AddWeaponFiredListener ($w: VoxelPlayground.Entity.EntityHoldWeapon, $cb: System.Action) : void
+            public static RemoveWeaponFiredListener ($w: VoxelPlayground.Entity.EntityHoldWeapon, $cb: System.Action) : void
+            public static SetWeaponTriggerPressed ($w: VoxelPlayground.Entity.EntityFirableWeapon, $pressed: boolean) : void
+            public static GetWeaponReloadFraction ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
+            public static HasWeaponAmmo ($w: VoxelPlayground.Entity.EntityFirableWeapon) : boolean
+            public static GetWeaponAmmo ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
+            public static GetWeaponAmmoCapacity ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
+            public static SetWeaponAmmoCapacity ($w: VoxelPlayground.Entity.EntityFirableWeapon, $capacity: number, $refill?: boolean) : boolean
+            public static SetWeaponHealthDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon, $multiplier: number) : boolean
+            public static SetWeaponBodyPartHealthDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon, $bodyPart: VoxelPlayground.Gaming.NpcRagdollBodyId, $multiplier: number) : boolean
+            public static GetWeaponBodyPartHealthDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon, $bodyPart: VoxelPlayground.Gaming.NpcRagdollBodyId) : number
+            public static ResetWeaponBodyPartHealthDamageMultipliers ($w: VoxelPlayground.Entity.EntityFirableWeapon) : boolean
+            public static SetWeaponVoxelDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon, $multiplier: number) : boolean
+            public static GetWeaponHealthDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
+            public static GetWeaponVoxelDamageMultiplier ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
+            public static BindGameplayModule ($owner: VoxelPlayground.Mod.JsComponentProxy, $moduleName: string, $instanceId: string, $version: number, $definition: ArrayBuffer, $initialState: ArrayBuffer) : VoxelPlayground.Mod.ModGameplayModule
+            public static GetEntityNetworkInfo ($entity: VoxelPlayground.Entity.Entity) : VoxelPlayground.Mod.ModEntityNetworkInfo
+            public static ResolveEntity ($id: string) : VoxelPlayground.Entity.Entity
+            public static GetBodyNetworkRef ($body: Px5.Unity.PxRigidBody) : VoxelPlayground.Gaming.BodyNetworkRef
+            public static IsFixedWorldBody ($body: Px5.Unity.PxRigidBody) : boolean
+            public static ResolveBody ($reference: VoxelPlayground.Gaming.BodyNetworkRef) : Px5.Unity.PxRigidBody
+            public static SpawnProjectile ($source: any, $projectileId: string, $options: VoxelPlayground.Mod.ModProjectileOptions) : VoxelPlayground.Mod.ModProjectile
+            public static GetProjectile ($proxy: VoxelPlayground.Mod.JsComponentProxy) : VoxelPlayground.Mod.ModProjectile
+            public static ReportHit ($source: any, $hit: VoxelPlayground.Mod.ModHit) : string
+            public static ReportImpulse ($source: any, $body: Px5.Unity.PxRigidBody, $impulse: UnityEngine.Vector3, $point: UnityEngine.Vector3, $angularImpulse?: UnityEngine.Vector3, $operationId?: string) : string
+            public static DespawnEntity ($source: any, $entity: VoxelPlayground.Entity.Entity) : boolean
+            public static SpawnItem ($itemKey: string, $position: UnityEngine.Vector3, $rotation: UnityEngine.Quaternion, $completed: System.Action$2<UnityEngine.GameObject, string>) : void
+            public static IgnoreEntityCollision ($proxy: VoxelPlayground.Mod.JsComponentProxy, $first: VoxelPlayground.Entity.Entity, $second: VoxelPlayground.Entity.Entity) : VoxelPlayground.Mod.ModCollisionExclusion
+            public static ClaimSimulation ($proxy: VoxelPlayground.Mod.JsComponentProxy, $target: VoxelPlayground.Entity.Entity, $interactionKey: string) : VoxelPlayground.Mod.ModSimulationClaim
+            public static RegisterSharedJoint ($proxy: VoxelPlayground.Mod.JsComponentProxy, $joint: Px5.Unity.PxD6Joint) : VoxelPlayground.Mod.ModSharedJoint
+            public static GetVehicleController ($vehicle: VoxelPlayground.Entity.IVehicle) : number
+            public static GetVehicleDriver ($vehicle: VoxelPlayground.Entity.IVehicle) : VoxelPlayground.Entity.EntityCharacter
+            public static CanExecuteVehiclePhysics ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
+            public static GetVehicleTransform ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
+            public static GetVehicleCenterOfMass ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
+            public static GetVehicleDoorHandle ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
+            public static IsVehicleExploded ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
+            public static CanVehicleRotateYaw ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
+            public static SetVehicleEngineEnabled ($vehicle: VoxelPlayground.Entity.IVehicle, $enabled: boolean) : void
+            public static ApplyVehicleThrottle ($vehicle: VoxelPlayground.Entity.IVehicle, $throttle: number) : void
+            public static ApplyVehicleBrake ($vehicle: VoxelPlayground.Entity.IVehicle, $brake: number) : void
+            public static ApplyVehicleSteering ($vehicle: VoxelPlayground.Entity.IVehicle, $steering: UnityEngine.Vector4) : void
+            public static TriggerVehicleAbility ($vehicle: VoxelPlayground.Entity.IVehicle) : void
+            public static IsVehicleProxy ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
+            public static ClearVehicleProxyCallbacks ($vehicle: VoxelPlayground.Entity.IVehicle) : void
+            public static SetVehicleProxyExplodedGetter ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Func$1<boolean>) : void
+            public static SetVehicleProxyCanRotateYawGetter ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Func$1<boolean>) : void
+            public static SetVehicleProxyEngineEnabledHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<boolean>) : void
+            public static SetVehicleProxyThrottleHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<number>) : void
+            public static SetVehicleProxyBrakeHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<number>) : void
+            public static SetVehicleProxySteeringHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<UnityEngine.Vector4>) : void
+            public static SetVehicleProxyAbilityPressedHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action) : void
+            public static DemolishVoxelSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $force?: number, $explodeDirection?: UnityEngine.Vector3, $spreadAngle?: number, $maxFragments?: number, $hardnessCap?: number) : void
+            public static ClearVoxelScreenLine ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $screenA: UnityEngine.Vector2, $screenB: UnityEngine.Vector2, $worldToScreen: UnityEngine.Matrix4x4, $chunk: VoxelPlayground.Engine.VoxelChunk) : void
+            public static ExplodeVoxelObject ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $specialEffect?: boolean, $randomRemoval?: boolean) : void
+            public static ModifyVoxelProperty ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $property?: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue?: number, $surfaceOnly?: boolean) : void
+            public static ProjectVoxelDecal ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $decalTexture: UnityEngine.Texture2D, $projectDirection: UnityEngine.Vector3, $projectDepth: number, $splatType?: VoxelPlayground.Engine.Destruction.SplatType, $opacity?: number) : void
+            public static GetVoxelSolidCount ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
+            public static GetVoxelOriginalSolidCount ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
+            public static GetVoxelSolidRatio ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
+            public static AddVoxelModifiedListener ($voxel: VoxelPlayground.Engine.VoxelVolume, $cb: System.Action$1<VoxelPlayground.Engine.VoxelVolume>) : void
+            public static RemoveVoxelModifiedListener ($voxel: VoxelPlayground.Engine.VoxelVolume, $cb: System.Action$1<VoxelPlayground.Engine.VoxelVolume>) : void
+            public static AddVoxelFragmentedListener ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $cb: System.Action) : void
+            public static RemoveVoxelFragmentedListener ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $cb: System.Action) : void
+            public static IsVoxelDestructible ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : boolean
+            public static SetVoxelDestructible ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $destructible: boolean) : void
+            public static IsVoxelUnyielding ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : boolean
+            public static SetVoxelUnyielding ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $unyielding: boolean) : void
+            public static SetVoxelFortified ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fortified: boolean) : void
+            public static ClearVoxelCylinder ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $end1: UnityEngine.Vector3, $end2: UnityEngine.Vector3, $radius: number) : void
+            public static ClearVoxelBoxSweep ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $end1: UnityEngine.Vector3, $end2: UnityEngine.Vector3, $halfBox: UnityEngine.Vector3, $boxLocalToWorld: UnityEngine.Matrix4x4, $chunk: VoxelPlayground.Engine.VoxelChunk, $hardnessCap?: number) : void
+            public static RestoreVoxelColor ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
+            public static SetVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
+            public static BlendVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $color: UnityEngine.Color, $opacity: number, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
+            public static StoreVoxelOriginalColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number) : void
+            public static RestoreVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number) : void
+            public static ApplyVoxelHeatColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $baseColor: UnityEngine.Color, $heatColor: UnityEngine.Color, $heatAmount: number, $falloffPower: number) : void
+            public static ReplaceVoxelMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fromMaterialId: number, $toMaterialId: number, $hardnessCap?: number) : void
+            public static SetAllSolidVoxelMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $materialId: number) : void
+            public static ReplaceVoxelColorByMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $materialId: number, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
+            public static ReplaceVoxelColor ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fromColor: UnityEngine.Color, $toColor: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
+            public static RestoreAllVoxelColorsStep ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
+            public static RestoreAllVoxelColorsImmediate ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
+            public static SetVoxelPropertySphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $property: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue: number, $hardnessCap?: number) : void
+            public static SetVoxelPropertyByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $property: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue: number) : void
+            public static ClearVoxelIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $hardnessCap?: number) : void
+            public static SetVoxelMaterialByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $materialId: number, $hardnessCap?: number) : void
+            public static SetVoxelColorByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
+            public static GetVoxelAtWorld ($voxel: VoxelPlayground.Engine.VoxelVolume, $worldPos: UnityEngine.Vector3) : VoxelPlayground.Engine.PointDataV2
+            public static GetVoxelAtLocal ($voxel: VoxelPlayground.Engine.VoxelVolume, $localPos: UnityEngine.Vector3Int) : VoxelPlayground.Engine.PointDataV2
+            public static GetVoxelAtHit ($hit: Px5.UnityExtensions.RaycastHit) : VoxelPlayground.Engine.PointDataV2
+            public static GetCharacterFaceRenderTarget ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Engine.VoxelVolume
+            public static SetVoxelFaceProperties ($target: VoxelPlayground.Engine.VoxelVolume, $material: UnityEngine.Material, $animationEnable: boolean, $direction: number, $depth: number) : void
+            public static IsVoxelCollider ($collider: Px5.Unity.PxCollider) : boolean
+            public static GetXRControllerTransform ($isLeft: boolean) : UnityEngine.Transform
+            public static VibrateXRController ($isLeft: boolean, $amplitude?: number, $duration?: number, $frequency?: number) : void
+            public static GetMainCamera () : UnityEngine.Camera
+            public static AddCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
+            public static RemoveCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
+            public static SpawnItem ($itemKey: string, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : UnityEngine.GameObject
+            public static PlaySoundAt ($soundKey: string, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static PlayBulletHitSound ($materialId: number, $hitPoint: UnityEngine.Vector3, $volume?: number) : void
+            public static GetSoundEvent ($soundKey: string) : Sonity.SoundEvent
+            public static PlaySoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static PlaySoundAtPosition ($soundEvent: Sonity.SoundEvent, $emitter: UnityEngine.Transform, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
+            public static StopSoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : void
+            public static IsSoundPlaying ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : boolean
+            public static PushBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
+            public static PopBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
+            public static PlayVFX ($effectKey: string, $pos: UnityEngine.Vector3, $scale?: number) : UnityEngine.GameObject
+            public static GetCurrentVersion () : VoxelPlayground.Mod.SemanticVersion
+            public static Log ($message: string) : void
+        }
+        class AbilitySetBinding extends System.Object implements System.IDisposable, VoxelPlayground.Mod.IScriptResource
+        {
+            protected [__keep_incompatibility]: never;
+            public Bind ($id: string, $callbacks: VoxelPlayground.Mod.AbilityCallbacks) : VoxelPlayground.Mod.AbilityHandle
+            public Get ($id: string) : VoxelPlayground.Mod.AbilityHandle
+            public Suspend () : void
+            public Resume () : void
+            public Dispose () : void
+            public CancelOthers ($current: VoxelPlayground.Mod.AbilityCast) : void
+        }
+        interface IScriptResource extends System.IDisposable
+        {
+        }
+        class JsComponentProxy extends UnityEngine.MonoBehaviour
+        {
+            protected [__keep_incompatibility]: never;
+            public modId : string
+            public className : string
+            public onStart : System.Action
+            public onUpdate : System.Action$1<number>
+            public onFixedUpdate : System.Action$1<number>
+            public onDestroy : System.Action
+            public onEnable : System.Action
+            public onDisable : System.Action
+            public onCollisionEnter : System.Action$1<Px5.UnityExtensions.Collision>
+            public onCollisionExit : System.Action$1<Px5.UnityExtensions.Collision>
+            public onTriggerEnter : System.Action$1<Px5.Unity.PxCollider>
+            public onTriggerExit : System.Action$1<Px5.Unity.PxCollider>
+            public get context(): VoxelPlayground.Mod.ModScriptContext;
+            public get ScriptInstance(): any;
+            public TrackScriptResource ($resource: VoxelPlayground.Mod.IScriptResource) : void
+            public UntrackScriptResource ($resource: VoxelPlayground.Mod.IScriptResource) : void
+            public InvokeStart () : void
+            public InitializeJsBinding () : void
+            public GetScript ($targetClassName: string) : any
+            public GetScriptInChildren ($targetClassName: string, $includeInactive?: boolean) : any
+            public GetScriptInParent ($targetClassName: string, $includeInactive?: boolean) : any
+            public BindScriptInstance ($instance: any) : void
+            public RefreshAfterJsReload () : void
+            public PrepareForJsEnvDispose () : void
+            public SoftReset () : void
+            public PrepareForScriptHotReload () : void
+            public CompleteScriptHotReload ($instance: any) : void
+            public constructor ()
+        }
+        class AbilitySetProxy extends UnityEngine.MonoBehaviour
+        {
+            protected [__keep_incompatibility]: never;
+            public Abilities : System.Array$1<VoxelPlayground.Mod.AbilityDefinition>
+            public ValidateDefinitions () : void
+            public constructor ()
+        }
+        class ModEntityNetworkInfo extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get Id(): string;
+            public get ModuleAddress(): string;
+            public get OwnerPlayerId(): number;
+            public get IsLocalPlayer(): boolean;
+            public get SimulationOwner(): number;
+            public get SimulationEpoch(): number;
+            public get IsPhysicsReady(): boolean;
+        }
+        class ModProjectile extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get Id(): string;
+            public get IsReporter(): boolean;
+            public get Source(): VoxelPlayground.Mod.ModActionSource;
+            public get Root(): UnityEngine.GameObject;
+            public get IsDespawned(): boolean;
+            public get onImpact(): System.Action$1<UnityEngine.Vector3>;
+            public set onImpact(value: System.Action$1<UnityEngine.Vector3>);
+            public Despawn ($reason?: string) : void
+        }
+        class ModProjectileOptions extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public Position : UnityEngine.Vector3
+            public Velocity : UnityEngine.Vector3
+            public Rotation : UnityEngine.Quaternion
+            public Lifetime : number
+            public Seed : number
+            public constructor ()
+        }
+        class ModHit extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public Id : string
+            public Target : VoxelPlayground.Entity.EntityCharacter
+            public BodyId : number
+            public Point : UnityEngine.Vector3
+            public Impulse : UnityEngine.Vector3
+            public AngularImpulse : UnityEngine.Vector3
+            public Damage : number
+            public KnockDown : boolean
+            public constructor ()
+        }
+        class ModCollisionExclusion extends System.Object implements System.IDisposable, VoxelPlayground.Mod.IScriptResource
+        {
+            protected [__keep_incompatibility]: never;
+            public Dispose () : void
+            public Suspend () : void
+            public Resume () : void
+            public constructor ($owner: VoxelPlayground.Mod.JsComponentProxy, $first: VoxelPlayground.Entity.Entity, $second: VoxelPlayground.Entity.Entity)
+        }
+        class ModSimulationClaim extends System.Object implements System.IDisposable, VoxelPlayground.Mod.IScriptResource, VoxelPlayground.Mod.IScriptPhysicsResource
+        {
+            protected [__keep_incompatibility]: never;
+            public onClosed : System.Action$1<string>
+            public get Target(): VoxelPlayground.Entity.Entity;
+            public get IsClosed(): boolean;
+            public get CloseReason(): string;
+            public get IsReady(): boolean;
+            public PrePhysics () : void
+            public Suspend () : void
+            public Resume () : void
+            public Dispose () : void
+            public constructor ($owner: VoxelPlayground.Mod.JsComponentProxy, $target: VoxelPlayground.Entity.Entity, $interactionKey: string)
+        }
+        interface IScriptPhysicsResource extends System.IDisposable, VoxelPlayground.Mod.IScriptResource
+        {
+        }
+        class ModSharedJoint extends System.Object implements System.IDisposable, VoxelPlayground.Mod.IScriptResource, VoxelPlayground.Mod.IScriptPhysicsResource
+        {
+            protected [__keep_incompatibility]: never;
+            public get IsClosed(): boolean;
+            public PrePhysics () : void
+            public Suspend () : void
+            public Resume () : void
+            public Dispose () : void
+            public constructor ($owner: VoxelPlayground.Mod.JsComponentProxy, $joint: Px5.Unity.PxD6Joint)
+        }
+        class SemanticVersion extends System.ValueType implements System.IComparable$1<VoxelPlayground.Mod.SemanticVersion>, System.IEquatable$1<VoxelPlayground.Mod.SemanticVersion>
+        {
+            protected [__keep_incompatibility]: never;
+            public major : number
+            public minor : number
+            public patch : number
+            public static Parse ($version: string) : VoxelPlayground.Mod.SemanticVersion
+            public static TryParse ($version: string, $parsed: $Ref<VoxelPlayground.Mod.SemanticVersion>) : boolean
+            public CompareTo ($other: VoxelPlayground.Mod.SemanticVersion) : number
+            public Equals ($other: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public Equals ($obj: any) : boolean
+            public static op_Equality ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public static op_Inequality ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public static op_LessThan ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public static op_LessThanOrEqual ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public static op_GreaterThan ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+            public static op_GreaterThanOrEqual ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
+        }
+        class AbilityDefinition extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public Id : string
+            public Name : string
+            public Description : string
+            public Kind : VoxelPlayground.Mod.AbilityKind
+            public Channel : string
+            public Copy () : VoxelPlayground.Mod.AbilityDefinition
+            public constructor ()
+        }
+        enum AbilityKind
+        { Instant = 0, Sustain = 1, Charge = 2, Toggle = 3 }
+        enum AbilityHand
+        { None = 0, Left = 1, Right = 2, Both = 3 }
+        class AbilityHandle extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get Id(): string;
+            public get Definition(): VoxelPlayground.Mod.AbilityDefinition;
+            public get ActiveCast(): VoxelPlayground.Mod.AbilityCast;
+            public get IsActive(): boolean;
+            public get IsBound(): boolean;
+            public get Source(): UnityEngine.GameObject;
+            public get Caster(): VoxelPlayground.Entity.EntityCharacter;
+            public TryBegin ($caster: VoxelPlayground.Entity.EntityCharacter, $aimRay: UnityEngine.Ray, $hand?: VoxelPlayground.Mod.AbilityHand) : VoxelPlayground.Mod.AbilityCast
+        }
+        class ModScriptContext extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get entity(): VoxelPlayground.Entity.Entity;
+            public get character(): VoxelPlayground.Entity.EntityCharacter;
+            public get isAvatar(): boolean;
+            public get moduleAddress(): string;
+            public get isLocalPlayer(): boolean;
+            public get isHost(): boolean;
+            public get isSolo(): boolean;
+            public get isReady(): boolean;
+            public get canReadInput(): boolean;
+        }
+        class ModActionSource extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+            public get EntityId(): string;
+            public get PlayerId(): number;
+            public get ProjectileId(): string;
+            public constructor ($entityId: string, $playerId: number, $projectileId?: string)
+        }
+        class JsProperties extends UnityEngine.MonoBehaviour
+        {
+            protected [__keep_incompatibility]: never;
+            public get Pairs(): System.Array$1<VoxelPlayground.Mod.JsProperties.ResultPair>;
+            public InvalidatePairsCache () : void
+            public Copy ($other: VoxelPlayground.Mod.JsProperties) : void
+            public Get ($key: string) : any
+            public GenPairs () : System.Array$1<VoxelPlayground.Mod.JsProperties.ResultPair>
+            public constructor ()
+        }
+    }
+    namespace Puerts {
+        class ArrayBuffer extends System.Object
+        {
+            protected [__keep_incompatibility]: never;
+        }
+        type JSObject = any;
     }
     namespace Px5.UnityExtensions {
         class Collision extends System.ValueType
@@ -11702,6 +12186,8 @@
             public get materialSupportGraph(): boolean;
             public set materialSupportGraph(value: boolean);
             public get preSimulationLocalToWorld(): UnityEngine.Matrix4x4;
+            public GetVelocities ($linear: $Ref<UnityEngine.Vector3>, $angular: $Ref<UnityEngine.Vector3>) : void
+            public SetVelocities ($linear: UnityEngine.Vector3, $angular: UnityEngine.Vector3) : void
             public AddForce ($force: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
             public AddForceAtPosition ($force: UnityEngine.Vector3, $position: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
             public AddForceAtPosition ($force: UnityEngine.Vector3, $position: UnityEngine.Vector3, $mode: UnityEngine.ForceMode, $autoWake: boolean) : void
@@ -11763,6 +12249,8 @@
             public set secondaryAxis(value: UnityEngine.Vector3);
             public get massScale(): number;
             public set massScale(value: number);
+            public get driveUsesSimulationTime(): boolean;
+            public set driveUsesSimulationTime(value: boolean);
             public get enablePreprocessing(): boolean;
             public set enablePreprocessing(value: boolean);
             public SetJointAnchors ($position0: UnityEngine.Vector3, $computeAnchor1: boolean) : void
@@ -11834,6 +12322,7 @@
             public get angularXLimitSpring(): UnityEngine.SoftJointLimitSpring;
             public set angularXLimitSpring(value: UnityEngine.SoftJointLimitSpring);
             public UpdateAxis ($axis: UnityEngine.Vector3, $secondaryAxis: UnityEngine.Vector3) : void
+            public SetReferenceRotations ($actor0Rotation: UnityEngine.Quaternion, $actor1Rotation: UnityEngine.Quaternion) : void
             public static GetGizmoSize ($position: UnityEngine.Vector3) : number
             public DebugLog () : void
             public constructor ()
@@ -12072,6 +12561,7 @@
             public static show : boolean
             public static showSound : boolean
             public static showAI : boolean
+            public static showSpawner : boolean
             public static showUI : boolean
             public static showSkeleton : boolean
             public static showAttach : boolean
@@ -12082,6 +12572,7 @@
             public static showGrab : boolean
             public static showRayHit : boolean
             public static showPhys : boolean
+            public static showFsClimb : boolean
             public static showAchievements : boolean
             public static showMaterialSoundRadius : number
             public static verbose : boolean
@@ -13936,206 +14427,6 @@
         enum SoundEventState
         { NotPlaying = 0, Delayed = 1, Playing = 2, Paused = 3 }
     }
-    namespace VoxelPlayground.Mod {
-        class ModAPI extends System.Object
-        {
-            protected [__keep_incompatibility]: never;
-            public static get ControlledVehicle(): VoxelPlayground.Entity.IVehicle;
-            public static get ControlledCharacter(): VoxelPlayground.Entity.EntityCharacter;
-            public static get PlayerHealth(): number;
-            public static set PlayerHealth(value: number);
-            public static get PlayerMaxHealth(): number;
-            public static get ShowHUD(): boolean;
-            public static get OnSceneLoaded(): UnityEngine.Events.UnityEvent;
-            public static set OnSceneLoaded(value: UnityEngine.Events.UnityEvent);
-            public static get OnSceneUnloaded(): UnityEngine.Events.UnityEvent;
-            public static set OnSceneUnloaded(value: UnityEngine.Events.UnityEvent);
-            public static GetAllCharacters () : System.Array$1<VoxelPlayground.Entity.EntityCharacter>
-            public static GetCharactersInRange ($center: UnityEngine.Vector3, $radius: number) : System.Array$1<VoxelPlayground.Entity.EntityCharacter>
-            public static GetCharacterModel ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.GameObject
-            public static GetCharacterAnimator ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.Animator
-            public static GetCharacterBody ($ch: VoxelPlayground.Entity.EntityCharacter, $bodyName: string) : Px5.Unity.PxRigidBody
-            public static AttachJointToCharacter ($ch: VoxelPlayground.Entity.EntityCharacter, $connectedBody: Px5.Unity.PxRigidBody, $bodyName?: string) : Px5.Unity.PxD6Joint
-            public static CharacterContainsRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $rb: Px5.Unity.PxRigidBody) : boolean
-            public static IsCharacterCarryingRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $rb: Px5.Unity.PxRigidBody) : boolean
-            public static GetCharacterCarriedRigidbody ($ch: VoxelPlayground.Entity.EntityCharacter, $isLeftHand: boolean) : Px5.Unity.PxRigidBody
-            public static IsCharacterGrounded ($ch: VoxelPlayground.Entity.EntityCharacter) : boolean
-            public static SetCharacterHanging ($ch: VoxelPlayground.Entity.EntityCharacter, $hanging: boolean) : void
-            public static GetCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter) : UnityEngine.Vector3
-            public static GetCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter) : number
-            public static SetCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $multiplier: number) : void
-            public static ScaleCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $scale: number) : void
-            public static UnscaleCharacterMovementSpeedMultiplier ($ch: VoxelPlayground.Entity.EntityCharacter, $scale: number) : void
-            public static SetCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3) : void
-            public static AddCharacterVelocity ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
-            public static AddCharacterMotion ($ch: VoxelPlayground.Entity.EntityCharacter, $v: UnityEngine.Vector3, $mode?: UnityEngine.ForceMode) : void
-            public static GetCharacterTeamFlag ($ch: VoxelPlayground.Entity.EntityCharacter) : number
-            public static TurnCharacterTowardsDirection ($ch: VoxelPlayground.Entity.EntityCharacter, $direction: UnityEngine.Vector3, $speed?: number) : void
-            public static TurnCharacterTowardsPosition ($ch: VoxelPlayground.Entity.EntityCharacter, $targetPos: UnityEngine.Vector3, $speed?: number) : void
-            public static TeleportCharacter ($ch: VoxelPlayground.Entity.EntityCharacter, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : void
-            public static GetCharacterCurrentState ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Utility.State
-            public static SetCharacterCurrentState ($ch: VoxelPlayground.Entity.EntityCharacter, $stateName: string) : void
-            public static AddCharacterStateChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Utility.State>) : void
-            public static RemoveCharacterStateChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Utility.State>) : void
-            public static AddCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
-            public static RemoveCharacterAIActionChangedListener ($ch: VoxelPlayground.Entity.EntityCharacter, $cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.AI.AIAction>) : void
-            public static GetEntityMainRigidbody ($e: VoxelPlayground.Entity.Entity) : Px5.Unity.PxRigidBody
-            public static GetEntityRigidbodies ($e: VoxelPlayground.Entity.Entity) : System.Array$1<Px5.Unity.PxRigidBody>
-            public static GetConnectedEntities ($e: VoxelPlayground.Entity.Entity) : System.Array$1<VoxelPlayground.Entity.Entity>
-            public static SetEntityPinned ($e: VoxelPlayground.Entity.Entity, $pinned: boolean) : void
-            public static SetEntityGravityEnabled ($e: VoxelPlayground.Entity.Entity, $enabled: boolean) : void
-            public static SetEntityActivated ($e: VoxelPlayground.Entity.Entity, $active: boolean) : void
-            public static IsEntityActivated ($e: VoxelPlayground.Entity.Entity) : boolean
-            public static SetEntityVisible ($e: VoxelPlayground.Entity.Entity, $visible: boolean) : void
-            public static SetEntityHighlight ($e: VoxelPlayground.Entity.Entity, $highlighted: boolean) : void
-            public static TeleportEntity ($e: VoxelPlayground.Entity.Entity, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : void
-            public static AddWeaponTriggerPressedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
-            public static RemoveWeaponTriggerPressedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
-            public static AddWeaponTriggerReleasedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
-            public static RemoveWeaponTriggerReleasedListener ($w: VoxelPlayground.Entity.EntityFirableWeapon, $cb: System.Action) : void
-            public static AddWeaponFiredListener ($w: VoxelPlayground.Entity.EntityHoldWeapon, $cb: System.Action) : void
-            public static RemoveWeaponFiredListener ($w: VoxelPlayground.Entity.EntityHoldWeapon, $cb: System.Action) : void
-            public static SetWeaponTriggerPressed ($w: VoxelPlayground.Entity.EntityFirableWeapon, $pressed: boolean) : void
-            public static GetWeaponReloadFraction ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
-            public static HasWeaponAmmo ($w: VoxelPlayground.Entity.EntityFirableWeapon) : boolean
-            public static GetWeaponAmmo ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
-            public static GetWeaponAmmoCapacity ($w: VoxelPlayground.Entity.EntityFirableWeapon) : number
-            public static GetVehicleTransform ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
-            public static GetVehicleCenterOfMass ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
-            public static GetVehicleDoorHandle ($vehicle: VoxelPlayground.Entity.IVehicle) : UnityEngine.Transform
-            public static IsVehicleExploded ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
-            public static CanVehicleRotateYaw ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
-            public static SetVehicleEngineEnabled ($vehicle: VoxelPlayground.Entity.IVehicle, $enabled: boolean) : void
-            public static ApplyVehicleThrottle ($vehicle: VoxelPlayground.Entity.IVehicle, $throttle: number) : void
-            public static ApplyVehicleBrake ($vehicle: VoxelPlayground.Entity.IVehicle, $brake: number) : void
-            public static ApplyVehicleSteering ($vehicle: VoxelPlayground.Entity.IVehicle, $steering: UnityEngine.Vector4) : void
-            public static TriggerVehicleAbility ($vehicle: VoxelPlayground.Entity.IVehicle) : void
-            public static IsVehicleProxy ($vehicle: VoxelPlayground.Entity.IVehicle) : boolean
-            public static ClearVehicleProxyCallbacks ($vehicle: VoxelPlayground.Entity.IVehicle) : void
-            public static SetVehicleProxyExplodedGetter ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Func$1<boolean>) : void
-            public static SetVehicleProxyCanRotateYawGetter ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Func$1<boolean>) : void
-            public static SetVehicleProxyEngineEnabledHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<boolean>) : void
-            public static SetVehicleProxyThrottleHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<number>) : void
-            public static SetVehicleProxyBrakeHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<number>) : void
-            public static SetVehicleProxySteeringHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action$1<UnityEngine.Vector4>) : void
-            public static SetVehicleProxyAbilityPressedHandler ($vehicle: VoxelPlayground.Entity.IVehicle, $cb: System.Action) : void
-            public static DemolishVoxelSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $force?: number, $explodeDirection?: UnityEngine.Vector3, $spreadAngle?: number, $maxFragments?: number, $hardnessCap?: number) : void
-            public static ClearVoxelScreenLine ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $screenA: UnityEngine.Vector2, $screenB: UnityEngine.Vector2, $worldToScreen: UnityEngine.Matrix4x4, $chunk: VoxelPlayground.Engine.VoxelChunk) : void
-            public static ExplodeVoxelObject ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $specialEffect?: boolean, $randomRemoval?: boolean) : void
-            public static ModifyVoxelProperty ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $property?: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue?: number, $surfaceOnly?: boolean) : void
-            public static ProjectVoxelDecal ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $decalTexture: UnityEngine.Texture2D, $projectDirection: UnityEngine.Vector3, $projectDepth: number, $splatType?: VoxelPlayground.Engine.Destruction.SplatType, $opacity?: number) : void
-            public static GetVoxelSolidCount ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
-            public static GetVoxelOriginalSolidCount ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
-            public static GetVoxelSolidRatio ($voxel: VoxelPlayground.Engine.VoxelVolume) : number
-            public static AddVoxelModifiedListener ($voxel: VoxelPlayground.Engine.VoxelVolume, $cb: System.Action$1<VoxelPlayground.Engine.VoxelVolume>) : void
-            public static RemoveVoxelModifiedListener ($voxel: VoxelPlayground.Engine.VoxelVolume, $cb: System.Action$1<VoxelPlayground.Engine.VoxelVolume>) : void
-            public static AddVoxelFragmentedListener ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $cb: System.Action) : void
-            public static RemoveVoxelFragmentedListener ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $cb: System.Action) : void
-            public static IsVoxelDestructible ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : boolean
-            public static SetVoxelDestructible ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $destructible: boolean) : void
-            public static IsVoxelUnyielding ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : boolean
-            public static SetVoxelUnyielding ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $unyielding: boolean) : void
-            public static SetVoxelFortified ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fortified: boolean) : void
-            public static ClearVoxelCylinder ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $end1: UnityEngine.Vector3, $end2: UnityEngine.Vector3, $radius: number) : void
-            public static ClearVoxelBoxSweep ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $end1: UnityEngine.Vector3, $end2: UnityEngine.Vector3, $halfBox: UnityEngine.Vector3, $boxLocalToWorld: UnityEngine.Matrix4x4, $chunk: VoxelPlayground.Engine.VoxelChunk, $hardnessCap?: number) : void
-            public static RestoreVoxelColor ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
-            public static SetVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
-            public static BlendVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $color: UnityEngine.Color, $opacity: number, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
-            public static StoreVoxelOriginalColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number) : void
-            public static RestoreVoxelColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number) : void
-            public static ApplyVoxelHeatColorSphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $baseColor: UnityEngine.Color, $heatColor: UnityEngine.Color, $heatAmount: number, $falloffPower: number) : void
-            public static ReplaceVoxelMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fromMaterialId: number, $toMaterialId: number, $hardnessCap?: number) : void
-            public static SetAllSolidVoxelMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $materialId: number) : void
-            public static ReplaceVoxelColorByMaterial ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $materialId: number, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
-            public static ReplaceVoxelColor ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $fromColor: UnityEngine.Color, $toColor: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
-            public static RestoreAllVoxelColorsStep ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
-            public static RestoreAllVoxelColorsImmediate ($voxel: VoxelPlayground.Destruction.VoxelDestructor) : void
-            public static SetVoxelPropertySphere ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $center: UnityEngine.Vector3, $radius: number, $property: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue: number, $hardnessCap?: number) : void
-            public static SetVoxelPropertyByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $property: VoxelPlayground.Engine.PointDataV2.Property, $propertyValue: number) : void
-            public static ClearVoxelIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $hardnessCap?: number) : void
-            public static SetVoxelMaterialByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $materialId: number, $hardnessCap?: number) : void
-            public static SetVoxelColorByIndices ($voxel: VoxelPlayground.Destruction.VoxelDestructor, $indices: System.Array$1<number>, $color: UnityEngine.Color, $storeOriginalColor?: boolean, $hardnessCap?: number) : void
-            public static GetVoxelAtWorld ($voxel: VoxelPlayground.Engine.VoxelVolume, $worldPos: UnityEngine.Vector3) : VoxelPlayground.Engine.PointDataV2
-            public static GetVoxelAtLocal ($voxel: VoxelPlayground.Engine.VoxelVolume, $localPos: UnityEngine.Vector3Int) : VoxelPlayground.Engine.PointDataV2
-            public static GetVoxelAtHit ($hit: Px5.UnityExtensions.RaycastHit) : VoxelPlayground.Engine.PointDataV2
-            public static GetCharacterFaceRenderTarget ($ch: VoxelPlayground.Entity.EntityCharacter) : VoxelPlayground.Engine.VoxelVolume
-            public static SetVoxelFaceProperties ($target: VoxelPlayground.Engine.VoxelVolume, $material: UnityEngine.Material, $animationEnable: boolean, $direction: number, $depth: number) : void
-            public static IsVoxelCollider ($collider: Px5.Unity.PxCollider) : boolean
-            public static GetXRControllerTransform ($isLeft: boolean) : UnityEngine.Transform
-            public static VibrateXRController ($isLeft: boolean, $amplitude?: number, $duration?: number, $frequency?: number) : void
-            public static GetMainCamera () : UnityEngine.Camera
-            public static AddCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
-            public static RemoveCharacterSpawnedListener ($cb: UnityEngine.Events.UnityAction$1<VoxelPlayground.Entity.EntityCharacter>) : void
-            public static SpawnItem ($itemKey: string, $pos: UnityEngine.Vector3, $rot: UnityEngine.Quaternion) : UnityEngine.GameObject
-            public static PlaySoundAt ($soundKey: string, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static PlayBulletHitSound ($materialId: number, $hitPoint: UnityEngine.Vector3, $volume?: number) : void
-            public static PlaySoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static PlaySoundAtPosition ($soundEvent: Sonity.SoundEvent, $emitter: UnityEngine.Transform, $pos: UnityEngine.Vector3, $mixerType?: VoxelPlayground.Sound.SoundManager.SoundMixerType) : void
-            public static StopSoundOnTransform ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : void
-            public static IsSoundPlaying ($soundEvent: Sonity.SoundEvent, $target: UnityEngine.Transform) : boolean
-            public static PushBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
-            public static PopBgm ($soundEvent: Sonity.SoundEvent, $priority?: VoxelPlayground.Sound.BgmPriority) : void
-            public static PlayVFX ($effectKey: string, $pos: UnityEngine.Vector3, $scale?: number) : UnityEngine.GameObject
-            public static GetCurrentVersion () : VoxelPlayground.Mod.SemanticVersion
-            public static Log ($message: string) : void
-        }
-        class SemanticVersion extends System.ValueType implements System.IComparable$1<VoxelPlayground.Mod.SemanticVersion>, System.IEquatable$1<VoxelPlayground.Mod.SemanticVersion>
-        {
-            protected [__keep_incompatibility]: never;
-            public major : number
-            public minor : number
-            public patch : number
-            public static Parse ($version: string) : VoxelPlayground.Mod.SemanticVersion
-            public static TryParse ($version: string, $parsed: $Ref<VoxelPlayground.Mod.SemanticVersion>) : boolean
-            public CompareTo ($other: VoxelPlayground.Mod.SemanticVersion) : number
-            public Equals ($other: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public Equals ($obj: any) : boolean
-            public static op_Equality ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public static op_Inequality ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public static op_LessThan ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public static op_LessThanOrEqual ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public static op_GreaterThan ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-            public static op_GreaterThanOrEqual ($left: VoxelPlayground.Mod.SemanticVersion, $right: VoxelPlayground.Mod.SemanticVersion) : boolean
-        }
-        class JsComponentProxy extends UnityEngine.MonoBehaviour
-        {
-            protected [__keep_incompatibility]: never;
-            public modId : string
-            public className : string
-            public onStart : System.Action
-            public onUpdate : System.Action$1<number>
-            public onFixedUpdate : System.Action$1<number>
-            public onDestroy : System.Action
-            public onEnable : System.Action
-            public onDisable : System.Action
-            public onCollisionEnter : System.Action$1<Px5.UnityExtensions.Collision>
-            public onCollisionExit : System.Action$1<Px5.UnityExtensions.Collision>
-            public onTriggerEnter : System.Action$1<Px5.Unity.PxCollider>
-            public onTriggerExit : System.Action$1<Px5.Unity.PxCollider>
-            public get ScriptInstance(): any;
-            public InitializeJsBinding () : void
-            public GetScript ($targetClassName: string) : any
-            public GetScriptInChildren ($targetClassName: string, $includeInactive?: boolean) : any
-            public GetScriptInParent ($targetClassName: string, $includeInactive?: boolean) : any
-            public BindScriptInstance ($instance: any) : void
-            public RefreshAfterJsReload () : void
-            public PrepareForJsEnvDispose () : void
-            public SoftReset () : void
-            public PrepareForScriptHotReload () : void
-            public CompleteScriptHotReload ($instance: any) : void
-            public constructor ()
-        }
-        class JsProperties extends UnityEngine.MonoBehaviour
-        {
-            protected [__keep_incompatibility]: never;
-            public get Pairs(): System.Array$1<VoxelPlayground.Mod.JsProperties.ResultPair>;
-            public InvalidatePairsCache () : void
-            public Copy ($other: VoxelPlayground.Mod.JsProperties) : void
-            public Get ($key: string) : any
-            public GenPairs () : System.Array$1<VoxelPlayground.Mod.JsProperties.ResultPair>
-            public constructor ()
-        }
-    }
     namespace VoxelPlayground.Destruction {
         class VoxelDestructor extends UnityEngine.MonoBehaviour implements VoxelPlayground.Engine.IVoxelDestructible
         {
@@ -14159,9 +14450,11 @@
         { MainMenu = 0, Level = 1, LevelCustom = 2, TutorialSilent = 5, HostileRankStart = 10, HostileRandEnd = 100, VictoryOrDefeated = 1000 }
     }
     namespace VoxelPlayground.Mod.ModAPI {
-        class Input extends System.Object implements System.IDisposable
+        class Input extends System.Object implements System.IDisposable, VoxelPlayground.Mod.IScriptResource
         {
             protected [__keep_incompatibility]: never;
+            public Suspend () : void
+            public Resume () : void
             public GetMoveInput () : UnityEngine.Vector2
             public GetLookInput () : UnityEngine.Vector2
             public GetAbilityLInput () : number
@@ -14171,6 +14464,7 @@
             public GetGripLInput () : number
             public GetFireRInput () : number
             public GetFireLInput () : number
+            public GetAimInput () : number
             public GetSprintInput () : number
             public GetWeaponAxisLInput () : number
             public GetWeaponAxisRInput () : number

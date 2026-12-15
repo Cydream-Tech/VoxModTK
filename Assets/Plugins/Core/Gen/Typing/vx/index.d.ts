@@ -1,3 +1,5 @@
+/// <reference path="gameplay-networking.d.ts" />
+
 declare namespace VX {
     export import AI = CS.VoxelPlayground.AI;
     export import Destruction = CS.VoxelPlayground.Destruction;

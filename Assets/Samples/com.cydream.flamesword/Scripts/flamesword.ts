@@ -15,9 +15,7 @@ export class FlameSword {
     }
 
     private onTriggerEnter(collider: CS.Px5.Unity.PxCollider): void {
-        if (!collider) {
-            return;
-        }
+        if (!this.bindTo.context.canReadInput) return;
 
         const voxelDestructor = collider.GetComponentInParent(VoxelDestructorType) as VX.Destruction.VoxelDestructor | null;
         if (!voxelDestructor || !ModAPI.IsVoxelDestructible(voxelDestructor)) {

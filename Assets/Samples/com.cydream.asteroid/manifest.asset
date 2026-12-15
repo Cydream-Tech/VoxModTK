@@ -18,12 +18,14 @@ MonoBehaviour:
   modName: Asteroid
   modVersion:
     major: 1
-    minor: 0
+    minor: 1
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
+  dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: AsteroidWand
@@ -31,3 +33,8 @@ MonoBehaviour:
     prefab: {fileID: 5295903343609741949, guid: 4e29f01e4f9ccf5499dc05ceffcb0a56,
       type: 3}
     itemType: 0
+  Projectiles:
+  - name: asteroid
+    prefab: {fileID: 7611046459222190476, guid: 09a00cf270ae9ee4b96a56a9c99c6340,
+      type: 3}
+    defaultLifetime: 10

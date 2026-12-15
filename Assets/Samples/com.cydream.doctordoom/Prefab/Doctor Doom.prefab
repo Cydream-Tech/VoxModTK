@@ -47,6 +47,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 989c7255e8ecc194cae22ef6373a347c, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1172561987798259831
 GameObject:
   m_ObjectHideFlags: 0
@@ -140,6 +141,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: a207b90ff608227469d32dea183c8f46, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1921060195913502059
 GameObject:
   m_ObjectHideFlags: 0
@@ -188,6 +190,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 0f391b0597bf32740907552b9b7d5db5, type: 3}
   originalSolidBlockCount: 1716
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2432178797031534244
 GameObject:
   m_ObjectHideFlags: 0
@@ -235,6 +238,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 3c139ad785b53784db3658e1d7a7af60, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2437950672396634745
 GameObject:
   m_ObjectHideFlags: 0
@@ -246,6 +250,7 @@ GameObject:
   - component: {fileID: 7853548695351494843}
   - component: {fileID: 5997226893113392007}
   - component: {fileID: 4567050496958263202}
+  - component: {fileID: 2851733092113832822}
   m_Layer: 0
   m_Name: Doctor Doom
   m_TagString: Untagged
@@ -297,6 +302,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ModId: com.cydream.doctordoom
   ClassName: DoctorDoom
+  CharacterSize: 0
   Head: {fileID: 7040486295838061746}
   Chest: {fileID: 5625593582230022514}
   Pelvis: {fileID: 4442867281504293533}
@@ -316,7 +322,6 @@ MonoBehaviour:
     character: {fileID: 0}
     equipment: {fileID: 0}
     equipmentLeftHand: {fileID: 0}
-    controllerOffset: 0
     chest: {fileID: 0}
     helmet: {fileID: 0}
     hip: {fileID: 0}
@@ -333,8 +338,8 @@ MonoBehaviour:
     handL: {fileID: 0}
     handR: {fileID: 0}
     characterId: 
-    leftHandItemId: 
     rightHandItemId: 
+    leftHandItemId:
     helmetId: 
     hipId: 
     chestId: 
@@ -352,6 +357,7 @@ MonoBehaviour:
     handRId: 
     legacyLeftHandItemId: 
     legacyRightHandItemId: 
+    controllerOffset: 0
 --- !u!114 &4567050496958263202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -406,6 +412,37 @@ MonoBehaviour:
     key: magicCharging
     value: {fileID: 11400000, guid: d93c3d696f84bc24fb1ee367c3e1918c, type: 2}
   GameObjectArrayPairs: []
+--- !u!114 &2851733092113832822
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2437950672396634745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1071850292, guid: b3c590d4f1db7254ea39fb77f44f6f00, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: ModData.dll::VoxelPlayground.Mod.AbilitySetProxy
+  Abilities:
+  - Id: flight
+    Name: Flight
+    Description: Hold to fly toward the crosshair. Sprint to fly faster.
+    Kind: 1
+    SyncAim: 0
+    Channel:
+  - Id: beam
+    Name: Magic beam
+    Description: Hold to charge, then release to fire toward the crosshair.
+    Kind: 2
+    SyncAim: 0
+    Channel:
+  - Id: shield
+    Name: Magic shield
+    Description: Hold to raise the shield. Disabled while firing the beam.
+    Kind: 1
+    SyncAim: 0
+    Channel:
 --- !u!1 &2507373203319556714
 GameObject:
   m_ObjectHideFlags: 0
@@ -453,6 +490,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 7a79e87e778b456479bccd90fbee345a, type: 3}
   originalSolidBlockCount: 240
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3550303953884953546
 GameObject:
   m_ObjectHideFlags: 0
@@ -500,6 +538,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 08d20c746782c3f4c92c434c633f1b86, type: 3}
   originalSolidBlockCount: 244
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3924646547897340639
 GameObject:
   m_ObjectHideFlags: 0
@@ -547,6 +586,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: bd88840b3b8d704498ab47214c68a23c, type: 3}
   originalSolidBlockCount: 244
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4261971016489312761
 GameObject:
   m_ObjectHideFlags: 0
@@ -594,6 +634,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 109bf33c64c4ca14d8e3438fffc643d0, type: 3}
   originalSolidBlockCount: 267
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4302204654028400489
 GameObject:
   m_ObjectHideFlags: 0
@@ -641,6 +682,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: e4c24ac97e11d694c8882de9c26d7df2, type: 3}
   originalSolidBlockCount: 275
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5803111545094202370
 GameObject:
   m_ObjectHideFlags: 0
@@ -688,6 +730,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: ca0444e9b0c993042832b73869913fd1, type: 3}
   originalSolidBlockCount: 274
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5860044422539447505
 GameObject:
   m_ObjectHideFlags: 0
@@ -735,6 +778,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 71cd5973a314cf942b1b4f62808b3f98, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6065631256692599987
 GameObject:
   m_ObjectHideFlags: 0
@@ -782,6 +826,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: c4e84a49f973e9a4294a6b09ad489e5a, type: 3}
   originalSolidBlockCount: 920
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6254027919561320978
 GameObject:
   m_ObjectHideFlags: 0
@@ -829,6 +874,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 6fc3c675178f0b84c978f8ecef485d3b, type: 3}
   originalSolidBlockCount: 577
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6397082893188419111
 GameObject:
   m_ObjectHideFlags: 0
@@ -876,6 +922,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 1793196c4ab81bc4197b37054622a56b, type: 3}
   originalSolidBlockCount: 240
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6858654290065365517
 GameObject:
   m_ObjectHideFlags: 0
@@ -923,6 +970,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: d363d00383aabc24396df5a71b828125, type: 3}
   originalSolidBlockCount: 679
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8291777059782172461
 GameObject:
   m_ObjectHideFlags: 0
@@ -970,6 +1018,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: b20742f7908995e4d80f104c9a5fe756, type: 3}
   originalSolidBlockCount: 267
+  physicsMaterial: {fileID: 0}
 --- !u!1001 &521145982409186380
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1162,7 +1211,8 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 6803023158484316017, guid: 5ba8ef592d7e5224da7d1a4624d5d807, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
@@ -1425,7 +1475,8 @@ PrefabInstance:
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 2062152795804668967, guid: fdf3e9fe69965084fa2e74166c687d8c, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

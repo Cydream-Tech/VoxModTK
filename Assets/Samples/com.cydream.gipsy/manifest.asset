@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes:
   - name: Gipsy
     icon: {fileID: 21300000, guid: cd9f2feea0d2ab8448317c6eba678e97, type: 3}
@@ -42,3 +43,4 @@ MonoBehaviour:
     prefab: {fileID: 3043929936605424130, guid: 529fbceebd4db504aa86cc5222c0dade,
       type: 3}
     itemType: 0
+  Projectiles: []

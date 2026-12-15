@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 4
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 0
   Scenes: []
   Items:
   - name: Homelander
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 7934910413015846036, guid: a79a1af96faa7d8478a812a9f6c35ac5,
       type: 3}
     itemType: 2
+  Projectiles: []

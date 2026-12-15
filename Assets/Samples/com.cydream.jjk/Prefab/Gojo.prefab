@@ -47,6 +47,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 81a9136a2a5ef1a44b307dd8bee1a11b, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &568711126872102618
 GameObject:
   m_ObjectHideFlags: 0
@@ -94,6 +95,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: f1da34b99d697e248992e44accab470d, type: 3}
   originalSolidBlockCount: 274
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1524741734043546605
 GameObject:
   m_ObjectHideFlags: 0
@@ -141,6 +143,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 541e5018e893d7640aeff74c5bf05584, type: 3}
   originalSolidBlockCount: 275
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1715477682249757642
 GameObject:
   m_ObjectHideFlags: 0
@@ -188,6 +191,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 7e0848e4ac528ce43874d5e9ff6ba90e, type: 3}
   originalSolidBlockCount: 1188
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2413609621388439138
 GameObject:
   m_ObjectHideFlags: 0
@@ -393,6 +397,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 156ab020a1c89224f87db7e3591a93ce, type: 3}
   originalSolidBlockCount: 195
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3322287719482137811
 GameObject:
   m_ObjectHideFlags: 0
@@ -440,6 +445,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 42c7c65acb792344aa24104958affd7d, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3526907571772995241
 GameObject:
   m_ObjectHideFlags: 0
@@ -487,6 +493,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 776e87d791a56fe4eb8692b3f81a8b5d, type: 3}
   originalSolidBlockCount: 216
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3831325732957905179
 GameObject:
   m_ObjectHideFlags: 0
@@ -534,6 +541,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: ce87a1aeb15e8bc45bded0d4202cdd7c, type: 3}
   originalSolidBlockCount: 216
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4432356636583576436
 GameObject:
   m_ObjectHideFlags: 0
@@ -616,6 +624,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: ffb409406ff23ea4dbbcac666dfa05b7, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5823303356448229508
 GameObject:
   m_ObjectHideFlags: 0
@@ -696,6 +705,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 220fd99eb1a22664081486efff619650, type: 3}
   originalSolidBlockCount: 326
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6100618723608080258
 GameObject:
   m_ObjectHideFlags: 0
@@ -743,6 +753,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 3610a0aa544687b4693fd49cd5f4f865, type: 3}
   originalSolidBlockCount: 195
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6776657644115936629
 GameObject:
   m_ObjectHideFlags: 0
@@ -869,6 +880,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 2c5baad08c141fb4c8a4a744a821ffa1, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &7870352589143902015
 GameObject:
   m_ObjectHideFlags: 0
@@ -916,6 +928,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: e74035c3868676b42bbfb6889014d3fd, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8082157254735966427
 GameObject:
   m_ObjectHideFlags: 0
@@ -963,6 +976,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 410fbf94854b86d429cfc964f207ac99, type: 3}
   originalSolidBlockCount: 360
+  physicsMaterial: {fileID: 0}
 --- !u!1 &9175176456753885021
 GameObject:
   m_ObjectHideFlags: 0
@@ -1010,6 +1024,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 35bf803a5721fb04186ab55b608f494d, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1001 &826062664530009935
 PrefabInstance:
   m_ObjectHideFlags: 0

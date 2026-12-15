@@ -18,12 +18,14 @@ MonoBehaviour:
   modName: Katana
   modVersion:
     major: 1
-    minor: 0
+    minor: 1
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
+  dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Katana
@@ -31,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 8828380689381220437, guid: 33d6083e37f976642b48153ae46248b1,
       type: 3}
     itemType: 0
+  Projectiles: []

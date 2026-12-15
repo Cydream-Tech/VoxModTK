@@ -47,6 +47,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: a205f5cf401819e488c5816e42896bb6, type: 3}
   originalSolidBlockCount: 18
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2437950672396634745
 GameObject:
   m_ObjectHideFlags: 0
@@ -58,6 +59,7 @@ GameObject:
   - component: {fileID: 7853548695351494843}
   - component: {fileID: 5997226893113392007}
   - component: {fileID: 4567050496958263202}
+  - component: {fileID: 8896871396416177874}
   m_Layer: 0
   m_Name: IronMan
   m_TagString: Untagged
@@ -80,8 +82,6 @@ Transform:
   m_Children:
   - {fileID: 5690733352304409490}
   - {fileID: 4635425732154437579}
-  - {fileID: 3855573015251044285}
-  - {fileID: 2548511377475099455}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &5997226893113392007
@@ -98,6 +98,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ModId: com.cydream.ironman
   ClassName: Ironman
+  CharacterSize: 0
   Head: {fileID: 8198561712462347690}
   Chest: {fileID: 7244886078853341556}
   Pelvis: {fileID: 8036644343864298195}
@@ -117,7 +118,6 @@ MonoBehaviour:
     character: {fileID: 0}
     equipment: {fileID: 0}
     equipmentLeftHand: {fileID: 0}
-    controllerOffset: 0
     chest: {fileID: 0}
     helmet: {fileID: 0}
     hip: {fileID: 0}
@@ -134,8 +134,8 @@ MonoBehaviour:
     handL: {fileID: 0}
     handR: {fileID: 0}
     characterId: 
-    leftHandItemId: 
     rightHandItemId: 
+    leftHandItemId:
     helmetId: 
     hipId: 
     chestId: 
@@ -153,6 +153,7 @@ MonoBehaviour:
     handRId: 
     legacyLeftHandItemId: 
     legacyRightHandItemId: 
+    controllerOffset: 0
 --- !u!114 &4567050496958263202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -180,6 +181,37 @@ MonoBehaviour:
     key: moveJetSound
     value: {fileID: 11400000, guid: 269ce057fb48aa44db52141888127883, type: 2}
   GameObjectArrayPairs: []
+--- !u!114 &8896871396416177874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2437950672396634745}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1071850292, guid: b3c590d4f1db7254ea39fb77f44f6f00, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: ModData.dll::VoxelPlayground.Mod.AbilitySetProxy
+  Abilities:
+  - Id: flight
+    Name: Jet Flight
+    Description: Hold to fly toward the crosshair. Sprint to boost.
+    Kind: 1
+    SyncAim: 0
+    Channel: ironman-flight
+  - Id: repulsor
+    Name: Palm Repulsor
+    Description: Hold at least 0.3 seconds, then release to fire toward the crosshair.
+    Kind: 2
+    SyncAim: 0
+    Channel: ironman-repulsor
+  - Id: rocket
+    Name: Shoulder Rocket
+    Description: Fire one shoulder rocket toward the crosshair.
+    Kind: 0
+    SyncAim: 0
+    Channel: ironman-rocket
 --- !u!1 &2595243400391808377
 GameObject:
   m_ObjectHideFlags: 0
@@ -209,7 +241,8 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: -4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 3855573015251044285}
   m_Father: {fileID: 5690733352304409490}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &682702072347480481
@@ -227,6 +260,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 232b1911e5f267e439ba19d3b145e0c1, type: 3}
   originalSolidBlockCount: 54
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2735972524319097376
 GameObject:
   m_ObjectHideFlags: 0
@@ -274,6 +308,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 5669efea57f4a0946852afed53e2f315, type: 3}
   originalSolidBlockCount: 82
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2850667491646633805
 GameObject:
   m_ObjectHideFlags: 0
@@ -303,7 +338,8 @@ Transform:
   m_LocalPosition: {x: -5, y: 0, z: -4}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
+  m_Children:
+  - {fileID: 2548511377475099455}
   m_Father: {fileID: 5690733352304409490}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &1599277794224879802
@@ -321,6 +357,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: d3f477480c5ab604b92465e885c35498, type: 3}
   originalSolidBlockCount: 54
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4234312019839430809
 GameObject:
   m_ObjectHideFlags: 0
@@ -368,6 +405,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 35c6c280b98e23d41b63f15fdd961eef, type: 3}
   originalSolidBlockCount: 134
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4392930502416124803
 GameObject:
   m_ObjectHideFlags: 0
@@ -415,6 +453,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: cc88f800b08fc1f4f8da020f84198435, type: 3}
   originalSolidBlockCount: 164
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4858488344593354214
 GameObject:
   m_ObjectHideFlags: 0
@@ -462,6 +501,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 97350cc9c63f25f48a0476d8441d2eda, type: 3}
   originalSolidBlockCount: 72
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5203914369172415992
 GameObject:
   m_ObjectHideFlags: 0
@@ -509,6 +549,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: bffff39d31e119c4a9ec87c2d9109e9b, type: 3}
   originalSolidBlockCount: 52
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5410367219387080448
 GameObject:
   m_ObjectHideFlags: 0
@@ -556,6 +597,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: a986f41aa31c195429809a15c8020716, type: 3}
   originalSolidBlockCount: 41
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6599673795507455855
 GameObject:
   m_ObjectHideFlags: 0
@@ -603,6 +645,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: c4774376808a08342bf718023b18a204, type: 3}
   originalSolidBlockCount: 72
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6663015189689353450
 GameObject:
   m_ObjectHideFlags: 0
@@ -650,6 +693,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: af26856bead77294bac2dba50b38e2d2, type: 3}
   originalSolidBlockCount: 52
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8229183025887814207
 GameObject:
   m_ObjectHideFlags: 0
@@ -697,6 +741,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 1e3c32996e471a344aa4e869ab692f1e, type: 3}
   originalSolidBlockCount: 564
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8233211666689302243
 GameObject:
   m_ObjectHideFlags: 0
@@ -744,6 +789,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 4c970f87911efa64aaf56cd21b62845f, type: 3}
   originalSolidBlockCount: 134
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8615880515414569868
 GameObject:
   m_ObjectHideFlags: 0
@@ -791,6 +837,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 9294ae4908703e04d90859add11afff8, type: 3}
   originalSolidBlockCount: 41
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8845956774505649250
 GameObject:
   m_ObjectHideFlags: 0
@@ -884,13 +931,14 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 2ee98306394d9a7419d71d9194cfd9fd, type: 3}
   originalSolidBlockCount: 18
+  physicsMaterial: {fileID: 0}
 --- !u!1001 &521145982409186380
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 7853548695351494843}
+    m_TransformParent: {fileID: 6386767069022057634}
     m_Modifications:
     - target: {fileID: 673360511006158748, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
@@ -900,22 +948,37 @@ PrefabInstance:
     - target: {fileID: 673360511006158748, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20.408163
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20.408163
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.408163
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: -0.95918363
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.6122449
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.101000145
+      value: 7.571431
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
@@ -1019,7 +1082,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 7853548695351494843}
+    m_TransformParent: {fileID: 3381426024720027048}
     m_Modifications:
     - target: {fileID: 673360511006158748, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
@@ -1029,22 +1092,37 @@ PrefabInstance:
     - target: {fileID: 673360511006158748, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.x
+      value: 20.408163
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.y
+      value: 20.408163
+      objectReference: {fileID: 0}
+    - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
+        type: 3}
+      propertyPath: m_LocalScale.z
+      value: 20.408163
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0
+      value: 4.0408163
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: 0.6122449
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.101000145
+      value: 7.571431
       objectReference: {fileID: 0}
     - target: {fileID: 3655450343426350065, guid: 4b13bda26c5f3664584bcc609ad30f84,
         type: 3}

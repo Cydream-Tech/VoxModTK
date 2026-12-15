@@ -1,10 +1,11 @@
+import { captureWebAnchor, MAX_OBJECT_LINKS, resolveWebAnchor, SpidermanNetwork, traceWeb, WEB_LIFETIME, WebRecord } from "./spiderman-network";
+
 const Vec3 = CS.UnityEngine.Vector3;
 const Quat = CS.UnityEngine.Quaternion;
 const Color = CS.UnityEngine.Color;
 const Mathf = CS.UnityEngine.Mathf;
 const ForceMode = CS.UnityEngine.ForceMode;
 const QueryTriggerInteraction = CS.UnityEngine.QueryTriggerInteraction;
-const ConfigurableJointMotion = CS.UnityEngine.ConfigurableJointMotion;
 const LayerMasksHelper = VX.Engine.LayerMasksHelper;
 const PxPhysics = CS.Px5.Unity.PxPhysics;
 const Giz = VX.Utility.Giz;
@@ -13,7 +14,6 @@ const ModAPI = VX.Mod.ModAPI;
 
 const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
 const LineRendererType = puerts.$typeof(CS.UnityEngine.LineRenderer);
-const PxD6JointType = puerts.$typeof(CS.Px5.Unity.PxD6Joint);
 
 type HandKey = "left" | "right";
 
@@ -28,9 +28,10 @@ interface HandState {
     prevControllerLocalPos: CS.UnityEngine.Vector3 | null;
     ropeLength: number;
     joint: CS.Px5.Unity.PxD6Joint | null;
+    web: WebRecord | null;
+    cast: VX.Mod.AbilityCast | null;
     jointBody: CS.Px5.Unity.PxRigidBody | null;
     lineRenderer: CS.UnityEngine.LineRenderer;
-    savedDrags: number[] | null;
     pendingReelInertiaClear: boolean;
     hadStrongReelPullLastFrame: boolean;
     wasAbilityBoostActive: boolean;
@@ -49,40 +50,46 @@ interface HandState {
 }
 
 interface LinkAnchor {
-    rigidbody: CS.Px5.Unity.PxRigidBody;
+    rigidbody: CS.Px5.Unity.PxRigidBody | null;
     localAnchor: CS.UnityEngine.Vector3;
 }
 
 interface ObjectLink {
-    joint: CS.Px5.Unity.PxD6Joint;
-    rigidbodyA: CS.Px5.Unity.PxRigidBody;
+    slot: number;
+    web: WebRecord;
+    rigidbodyA: CS.Px5.Unity.PxRigidBody | null;
     localAnchorA: CS.UnityEngine.Vector3;
-    rigidbodyB: CS.Px5.Unity.PxRigidBody;
+    rigidbodyB: CS.Px5.Unity.PxRigidBody | null;
     localAnchorB: CS.UnityEngine.Vector3;
     lineRenderer: CS.UnityEngine.LineRenderer;
-    targetLength: number;
     visualDelay: number;
     age: number;
+}
+
+interface RemoteWeb {
+    renderer: CS.UnityEngine.LineRenderer;
+    shotElapsed: number;
 }
 
 export class Spiderman {
     private bindTo: VX.Mod.JsComponentProxy;
     private character: VX.Entity.EntityCharacter | null;
     private input: VX.Mod.ModAPI.Input;
+    private network: SpidermanNetwork | null = null;
+    private readonly abilities: VX.Mod.AbilitySetBinding;
+    private actionCast: VX.Mod.AbilityCast | null = null;
+    private readonly remoteWebs = new Map<number, RemoteWeb>();
+    private hadControl = false;
+    private savedDrags: { body: CS.Px5.Unity.PxRigidBody; drag: number }[] | null = null;
 
     private readonly shotDistance = 200.0;
     private readonly shotRadius = 0.5;
     private readonly stopPullDistance = 0.8;
     private readonly reelSpeedMultiplier = 8.0;
     private readonly abilityPullSpeed = 18.0;
-    private readonly linkJointSpring = 90000;
-    private readonly linkJointDamper = 0;
-    private readonly linkAutoReelSpeed = 0.7;
-    private readonly linkAutoReelMinLength = 0.25;
-    private readonly linkAutoReelMaxOverpull = 1.5;
     private readonly linkHitRadius = 0.25;
     private readonly linkCompleteAnimDuration = 0.22;
-    private readonly linkDissolveDuration = 60.0;
+    private readonly linkDissolveDuration = WEB_LIFETIME;
     private readonly linkDissolveEndAlpha = 0.5;
     private readonly reelPullInertiaClearThreshold = 0.04;
     private readonly allowClearInertia = true;
@@ -114,7 +121,51 @@ export class Spiderman {
 
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
         this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
+        this.bindTo.onStart = () => {
+            this.network = new SpidermanNetwork(bindTo, (web, material) => this.presentRemoteShot(web, material));
+        };
+        this.bindTo.onDisable = () => this.cancel();
         this.bindTo.onDestroy = () => this.onDestroy();
+        this.abilities = ModAPI.BindAbilities(bindTo);
+        for (const hand of this.hands) {
+            const finish = (cast: VX.Mod.AbilityCast, canceled: boolean) => {
+                if (hand.cast?.Id !== cast.Id) return;
+                traceWeb(bindTo, "ability-finish", { ability: `grapple-${hand.key}`, cast: cast.Id, canceled });
+                hand.cast = null;
+                if (canceled || this.getFireInput(hand.isLeft) <= 0.5) this.releaseHand(hand);
+            };
+            this.abilities.Bind(`grapple-${hand.key}`, {
+                canBegin: () => bindTo.context.canReadInput && this.network?.ready === true && !hand.isGrappling,
+                onBegin: cast => {
+                    const character = this.getCharacter();
+                    if (!character) { cast.Cancel("NoCharacter"); return; }
+                    traceWeb(bindTo, "ability-begin", { ability: `grapple-${hand.key}`, cast: cast.Id });
+                    hand.cast = cast;
+                    const ray = cast.AimRay;
+                    hand.rayHitInfo = this.findGrappleTarget(character, ray.origin, ray.direction, hand);
+                    this.tryStartGrapple(character, hand);
+                    if (!hand.isGrappling) cast.Cancel("NoAnchor");
+                    else hand.firePressedLastFrame = true;
+                },
+                onEnd: cast => finish(cast, false),
+                onCancel: cast => finish(cast, true)
+            });
+        }
+        const finishAction = (cast: VX.Mod.AbilityCast) => {
+            if (this.actionCast?.Id === cast.Id) {
+                traceWeb(bindTo, "ability-finish", { ability: "web-action", cast: cast.Id });
+                this.actionCast = null;
+            }
+        };
+        this.abilities.Bind("web-action", {
+            canBegin: () => bindTo.context.canReadInput && this.network?.ready === true,
+            onBegin: cast => {
+                traceWeb(bindTo, "ability-begin", { ability: "web-action", cast: cast.Id });
+                this.actionCast = cast;
+            },
+            onEnd: finishAction,
+            onCancel: finishAction
+        });
     }
 
     private createHandState(key: HandKey, isLeft: boolean): HandState {
@@ -129,9 +180,10 @@ export class Spiderman {
             prevControllerLocalPos: null,
             ropeLength: 0,
             joint: null,
+            web: null,
+            cast: null,
             jointBody: null,
             lineRenderer: this.createLineRenderer(`spiderman-rope-${key}`, isLeft),
-            savedDrags: null,
             pendingReelInertiaClear: false,
             hadStrongReelPullLastFrame: false,
             wasAbilityBoostActive: false,
@@ -202,17 +254,20 @@ export class Spiderman {
     }
 
     private onDestroy(): void {
+        this.cancel();
+        this.network?.dispose();
+        this.network = null;
+        this.abilities.Dispose();
         for (const hand of this.hands) {
-            this.releaseHand(hand);
             if (hand.lineRenderer) {
-                CS.UnityEngine.Object.Destroy(hand.lineRenderer.gameObject);
+                this.destroyLineRenderer(hand.lineRenderer);
             }
         }
 
         this.clearPendingLinkAnchor();
         this.destroyAllObjectLinks();
         if (this.linkPreviewLineRenderer) {
-            CS.UnityEngine.Object.Destroy(this.linkPreviewLineRenderer.gameObject);
+            this.destroyLineRenderer(this.linkPreviewLineRenderer);
         }
 
         this.stopContinuousSound(this.moveJetSound);
@@ -221,20 +276,35 @@ export class Spiderman {
     }
 
     private onUpdate(_deltaTime: number): void {
+        this.network?.update();
         const character = this.getCharacter();
-        if (!character) {
+        const canControl = !!character && this.bindTo.context.canReadInput && !ModAPI.IsCharacterDead(character);
+        if (!canControl) {
+            if (this.hadControl) this.cancel();
+            this.hadControl = false;
+            this.updateRemoteWebs(_deltaTime);
             return;
         }
+        this.hadControl = true;
+        this.clearRemoteWebs();
 
+        // Sample before processing releases: a held pull must not become a new selection press.
+        const hadGrapple = this.hands.some(hand => hand.isGrappling);
         let linkAbilityHandled = false;
         for (const hand of this.hands) {
             const shotPose = this.getShotPose(hand.isLeft);
+            const shotPosition = this.getHandRbPosition(hand.isLeft) ?? shotPose.position;
             hand.hoveredLink = null;
 
             if (hand.isGrappling) {
-                this.updateActiveGrapple(character, hand, shotPose.position);
-                if (!this.tickFireAnimation(hand, _deltaTime, shotPose.position)) {
-                    this.updateRopeRenderer(hand, shotPose.position);
+                if (!hand.joint) {
+                    this.releaseHand(hand);
+                    continue;
+                }
+                if (hand.joint.enabled && hand.joint.valid)
+                    this.updateActiveGrapple(character, hand, shotPosition);
+                if (!this.tickFireAnimation(hand, _deltaTime, shotPosition)) {
+                    this.updateRopeRenderer(hand, shotPosition);
                 }
             } else {
                 hand.hadStrongReelPullLastFrame = false;
@@ -246,9 +316,9 @@ export class Spiderman {
 
                 if (this.tickLinkCompleteAnimation(hand, _deltaTime)) {
                     // The link-complete animation owns this line renderer for this frame.
-                } else if (!this.tickFireAnimation(hand, _deltaTime, shotPose.position)) {
+                } else if (!this.tickFireAnimation(hand, _deltaTime, shotPosition)) {
                     if (this.pendingLinkHandKey === hand.key && this.pendingLinkAnchor) {
-                        this.updatePendingLinkRenderer(hand, shotPose.position);
+                        this.updatePendingLinkRenderer(hand, shotPosition);
                     } else {
                         this.hideRopeRenderer(hand);
                     }
@@ -265,7 +335,13 @@ export class Spiderman {
             hand.firePressedLastFrame = firePressed > 0.5;
 
             const abilityPressed = this.getAbilityInput(hand.isLeft);
-            if (!linkAbilityHandled && !hand.isGrappling && abilityPressed > 0.5 && !hand.abilityPressedLastFrame) {
+            if ((abilityPressed > 0.5) !== hand.abilityPressedLastFrame)
+                traceWeb(this.bindTo, "ability-edge", { hand: hand.key, pressed: abilityPressed > 0.5,
+                    shared: this.isSharedAbilityInput(hand.isLeft), hadGrapple, grappling: hand.isGrappling,
+                    rawLeft: this.input.GetAbilityLInput(), rawRight: this.input.GetAbilityRInput(), action: this.actionCast?.Id });
+            if (!linkAbilityHandled && !hand.isGrappling
+                && !(hadGrapple && this.isSharedAbilityInput(hand.isLeft))
+                && abilityPressed > 0.5 && !hand.abilityPressedLastFrame) {
                 this.tryHandleLinkAbility(character, hand);
                 linkAbilityHandled = true;
             }
@@ -279,13 +355,15 @@ export class Spiderman {
 
     private onFixedUpdate(_deltaTime: number): void {
         const character = this.getCharacter();
-        if (!character) {
+        if (!character || !this.bindTo.context.canReadInput || ModAPI.IsCharacterDead(character)) {
+            if (this.hadControl) this.cancel();
+            this.hadControl = false;
             return;
         }
 
         let anyAbilityActive = false;
         for (const hand of this.hands) {
-            if (!hand.isGrappling) {
+            if (!hand.isGrappling || !hand.joint || !hand.joint.enabled || !hand.joint.valid) {
                 hand.wasAbilityBoostActive = false;
                 continue;
             }
@@ -307,8 +385,7 @@ export class Spiderman {
             }
 
             if (abilityPressed > 0.5) {
-                anyAbilityActive = true;
-                this.applyAbilityPull(character, hand);
+                anyAbilityActive = this.applyAbilityPull(character, hand) || anyAbilityActive;
             }
 
             // [Experimental] Dampen high-speed contact: only clear velocity when very
@@ -335,36 +412,128 @@ export class Spiderman {
 
     private getCharacter(): VX.Entity.EntityCharacter | null {
         if (!this.character) {
-            this.character = this.bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;;
-        }
-        if (this.character != ModAPI.ControlledCharacter) {
-            return null;
+            this.character = this.bindTo.context.character;
         }
         return this.character;
     }
 
+    private cancel(): void {
+        const action = this.actionCast;
+        this.actionCast = null;
+        action?.Cancel("InputCanceled");
+        for (const hand of this.hands) {
+            this.releaseHand(hand);
+            hand.firePressedLastFrame = false;
+            hand.abilityPressedLastFrame = false;
+        }
+        this.restoreGrappleDrags();
+        this.clearPendingLinkAnchor();
+        this.destroyAllObjectLinks();
+        this.network?.disable();
+        this.clearRemoteWebs();
+        this.stopContinuousSound(this.moveJetSound);
+        this.stopContinuousSound(this.reelRopeSound);
+        this.hadControl = false;
+    }
+
+    private updateRemoteWebs(dt: number): void {
+        const network = this.network;
+        const records = network?.records ?? [];
+        for (const [id, remote] of this.remoteWebs) {
+            if (!records.some(web => web.id === id)) {
+                this.destroyLineRenderer(remote.renderer);
+                this.remoteWebs.delete(id);
+            }
+        }
+        for (const web of records) {
+            let remote = this.remoteWebs.get(web.id);
+            if (!remote) {
+                remote = { renderer: this.createLineRenderer(`spiderman-remote-${web.id}`, false), shotElapsed: -1 };
+                this.remoteWebs.set(web.id, remote);
+            }
+            const first = resolveWebAnchor(web.first);
+            const second = web.kind < 2 ? this.getHandRbPosition(web.kind === 0) : resolveWebAnchor(web.second);
+            const renderer = remote.renderer;
+            renderer.enabled = !!first && !!second && (web.expiresAt === 0 || network!.hostTime < web.expiresAt);
+            if (!renderer.enabled || !first || !second) continue;
+
+            const start = web.kind < 2 ? second : first;
+            const end = web.kind < 2 ? first : second;
+            if (remote.shotElapsed >= 0) {
+                remote.shotElapsed += dt;
+                const t = Mathf.Clamp01(remote.shotElapsed / (web.kind < 2 ? 0.13 : this.linkCompleteAnimDuration));
+                renderer.SetPosition(1, Vec3.Lerp(start, end, t));
+                if (t >= 1) remote.shotElapsed = -1;
+            } else renderer.SetPosition(1, end);
+            renderer.SetPosition(0, start);
+            if (web.kind >= 2) {
+                const age = network!.hostTime - web.startedAt;
+                const alpha = Mathf.Lerp(1, this.linkDissolveEndAlpha, Mathf.Clamp01(age / this.linkDissolveDuration));
+                const color = new Color(alpha, alpha, alpha, alpha);
+                renderer.startColor = color;
+                renderer.endColor = color;
+            }
+        }
+    }
+
+    private presentRemoteShot(web: WebRecord, material: number): void {
+        if (this.bindTo.context.isLocalPlayer) return;
+        this.updateRemoteWebs(0);
+        const remote = this.remoteWebs.get(web.id);
+        if (remote) remote.shotElapsed = 0;
+        const point = resolveWebAnchor(web.kind < 2 ? web.first : web.second);
+        if (!point) return;
+        if (this.hookShotSound) ModAPI.PlaySoundAtPosition(this.hookShotSound, this.bindTo.transform, point);
+        ModAPI.PlayBulletHitSound(material, point);
+    }
+
+    private clearRemoteWebs(): void {
+        for (const remote of this.remoteWebs.values()) this.destroyLineRenderer(remote.renderer);
+        this.remoteWebs.clear();
+    }
+
+    private destroyLineRenderer(renderer: CS.UnityEngine.LineRenderer): void {
+        if (renderer.material) CS.UnityEngine.Object.Destroy(renderer.material);
+        CS.UnityEngine.Object.Destroy(renderer.gameObject);
+    }
+
     private getFireInput(isLeft: boolean): number {
+        if (this.hands[isLeft ? 0 : 1].cast?.IsActive) return 1;
         return isLeft ? this.input.GetFireLInput() : this.input.GetFireRInput();
     }
 
+    private isSharedAbilityInput(isLeft: boolean): boolean {
+        const controller = this.getControllerTransform(isLeft);
+        return this.actionCast?.IsActive === true
+            || (!controller || !controller.gameObject.activeInHierarchy) && this.input.GetAbilityRInput() > 0.5;
+    }
+
     private getAbilityInput(isLeft: boolean): number {
+        // Preserve the physical button's edge on both hands throughout a shared pull.
+        if (this.isSharedAbilityInput(isLeft)) return 1;
         return isLeft ? this.input.GetAbilityLInput() : this.input.GetAbilityRInput();
     }
 
     private getShotPose(isLeft: boolean): { position: CS.UnityEngine.Vector3; forward: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion } {
+        const cast = this.hands[isLeft ? 0 : 1].cast ?? this.actionCast;
+        if (cast?.IsActive) {
+            const ray = cast.AimRay;
+            return { position: ray.origin, forward: ray.direction, rotation: Quat.LookRotation(ray.direction, Vec3.up) };
+        }
         const controller = this.getControllerTransform(isLeft);
         const cam = ModAPI.GetMainCamera();
-        if (controller) {
+        if (controller && controller.gameObject.activeInHierarchy) {
             return {
                 position: this.getHandRbPosition(isLeft) ?? controller.position,
-                forward: controller.gameObject.activeInHierarchy ? controller.forward : cam.transform.forward, 
+                forward: controller.forward,
                 rotation: controller.rotation,
             };
         }
 
-        const fallbackForward = cam ? cam.transform.forward : this.bindTo.transform.forward;
+        const ray = cam ? cam.ViewportPointToRay(new Vec3(0.5, 0.5, 0)) : null;
+        const fallbackForward = ray ? ray.direction : this.bindTo.transform.forward;
         return {
-            position: this.bindTo.transform.position,
+            position: ray ? ray.origin : this.bindTo.transform.position,
             forward: fallbackForward,
             rotation: Quat.LookRotation(fallbackForward, Vec3.up),
         };
@@ -424,10 +593,10 @@ export class Spiderman {
             if (this.containsRigidbody(ownRigidbodies, hit.rigidbody)) {
                 continue;
             }
-
             if (hit.rigidbody && ModAPI.IsCharacterCarryingRigidbody(character, hit.rigidbody)) {
                 continue;
             }
+
 
             const closestPoint = hit.collider.ClosestPoint(hit.point);
             if (!this.isValidAimPoint(origin, closestPoint)) {
@@ -445,7 +614,6 @@ export class Spiderman {
             hand.rayHitInfo = null;
             return null;
         }
-
         const preciseHit = this.findPreciseRaycastTarget(character, origin, direction, layerMask, ownRigidbodies);
         if (preciseHit && this.shouldPreferPreciseRaycast(preciseHit.hit.distance, chosen.distance)) {
             hand.grappleHitPoint = preciseHit.point;
@@ -489,10 +657,10 @@ export class Spiderman {
             if (this.containsRigidbody(ownRigidbodies, hit.rigidbody)) {
                 continue;
             }
-
             if (hit.rigidbody && ModAPI.IsCharacterCarryingRigidbody(character, hit.rigidbody)) {
                 continue;
             }
+
 
             if (!this.isValidAimPoint(origin, hit.point)) {
                 continue;
@@ -541,28 +709,45 @@ export class Spiderman {
         }
 
         Giz.DrawCrosshair(targetPos, rotation, 1.0, color);
-        Giz.DrawDashedLine(origin, targetPos, 0.3, 0.3, color);
+        const handPosition = this.getHandRbPosition(hand.isLeft) ?? origin;
+        Giz.DrawDashedLine(handPosition, targetPos, 0.3, 0.3, color);
         if (hit && Giz.show && this.isValidAimPoint(origin, hit.point)) {
             Giz.DrawLine(hit.point, hand.grappleHitPoint, Color.yellow);
         }
     }
 
     private tryStartGrapple(character: VX.Entity.EntityCharacter, hand: HandState): void {
-        if (!hand.rayHitInfo) {
+        if (hand.isGrappling || !hand.rayHitInfo || !this.network) {
             return;
         }
 
+        const hit = hand.rayHitInfo;
+        const first = captureWebAnchor(hit.rigidbody, hand.grappleHitPoint);
+        if (!first) return;
+        const source = ModAPI.GetCharacterBody(character, "LocoBall");
+        const second = source ? captureWebAnchor(source, source.transform.position) : null;
+        if (!second) return;
+        const web = this.network.create(hand.isLeft ? 0 : 1, first, second);
+        if (!web) return;
+        traceWeb(this.bindTo, "grapple-start", { hand: hand.key, id: web.id });
+        hand.web = web;
+        if (!this.attachJoint(character, hand)) {
+            this.releaseHand(hand);
+            return;
+        }
         const shotPose = this.getShotPose(hand.isLeft);
+        this.setGrappleDrags(character);
         hand.isGrappling = true;
-        ModAPI.SetCharacterHanging(character, hand.isGrappling);
+        ModAPI.SetCharacterHanging(character, true);
         hand.pendingReelInertiaClear = false;
         hand.hadStrongReelPullLastFrame = false;
         hand.wasAbilityBoostActive = false;
         hand.prevControllerLocalPos = null;
-        this.setGrappleDrags(character, hand);
-        this.attachJoint(character, hand, hand.rayHitInfo);
-        this.startFireAnimation(hand, shotPose.position, hand.grappleHitPoint);
-        this.playHookShot(hand.rayHitInfo, hand.grappleHitPoint);
+        this.startFireAnimation(hand, this.getHandRbPosition(hand.isLeft) ?? shotPose.position, hand.grappleHitPoint);
+        this.playHookShot(hit, hand.grappleHitPoint);
+        this.network.open(web, this.getBulletHitMaterialId(hit, hand.grappleHitPoint), () => {
+            if (hand.web?.id === web.id) this.releaseHand(hand, false);
+        });
     }
 
     private tryHandleLinkAbility(character: VX.Entity.EntityCharacter, hand: HandState): void {
@@ -578,108 +763,102 @@ export class Spiderman {
         }
 
         if (!this.pendingLinkAnchor) {
+            traceWeb(this.bindTo, "select-first", { hand: hand.key, body: anchor.rigidbody?.name ?? "world" });
             this.pendingLinkAnchor = anchor;
             this.pendingLinkHandKey = hand.key;
             const shotPose = this.getShotPose(hand.isLeft);
-            this.startFireAnimation(hand, shotPose.position, this.getAnchorWorldPosition(anchor), anchor);
+            this.startFireAnimation(hand, this.getHandRbPosition(hand.isLeft) ?? shotPose.position, this.getAnchorWorldPosition(anchor), anchor);
             this.playHookShot(hand.rayHitInfo, this.getAnchorWorldPosition(anchor));
             return;
         }
 
-        if (this.pendingLinkAnchor.rigidbody === anchor.rigidbody) {
+        if (this.sameLinkEndpoint(this.pendingLinkAnchor, anchor)) {
             this.clearPendingLinkAnchor();
             this.playHookShot(hand.rayHitInfo, this.getAnchorWorldPosition(anchor));
             return;
         }
 
         const shotPose = this.getShotPose(hand.isLeft);
-        this.startLinkCompleteAnimation(hand, this.pendingLinkAnchor, shotPose.position, anchor);
-        this.createObjectLink(this.pendingLinkAnchor, anchor, this.linkCompleteAnimDuration);
+        if (!this.createObjectLink(this.pendingLinkAnchor, anchor, hand, this.linkCompleteAnimDuration)) return;
+        this.startLinkCompleteAnimation(hand, this.pendingLinkAnchor, this.getHandRbPosition(hand.isLeft) ?? shotPose.position, anchor);
         this.playHookShot(hand.rayHitInfo, this.getAnchorWorldPosition(anchor));
         this.clearPendingLinkAnchor();
     }
 
     private getLinkAnchorFromHit(hit: CS.Px5.UnityExtensions.RaycastHit, worldPoint: CS.UnityEngine.Vector3): LinkAnchor | null {
-        const rb = hit.rigidbody;
-        if (!this.isValidRigidBody(rb)) {
-            return null;
-        }
-
+        const captured = captureWebAnchor(hit.rigidbody, worldPoint);
+        if (!captured) return null;
+        const rb = captured.reference ? hit.rigidbody : null;
         return {
             rigidbody: rb,
-            localAnchor: rb.transform.InverseTransformPoint(worldPoint),
+            localAnchor: rb ? rb.transform.InverseTransformPoint(worldPoint) : worldPoint,
         };
     }
 
-    private createObjectLink(anchorA: LinkAnchor, anchorB: LinkAnchor, visualDelay: number = 0): void {
-        const joint = anchorB.rigidbody.gameObject.AddComponent(PxD6JointType) as CS.Px5.Unity.PxD6Joint;
-        if (!joint) {
-            return;
+    private sameLinkEndpoint(a: LinkAnchor, b: LinkAnchor): boolean {
+        return a.rigidbody === b.rigidbody
+            && (!!a.rigidbody || Vec3.Distance(a.localAnchor, b.localAnchor) < 0.01);
+    }
+
+    private isValidLinkAnchor(anchor: LinkAnchor): boolean {
+        return !anchor.rigidbody || this.isValidRigidBody(anchor.rigidbody);
+    }
+
+    private createObjectLink(anchorA: LinkAnchor, anchorB: LinkAnchor, hand: HandState, visualDelay: number = 0): boolean {
+        if (!this.network || this.sameLinkEndpoint(anchorA, anchorB)) return false;
+        // A D6 must live on a body, while its connected endpoint may be the world.
+        if (!anchorB.rigidbody) [anchorA, anchorB] = [anchorB, anchorA];
+        let slot = 0;
+        while (slot < MAX_OBJECT_LINKS && this.objectLinks.some(link => link.slot === slot)) slot++;
+        if (slot === MAX_OBJECT_LINKS) {
+            console.warn("[Spiderman] Object link limit reached.");
+            return false;
         }
-
-        const worldA = this.getAnchorWorldPosition(anchorA);
-        const worldB = this.getAnchorWorldPosition(anchorB);
-        const distance = Vec3.Distance(worldA, worldB);
-
-        joint.autoConfigureConnectedAnchor = false;
-        joint.enableCollision = true;
-        joint.connectedBody = anchorA.rigidbody;
-        joint.anchor = anchorB.localAnchor;
-        joint.connectedAnchor = anchorA.localAnchor;
-
-        joint.xMotion = ConfigurableJointMotion.Limited;
-        joint.yMotion = ConfigurableJointMotion.Limited;
-        joint.zMotion = ConfigurableJointMotion.Limited;
-        joint.angularXMotion = ConfigurableJointMotion.Free;
-        joint.angularYMotion = ConfigurableJointMotion.Free;
-        joint.angularZMotion = ConfigurableJointMotion.Free;
-
-        const linearLimit = joint.linearLimit;
-        linearLimit.limit = Mathf.Max(distance, 0.01);
-        linearLimit.bounciness = 0;
-        linearLimit.contactDistance = 0;
-        joint.linearLimit = linearLimit;
-
-        const spring = joint.linearLimitSpring;
-        spring.spring = this.linkJointSpring;
-        spring.damper = this.linkJointDamper;
-        joint.linearLimitSpring = spring;
-
-        const lineRenderer = this.createLineRenderer(`spiderman-object-link-${this.objectLinks.length}`, false, this.objectLinkColor);
+        const first = captureWebAnchor(anchorA.rigidbody, this.getAnchorWorldPosition(anchorA));
+        const second = captureWebAnchor(anchorB.rigidbody, this.getAnchorWorldPosition(anchorB));
+        if (!first || !second) return false;
+        const web = this.network.create(hand.isLeft ? 2 : 3, first, second);
+        if (!web) return false;
+        const lineRenderer = this.createLineRenderer(`spiderman-object-link-${web.id}`, false, this.objectLinkColor);
         lineRenderer.startWidth = this.ropeWidth * 1.15;
         lineRenderer.endWidth = this.ropeWidth;
 
         const link: ObjectLink = {
-            joint,
+            slot,
+            web,
             rigidbodyA: anchorA.rigidbody,
             localAnchorA: anchorA.localAnchor,
             rigidbodyB: anchorB.rigidbody,
             localAnchorB: anchorB.localAnchor,
             lineRenderer,
-            targetLength: linearLimit.limit,
             visualDelay,
             age: 0,
         };
 
         this.objectLinks.push(link);
         this.updateObjectLinkRenderer(link);
+        this.network.open(web, this.getBulletHitMaterialId(hand.rayHitInfo, this.getAnchorWorldPosition(anchorB)), () => {
+            const index = this.objectLinks.indexOf(link);
+            if (index >= 0) this.destroyObjectLinkAt(index, false);
+        });
+        return this.objectLinks.includes(link);
     }
 
     private updateObjectLinks(): void {
         for (let i = this.objectLinks.length - 1; i >= 0; i--) {
             const link = this.objectLinks[i];
-            if (!link.joint || !link.joint.valid || !this.isValidRigidBody(link.rigidbodyA) || !this.isValidRigidBody(link.rigidbodyB)) {
+            if ((link.rigidbodyA && !this.isValidRigidBody(link.rigidbodyA)) || (link.rigidbodyB && !this.isValidRigidBody(link.rigidbodyB))) {
                 this.destroyObjectLinkAt(i);
                 continue;
             }
 
-            link.age += CS.UnityEngine.Time.deltaTime;
+            link.age = this.network ? this.network.hostTime - link.web.startedAt : link.age;
             if (link.age >= this.linkDissolveDuration) {
                 this.destroyObjectLinkAt(i);
                 continue;
             }
 
-            this.updateObjectLinkReel(link);
+
             if (link.visualDelay > 0) {
                 link.visualDelay -= CS.UnityEngine.Time.deltaTime;
                 if (link.lineRenderer) {
@@ -689,29 +868,6 @@ export class Spiderman {
             }
             this.updateObjectLinkRenderer(link);
         }
-    }
-
-    private updateObjectLinkReel(link: ObjectLink): void {
-        const pointA = link.rigidbodyA.transform.TransformPoint(link.localAnchorA);
-        const pointB = link.rigidbodyB.transform.TransformPoint(link.localAnchorB);
-        const currentLength = Vec3.Distance(pointA, pointB);
-        const overpull = currentLength - link.targetLength;
-        if (overpull > this.linkAutoReelMaxOverpull || link.targetLength <= this.linkAutoReelMinLength) {
-            return;
-        }
-
-        const nextTargetLength = Mathf.Max(
-            this.linkAutoReelMinLength,
-            link.targetLength - this.linkAutoReelSpeed * CS.UnityEngine.Time.deltaTime
-        );
-        if (nextTargetLength >= link.targetLength) {
-            return;
-        }
-
-        link.targetLength = nextTargetLength;
-        const limit = link.joint.linearLimit;
-        limit.limit = link.targetLength;
-        link.joint.linearLimit = limit;
     }
 
     private updateObjectLinkRenderer(link: ObjectLink): void {
@@ -725,12 +881,12 @@ export class Spiderman {
         renderer.endColor = color;
         renderer.enabled = true;
         renderer.positionCount = 2;
-        renderer.SetPosition(0, link.rigidbodyA.transform.TransformPoint(link.localAnchorA));
-        renderer.SetPosition(1, link.rigidbodyB.transform.TransformPoint(link.localAnchorB));
+        renderer.SetPosition(0, this.getAnchorWorldPosition({ rigidbody: link.rigidbodyA, localAnchor: link.localAnchorA }));
+        renderer.SetPosition(1, this.getAnchorWorldPosition({ rigidbody: link.rigidbodyB, localAnchor: link.localAnchorB }));
     }
 
     private updatePendingLinkRenderer(hand: HandState, shotPosition: CS.UnityEngine.Vector3): void {
-        if (!this.pendingLinkAnchor || !this.isValidRigidBody(this.pendingLinkAnchor.rigidbody)) {
+        if (!this.pendingLinkAnchor || !this.isValidLinkAnchor(this.pendingLinkAnchor)) {
             this.clearPendingLinkAnchor();
             this.hideRopeRenderer(hand);
             return;
@@ -766,7 +922,7 @@ export class Spiderman {
 
         const anchorA = hand.linkCompleteAnimAnchorA;
         const anchorB = hand.linkCompleteAnimAnchorB;
-        if (!anchorA || !anchorB || !this.isValidRigidBody(anchorA.rigidbody) || !this.isValidRigidBody(anchorB.rigidbody)) {
+        if (!anchorA || !anchorB || !this.isValidLinkAnchor(anchorA) || !this.isValidLinkAnchor(anchorB)) {
             this.finishLinkCompleteAnimation(hand);
             return false;
         }
@@ -824,12 +980,12 @@ export class Spiderman {
         let bestRayDistance = Number.POSITIVE_INFINITY;
 
         for (const link of this.objectLinks) {
-            if (!link.joint || !link.joint.valid || !this.isValidRigidBody(link.rigidbodyA) || !this.isValidRigidBody(link.rigidbodyB)) {
+            if ((link.rigidbodyA && !this.isValidRigidBody(link.rigidbodyA)) || (link.rigidbodyB && !this.isValidRigidBody(link.rigidbodyB))) {
                 continue;
             }
 
-            const pointA = link.rigidbodyA.transform.TransformPoint(link.localAnchorA);
-            const pointB = link.rigidbodyB.transform.TransformPoint(link.localAnchorB);
+            const pointA = this.getAnchorWorldPosition({ rigidbody: link.rigidbodyA, localAnchor: link.localAnchorA });
+            const pointB = this.getAnchorWorldPosition({ rigidbody: link.rigidbodyB, localAnchor: link.localAnchorB });
             const hit = this.getRaySegmentDistance(origin, dir, pointA, pointB);
             if (hit.rayDistance <= maxRayDistance && hit.distanceSqr <= maxDistanceSqr && hit.rayDistance < bestRayDistance) {
                 bestRayDistance = hit.rayDistance;
@@ -896,7 +1052,7 @@ export class Spiderman {
     }
 
     private updateLinkPreview(): void {
-        if (!this.pendingLinkAnchor || !this.isValidRigidBody(this.pendingLinkAnchor.rigidbody)) {
+        if (!this.pendingLinkAnchor || !this.isValidLinkAnchor(this.pendingLinkAnchor)) {
             this.clearPendingLinkAnchor();
             return;
         }
@@ -909,7 +1065,7 @@ export class Spiderman {
             }
 
             const hoverAnchor = this.getLinkAnchorFromHit(hand.rayHitInfo, hand.grappleHitPoint);
-            if (hoverAnchor && hoverAnchor.rigidbody !== this.pendingLinkAnchor.rigidbody) {
+            if (hoverAnchor && !this.sameLinkEndpoint(hoverAnchor, this.pendingLinkAnchor)) {
                 end = this.getAnchorWorldPosition(hoverAnchor);
                 break;
             }
@@ -940,10 +1096,10 @@ export class Spiderman {
     }
 
     private getAnchorWorldPosition(anchor: LinkAnchor): CS.UnityEngine.Vector3 {
-        return anchor.rigidbody.transform.TransformPoint(anchor.localAnchor);
+        return anchor.rigidbody ? anchor.rigidbody.transform.TransformPoint(anchor.localAnchor) : anchor.localAnchor;
     }
 
-    private destroyObjectLinkAt(index: number): void {
+    private destroyObjectLinkAt(index: number, notify: boolean = true): void {
         const link = this.objectLinks[index];
         if (!link) {
             return;
@@ -955,14 +1111,11 @@ export class Spiderman {
             }
         }
 
-        if (link.joint) {
-            CS.UnityEngine.Object.Destroy(link.joint);
-        }
-        if (link.lineRenderer) {
-            CS.UnityEngine.Object.Destroy(link.lineRenderer.gameObject);
-        }
-
         this.objectLinks.splice(index, 1);
+        if (notify) this.network?.close(link.web.id);
+        if (link.lineRenderer) {
+            this.destroyLineRenderer(link.lineRenderer);
+        }
     }
 
     private destroyObjectLink(link: ObjectLink): void {
@@ -1043,7 +1196,7 @@ export class Spiderman {
 
     private getControllerPullDelta(hand: HandState): CS.UnityEngine.Vector3 {
         const controller = this.getControllerTransform(hand.isLeft);
-        if (!controller) {
+        if (!controller || !controller.gameObject.activeInHierarchy) {
             hand.prevControllerLocalPos = null;
             return Vec3.zero;
         }
@@ -1077,6 +1230,7 @@ export class Spiderman {
         const lim = hand.joint.linearLimit;
         lim.limit = Mathf.Max(hand.ropeLength, 0.01);
         hand.joint.linearLimit = lim;
+        if (hand.web) this.network?.setRopeLength(hand.web, lim.limit);
 
         Giz.DrawRay(shotPos, Vec3.op_Multiply(Vec3.op_Subtraction(anchorPos, shotPos).normalized, pullInput * this.reelSpeedMultiplier), Color.yellow);
         if (Giz.show) {
@@ -1087,13 +1241,13 @@ export class Spiderman {
         }
     }
 
-    private applyAbilityPull(character: VX.Entity.EntityCharacter, hand: HandState): void {
+    private applyAbilityPull(character: VX.Entity.EntityCharacter, hand: HandState): boolean {
         const anchorPos = this.getAnchorWorldPos(hand);
         const torsoPos = this.getBodyJointPos(character, hand);
         const toAnchor = Vec3.op_Subtraction(anchorPos, torsoPos);
         const dist = toAnchor.magnitude;
         if (dist <= this.stopPullDistance) {
-            return;
+            return false;
         }
 
         const pullDir = toAnchor.normalized;
@@ -1112,7 +1266,9 @@ export class Spiderman {
             const lim = hand.joint.linearLimit;
             lim.limit = Mathf.Max(hand.ropeLength, 0.01);
             hand.joint.linearLimit = lim;
+            if (hand.web) this.network?.setRopeLength(hand.web, lim.limit);
         }
+        return true;
     }
 
     private applySwingAssist(character: VX.Entity.EntityCharacter): void {
@@ -1163,47 +1319,14 @@ export class Spiderman {
 
     private attachJoint(
         character: VX.Entity.EntityCharacter,
-        hand: HandState,
-        hit: CS.Px5.UnityExtensions.RaycastHit
-    ): void {
-        const joint = ModAPI.AttachJointToCharacter(character, hit.rigidbody);
-        if (!joint) {
-            return;
-        }
-
-        // Use the joint's own transform position (anchor = zero) so that the initial
-        // ropeLength is consistent with what getBodyJointPos will measure every frame,
-        // preventing an immediate Mathf.Min shrink on the first update tick.
-        hand.ropeLength = Vec3.Distance(joint.transform.position, hand.grappleHitPoint);
-
-        joint.autoConfigureConnectedAnchor = false;
-        joint.enableCollision = true;
-        joint.connectedBody = hit.rigidbody;
-        joint.connectedAnchor = hit.rigidbody
-            ? hit.rigidbody.transform.InverseTransformPoint(hand.grappleHitPoint)
-            : hand.grappleHitPoint;
-        joint.anchor = Vec3.zero;
-
-        joint.xMotion = ConfigurableJointMotion.Limited;
-        joint.yMotion = ConfigurableJointMotion.Limited;
-        joint.zMotion = ConfigurableJointMotion.Limited;
-        joint.angularXMotion = ConfigurableJointMotion.Free;
-        joint.angularYMotion = ConfigurableJointMotion.Free;
-        joint.angularZMotion = ConfigurableJointMotion.Free;
-
-        const linearLimit = joint.linearLimit;
-        linearLimit.limit = hand.ropeLength;
-        linearLimit.bounciness = 0;
-        linearLimit.contactDistance = 0;
-        joint.linearLimit = linearLimit;
-
-        const spring = joint.linearLimitSpring;
-        spring.spring = 50000;
-        spring.damper = 500;
-        joint.linearLimitSpring = spring;
-
+        hand: HandState
+    ): boolean {
+        const joint = hand.web ? this.network?.getJoint(hand.web) : null;
+        if (!joint) return false;
+        hand.ropeLength = hand.web!.length;
         hand.joint = joint;
-        hand.jointBody = ModAPI.GetEntityMainRigidbody(character);
+        hand.jointBody = ModAPI.GetCharacterBody(character, "LocoBall");
+        return true;
     }
     private getAnchorWorldPos(hand: HandState): CS.UnityEngine.Vector3 {
         if (hand.joint) {
@@ -1231,38 +1354,32 @@ export class Spiderman {
         }
     }
 
-    private setGrappleDrags(character: VX.Entity.EntityCharacter, hand: HandState): void {
+    private setGrappleDrags(character: VX.Entity.EntityCharacter): void {
+        if (this.savedDrags) return;
         const rigidbodies = ModAPI.GetEntityRigidbodies(character);
-        hand.savedDrags = new Array<number>(rigidbodies.Length);
+        this.savedDrags = [];
 
         for (let i = 0; i < rigidbodies.Length; i++) {
             const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
             if (!rb) {
-                hand.savedDrags[i] = 0;
                 continue;
             }
 
-            hand.savedDrags[i] = rb.drag;
+            this.savedDrags.push({ body: rb, drag: rb.drag });
             rb.drag = 0.2;
         }
     }
 
-    private restoreGrappleDrags(character: VX.Entity.EntityCharacter, hand: HandState): void {
-        if (!hand.savedDrags) {
+    private restoreGrappleDrags(): void {
+        if (!this.savedDrags) {
             return;
         }
 
-        const rigidbodies = ModAPI.GetEntityRigidbodies(character);
-        for (let i = 0; i < rigidbodies.Length && i < hand.savedDrags.length; i++) {
-            const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
-            if (!rb) {
-                continue;
-            }
-
-            rb.drag = hand.savedDrags[i];
+        for (const saved of this.savedDrags) {
+            if (saved.body && saved.body.valid) saved.body.drag = saved.drag;
         }
 
-        hand.savedDrags = null;
+        this.savedDrags = null;
     }
 
     private clearCharacterInertia(character: VX.Entity.EntityCharacter): void {
@@ -1419,22 +1536,22 @@ export class Spiderman {
 
     private getFireAnimationEndPos(hand: HandState): CS.UnityEngine.Vector3 {
         const followAnchor = hand.fireAnimFollowAnchor;
-        if (followAnchor && this.isValidRigidBody(followAnchor.rigidbody)) {
+        if (followAnchor && this.isValidLinkAnchor(followAnchor)) {
             return this.getAnchorWorldPosition(followAnchor);
         }
 
         return hand.isGrappling ? this.getAnchorWorldPos(hand) : hand.fireAnimEndPos;
     }
 
-    private releaseHand(hand: HandState): void {
+    private releaseHand(hand: HandState, notify: boolean = true): void {
+        const cast = hand.cast;
+        hand.cast = null;
+        cast?.Cancel("GrappleEnded");
         const character = this.getCharacter();
-        if (character) {
-            this.restoreGrappleDrags(character, hand);
-        }
-
-        if (hand.joint) {
-            CS.UnityEngine.Object.Destroy(hand.joint);
-        }
+        const web = hand.web;
+        if (web || hand.isGrappling) traceWeb(this.bindTo, "grapple-release", { hand: hand.key, id: web?.id, notify });
+        hand.web = null;
+        if (notify && web) this.network?.close(web.id);
 
         hand.fireAnimElapsed = -1;
         hand.fireAnimFollowAnchor = null;
@@ -1444,9 +1561,6 @@ export class Spiderman {
         hand.lineRenderer.positionCount = 2;
         this.hideRopeRenderer(hand);
         hand.isGrappling = false;
-        if (character) {
-            ModAPI.SetCharacterHanging(character, hand.isGrappling);
-        }
         hand.joint = null;
         hand.jointBody = null;
         hand.rayHitInfo = null;
@@ -1464,7 +1578,9 @@ export class Spiderman {
                 break;
             }
         }
+        if (character && (web || this.savedDrags)) ModAPI.SetCharacterHanging(character, stillGrappling);
         if (!stillGrappling) {
+            this.restoreGrappleDrags();
             this.stopContinuousSound(this.moveJetSound);
             this.stopContinuousSound(this.reelRopeSound);
         }

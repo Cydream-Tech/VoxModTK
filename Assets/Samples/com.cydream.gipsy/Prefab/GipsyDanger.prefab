@@ -12,7 +12,6 @@ GameObject:
   - component: {fileID: 6298145779857965401}
   - component: {fileID: 8331066375148281637}
   - component: {fileID: 2313398687630455188}
-  - component: {fileID: 2114953357095832881}
   - component: {fileID: 7808915270598609781}
   - component: {fileID: 1578764833451024598}
   - component: {fileID: 2534029832630591480}
@@ -48,10 +47,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 414151390937651200}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -185,53 +184,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: ab6d8de9237c3c84dbac9e270b832578, type: 3}
   originalSolidBlockCount: 6710
---- !u!114 &2114953357095832881
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 414151390937651200}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &7808915270598609781
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -246,7 +199,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -307,7 +261,6 @@ GameObject:
   - component: {fileID: 6150320044040150305}
   - component: {fileID: 191926166765160995}
   - component: {fileID: 532917416517644126}
-  - component: {fileID: 3077655547366375613}
   - component: {fileID: 6381424792375548834}
   - component: {fileID: 8933868814072919682}
   - component: {fileID: 3265251675836905345}
@@ -342,10 +295,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 491419253252694112}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -479,53 +432,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: f8ce66abe55800f41af40dea75855943, type: 3}
   originalSolidBlockCount: 47099
---- !u!114 &3077655547366375613
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 491419253252694112}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &6381424792375548834
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -540,7 +447,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -602,7 +510,6 @@ GameObject:
   - component: {fileID: 6332388167584409243}
   - component: {fileID: 3927452860283825395}
   - component: {fileID: 4389374026973488900}
-  - component: {fileID: 6934779627439974646}
   - component: {fileID: 1504873967450813439}
   - component: {fileID: 7218245463145005873}
   m_Layer: 15
@@ -639,10 +546,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1372500229303880295}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 1
-  m_AngularDrag: 1
+  m_LinearDamping: 1
+  m_AngularDamping: 1
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -776,6 +683,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 701d2e8c66baa8d45af4829f053b58c7, type: 3}
   originalSolidBlockCount: 406187
+  physicsMaterial: {fileID: 0}
 --- !u!114 &4389374026973488900
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -790,7 +698,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -804,53 +713,6 @@ MonoBehaviour:
   isFireImmune: 0
   prefabName: Fragment
   unyielding: 0
---- !u!114 &6934779627439974646
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1372500229303880295}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
 --- !u!114 &1504873967450813439
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -956,6 +818,8 @@ MonoBehaviour:
   activeSearch: 1
   showGiz: 0
   enabledDirs: 010101010101
+  attachmentType:
+  acceptedAttachmentTypes: []
 --- !u!1 &1944728709222795068
 GameObject:
   m_ObjectHideFlags: 0
@@ -968,7 +832,6 @@ GameObject:
   - component: {fileID: 6488453470507905987}
   - component: {fileID: 1429311785876161724}
   - component: {fileID: 5509594199714651022}
-  - component: {fileID: 5219227541426478691}
   - component: {fileID: 4026013744045157203}
   - component: {fileID: 2304641904188923666}
   - component: {fileID: 5158669701405737037}
@@ -1002,10 +865,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1944728709222795068}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1139,53 +1002,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 9faa54cb45018804e80a7d7540b0152f, type: 3}
   originalSolidBlockCount: 48438
---- !u!114 &5219227541426478691
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1944728709222795068}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &4026013744045157203
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1200,7 +1017,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -1261,7 +1079,6 @@ GameObject:
   - component: {fileID: 5768051975452506373}
   - component: {fileID: 1530017859861542571}
   - component: {fileID: 5011722837892456613}
-  - component: {fileID: 7506786721273281704}
   - component: {fileID: 4259351050977262268}
   - component: {fileID: 4930528308067044086}
   - component: {fileID: 7900128402968947495}
@@ -1294,10 +1111,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2341107513191352894}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1431,53 +1248,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 80c502970fa15674d990f69e5a37ef53, type: 3}
   originalSolidBlockCount: 76453
---- !u!114 &7506786721273281704
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2341107513191352894}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &4259351050977262268
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1492,7 +1263,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -1611,6 +1383,8 @@ MonoBehaviour:
   activeSearch: 1
   showGiz: 0
   enabledDirs: 010101010101
+  attachmentType:
+  acceptedAttachmentTypes: []
 --- !u!1 &3043929936605424130
 GameObject:
   m_ObjectHideFlags: 0
@@ -1671,6 +1445,18 @@ MonoBehaviour:
   m_Script: {fileID: -359001616, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  additionalSimulationBodyTransforms:
+  - {fileID: 6207436132554191662}
+  - {fileID: 8228135239339779338}
+  - {fileID: 3600468688294433156}
+  - {fileID: 357244853237185180}
+  - {fileID: 6532302393086326079}
+  - {fileID: 4022884618524549988}
+  - {fileID: 8466940701074716533}
+  - {fileID: 4723547081842261071}
+  - {fileID: 3492532308487187216}
+  - {fileID: 3750214833626730532}
+  - {fileID: 1893777075639327051}
   isPin: 0
   needUseGravity: 1
   freezeState: 0
@@ -1681,7 +1467,7 @@ MonoBehaviour:
   soundTag: {fileID: 0}
   soundWhileActivated: {fileID: 0}
   CanHighlight: 1
-  CenterOfMass: {fileID: 0}
+  CenterOfMass: {fileID: 7397408051398892842}
   DriverSeat: {fileID: 5035048801546851250}
   DoorHandle: {fileID: 977598198876212002}
 --- !u!1 &3257344690026305258
@@ -1742,7 +1528,6 @@ GameObject:
   - component: {fileID: 5093813398546872386}
   - component: {fileID: 2943920956873274898}
   - component: {fileID: 3974763135266683011}
-  - component: {fileID: 3906283899175483815}
   - component: {fileID: 1459830311620322752}
   - component: {fileID: 5194623459421263042}
   - component: {fileID: 2632893490967078779}
@@ -1777,10 +1562,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3448428298373370703}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -1914,53 +1699,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: a5bafdf3007a47847bdfa745d3fabb06, type: 3}
   originalSolidBlockCount: 47091
---- !u!114 &3906283899175483815
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3448428298373370703}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &1459830311620322752
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1975,7 +1714,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -2036,7 +1776,6 @@ GameObject:
   - component: {fileID: 4570109618803272067}
   - component: {fileID: 4531328934206980837}
   - component: {fileID: 4344512555912586207}
-  - component: {fileID: 5020287009021218078}
   - component: {fileID: 786982198455213211}
   - component: {fileID: 1425814826146890936}
   - component: {fileID: 70649588217629015}
@@ -2070,10 +1809,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3648385742543891579}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2207,53 +1946,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 404bf137bfb7c3342a43edbe56722de7, type: 3}
   originalSolidBlockCount: 48450
---- !u!114 &5020287009021218078
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3648385742543891579}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &786982198455213211
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2268,7 +1961,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -2329,7 +2023,6 @@ GameObject:
   - component: {fileID: 6150546232923687660}
   - component: {fileID: 6170372599824028031}
   - component: {fileID: 6347276140138367803}
-  - component: {fileID: 6644212388018235416}
   - component: {fileID: 6438414063653372785}
   - component: {fileID: 6544384735940613881}
   - component: {fileID: 7100710396388317005}
@@ -2363,10 +2056,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3776056742490552888}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2500,53 +2193,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 4db7b742cecb51646ae3d7d3fa6069cb, type: 3}
   originalSolidBlockCount: 86786
---- !u!114 &6644212388018235416
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3776056742490552888}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &6438414063653372785
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2561,7 +2208,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -2680,6 +2328,8 @@ MonoBehaviour:
   activeSearch: 1
   showGiz: 0
   enabledDirs: 010101010101
+  attachmentType:
+  acceptedAttachmentTypes: []
 --- !u!1 &4081256319530086013
 GameObject:
   m_ObjectHideFlags: 0
@@ -2736,7 +2386,6 @@ GameObject:
   - component: {fileID: 8005419545517185979}
   - component: {fileID: 6561038873279978362}
   - component: {fileID: 4998061939073540712}
-  - component: {fileID: 8617889304613989264}
   - component: {fileID: 8277790140116192371}
   - component: {fileID: 2963936592555216684}
   - component: {fileID: 5965352598573111957}
@@ -2770,10 +2419,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4586178654077170257}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -2907,53 +2556,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 083025b16ad06e94ca68da7154e5d9d0, type: 3}
   originalSolidBlockCount: 86457
---- !u!114 &8617889304613989264
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 4586178654077170257}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &8277790140116192371
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2968,7 +2571,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -3087,6 +2691,8 @@ MonoBehaviour:
   activeSearch: 1
   showGiz: 0
   enabledDirs: 010101010101
+  attachmentType:
+  acceptedAttachmentTypes: []
 --- !u!1 &6411598479511232863
 GameObject:
   m_ObjectHideFlags: 0
@@ -3099,7 +2705,6 @@ GameObject:
   - component: {fileID: 8476576224921287355}
   - component: {fileID: 7443279250385966772}
   - component: {fileID: 1424758694348324503}
-  - component: {fileID: 7649555741916743423}
   - component: {fileID: 5982495842076897987}
   - component: {fileID: 308788865270004755}
   - component: {fileID: 3449422891986477079}
@@ -3133,10 +2738,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6411598479511232863}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -3270,53 +2875,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 8b7b84cdeb0a6324d89fb20a5f2e4700, type: 3}
   originalSolidBlockCount: 41064
---- !u!114 &7649555741916743423
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6411598479511232863}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &5982495842076897987
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3331,7 +2890,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -3392,7 +2952,6 @@ GameObject:
   - component: {fileID: 5162153077781866798}
   - component: {fileID: 3872527931951688641}
   - component: {fileID: 697243413324906359}
-  - component: {fileID: 2037823677974615214}
   - component: {fileID: 267189814958290193}
   - component: {fileID: 1427594519672872483}
   - component: {fileID: 3987776302543535399}
@@ -3426,10 +2985,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7178385174016052540}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -3563,53 +3122,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: f728f79bbb517f1428d6c08bd1fb74b0, type: 3}
   originalSolidBlockCount: 53160
---- !u!114 &2037823677974615214
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 7178385174016052540}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &267189814958290193
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3624,7 +3137,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}
@@ -3777,7 +3291,6 @@ GameObject:
   - component: {fileID: 5667377935978144770}
   - component: {fileID: 7703256115576886214}
   - component: {fileID: 1509210249921924403}
-  - component: {fileID: 744466733073265888}
   - component: {fileID: 1534911766483103195}
   - component: {fileID: 7554679654906151521}
   - component: {fileID: 1062887066534272029}
@@ -3811,10 +3324,10 @@ Rigidbody:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8060703428591993580}
-  serializedVersion: 4
+  serializedVersion: 5
   m_Mass: 80
-  m_Drag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_CenterOfMass: {x: 0, y: 0, z: 0}
   m_InertiaTensor: {x: 1, y: 1, z: 1}
   m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
@@ -3948,53 +3461,7 @@ MonoBehaviour:
   proxyType: 1
   voxelFile: {fileID: 4900000, guid: 449efe7c59411a941abf998199cf6320, type: 3}
   originalSolidBlockCount: 52686
---- !u!114 &744466733073265888
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8060703428591993580}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 2005020518, guid: 9c60075d504ffd9439fffff2500be3c0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  isPin: 0
-  needUseGravity: 1
-  freezeState: 0
-  enableFreeze: 1
-  teamFlag: 0
-  dontDestroyOnSceneClear: 0
-  disableVoxelDestructionUntil: 0
-  soundTag: {fileID: 0}
-  soundWhileActivated: {fileID: 0}
-  CanHighlight: 1
-  attachObj:
-    rb: {fileID: 0}
-    visualObject: {fileID: 0}
-    previewObj: {fileID: 0}
-    attachPoints: []
-    attachmentHelper:
-      jointData: {fileID: 0}
-      jointlimitCount: 0
-  jointData: {fileID: 11400000, guid: 2d6ce5a3fe381014881af428e75b188b, type: 2}
-  useDirectAttach: 0
-  freeAttachLayer:
-    serializedVersion: 2
-    m_Bits: 0
-  needCheckConnected: 1
-  gripPose: 2
-  buildingTag: 0
-  maxDurability: 20
-  durabilityDamageRelVelThreshold: 9
-  extraVoxelDatas: []
-  isDangerousWithWideAvoidance: 0
-  carriedTooltip: 
-  invincibleTime: 0
-  hasAttachedOnstart: 0
-  attachDistance: 1.5
-  attachOnStart: {fileID: 0}
+  physicsMaterial: {fileID: 0}
 --- !u!114 &1534911766483103195
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -4009,7 +3476,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   entityConnectors: []
   voxelData: {fileID: 0}
-  ownerEntity: {fileID: 0}
+  ownerEntity: {fileID: 7547358488205439283}
+  soundTag: {fileID: 0}
   rb: {fileID: 0}
   blackList: []
   protector: {fileID: 0}

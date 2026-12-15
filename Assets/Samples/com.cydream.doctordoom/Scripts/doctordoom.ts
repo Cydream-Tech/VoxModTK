@@ -1,3 +1,5 @@
+import { DoctorDoomNetwork, DoomMode } from "./doctordoom-network";
+
 const Vec3 = CS.UnityEngine.Vector3;
 const Quat = CS.UnityEngine.Quaternion;
 const Color = CS.UnityEngine.Color;
@@ -7,9 +9,7 @@ const QueryTriggerInteraction = CS.UnityEngine.QueryTriggerInteraction;
 const PxPhysics = CS.Px5.Unity.PxPhysics;
 const Giz = VX.Utility.Giz;
 const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
-const EntityType = puerts.$typeof(VX.Entity.Entity);
 const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
-const EntityFirableWeaponType = puerts.$typeof(VX.Entity.EntityFirableWeapon);
 const LineRendererType = puerts.$typeof(CS.UnityEngine.LineRenderer);
 const ParticleSystemType = puerts.$typeof(CS.UnityEngine.ParticleSystem);
 const PxColliderType = puerts.$typeof(CS.Px5.Unity.PxCollider);
@@ -17,13 +17,7 @@ const PxBoxColliderType = puerts.$typeof(CS.Px5.Unity.PxBoxCollider);
 const PxRigidBodyType = puerts.$typeof(CS.Px5.Unity.PxRigidBody);
 const VoxelDestructorType = puerts.$typeof(VX.Destruction.VoxelDestructor);
 const ModAPI = VX.Mod.ModAPI;
-
-interface HiddenWeaponCache {
-    gameObject: CS.UnityEngine.GameObject;
-    entity: VX.Entity.Entity | null;
-    weapon: VX.Entity.EntityFirableWeapon | null;
-    triggerHeld: boolean;
-}
+const AbilitySetType = puerts.$typeof(VX.Mod.AbilitySetProxy);
 
 interface MagicHandPose {
     position: CS.UnityEngine.Vector3;
@@ -43,11 +37,22 @@ interface MagicHandPose {
  * - Hand/middle magic balls are optional Transform properties and are scaled to show/hide.
  * - laserFX, laserBeginFX, laserHitFX, and laserShockwave are optional beam visuals.
  * - magicShield should contain the configured full-body collider/kinematic body used as the physical barrier.
+ * - AbilitySetProxy defines flight (Sustain), beam (Charge) and shield (Sustain) for flatscreen.
  */
 export class DoctorDoom {
     private bindTo: VX.Mod.JsComponentProxy;
     private character: VX.Entity.EntityCharacter | null;
     private input: VX.Mod.ModAPI.Input;
+    private abilities: VX.Mod.AbilitySetBinding | null = null;
+    private enabled = true;
+    private flatscreenMode = false;
+    private flightCast: VX.Mod.AbilityCast | null = null;
+    private chargeCast: VX.Mod.AbilityCast | null = null;
+    private shieldCast: VX.Mod.AbilityCast | null = null;
+    private network: DoctorDoomNetwork | null = null;
+    private controlling = false;
+    private leftTrigger = false;
+    private rightTrigger = false;
 
     private readonly gripInputThreshold = 0.5;
     private readonly gripFlightStartPullDistance = 0.10;
@@ -60,24 +65,19 @@ export class DoctorDoom {
     private readonly flightDemolishForce = 72.0;
     private readonly flightDemolishSpreadAngle = 70.0;
     private readonly flightDemolishMaxFragments = 80;
-    private readonly flightDemolishInterval = 0.035;
+    private readonly flightDemolishInterval = 0.1;
     private readonly magicTriggerThreshold = 0.5;
     private readonly magicChargeBreakDot = 0.6427876097; // cos(50deg)
     private readonly magicPalmFacingDot = this.magicChargeBreakDot;
     private readonly magicChargeBreakGraceSeconds = 0.2;
     private readonly magicBeamSecondsPerChargeSecond = 1.0;
     private readonly magicBeamLength = 60.0;
-    private readonly magicBeamItemKey = "Items/Guns/Laser";
-    private readonly magicBeamGunCount = 5;
-    private readonly magicBeamGunCircleRadius = 0.18;
-    private readonly magicBeamGunRotationSpeed = 7.0;
     private readonly magicBeamForwardOffset = 0.08;
-    private readonly magicBeamAmmo = 999;
     private readonly magicBeamHitDemolishRadius = 0.7;
     private readonly magicBeamHitDemolishForce = 42.0;
     private readonly magicBeamHitDemolishSpreadAngle = 60.0;
     private readonly magicBeamHitDemolishMaxFragments = 18;
-    private readonly magicBeamHitDemolishInterval = 0.035;
+    private readonly magicBeamHitDemolishInterval = 0.1;
     private readonly laserFXFallbackLength = 80.0;
     private readonly magicHandOrbRadius = 0.13;
     private readonly magicChargeOrbBaseRadius = 0.28;
@@ -91,17 +91,10 @@ export class DoctorDoom {
     private readonly magicBeamColor = new Color(0.3, 1.0, 0.55, 1.0);
     private readonly magicChargeColor = new Color(0.35, 1.0, 0.85, 1.0);
     private readonly shieldGizColor = new Color(0.2, 0.9, 1.0, 0.9);
-    private readonly repulsorItemKey = "Items/Guns/Laser Rifle";
-    private readonly repulsorForwardOffset = 0.18;
-    private readonly repulsorOutwardOffset = 0.06;
-    private readonly repulsorFallbackSideOffset = 0.45;
-    private readonly repulsorAmmo = 999;
-
     private moveJetSound: CS.Sonity.SoundEvent | null = null;
     private magicChargingSound: CS.Sonity.SoundEvent | null = null;
-    private leftRepulsorGun: HiddenWeaponCache | null = null;
-    private rightRepulsorGun: HiddenWeaponCache | null = null;
-    private magicBeamGuns: HiddenWeaponCache[] = [];
+    private moveJetSoundActive = false;
+    private magicChargingSoundActive = false;
     private thrusterFX_L: CS.UnityEngine.Transform | null = null;
     private thrusterFX_R: CS.UnityEngine.Transform | null = null;
     private magicball_L: CS.UnityEngine.Transform | null = null;
@@ -124,6 +117,8 @@ export class DoctorDoom {
     private laserHitFX_Attached = false;
     private laserShockwave_Attached = false;
     private laserLineRenderers: CS.UnityEngine.LineRenderer[] | null = null;
+    private remoteBeamEnd: CS.UnityEngine.Vector3 | null = null;
+    private remoteBeamRun = -1;
     private laserShockwavePlayed = false;
     private nextFlightDemolishTime = 0;
     private nextShieldDemolishTime = 0;
@@ -140,6 +135,7 @@ export class DoctorDoom {
     private magicBeamActive = false;
     private magicBeamRemaining = 0;
     private magicBeamFireHandIsLeft = false;
+    private magicBeamEndPoint: CS.UnityEngine.Vector3 | null = null;
     private magicball_L_TargetScale = 0;
     private magicball_R_TargetScale = 0;
     private magicball_Middle_TargetScale = 0;
@@ -157,8 +153,124 @@ export class DoctorDoom {
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
         this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
         this.bindTo.onStart = () => this.onStart();
+        this.bindTo.onEnable = () => { this.enabled = true; this.network?.reset(); };
+        this.bindTo.onDisable = () => this.onDisable();
         this.bindTo.onDestroy = () => this.onDestroy();
+        this.bindAbilities();
         CS.UnityEngine.Debug.Log("DoctorDoom initialized");
+    }
+
+    private bindAbilities(): void {
+        if (!this.bindTo.GetComponent(AbilitySetType)) return;
+        this.abilities = ModAPI.BindAbilities(this.bindTo);
+        const canBegin = (cast: VX.Mod.AbilityCast) => this.canControl() && this.isFlatscreen()
+            && cast.Caster != null && cast.Caster.GetInstanceID() === this.getCharacter()?.GetInstanceID();
+        const stopFlight = (cast: VX.Mod.AbilityCast) => {
+            if (this.flightCast?.Id !== cast.Id) return;
+            this.flightCast = null;
+            this.deactivateGripFlight(this.bindTo.context.canReadInput ? this.getCharacter() : null);
+            this.publishMode();
+        };
+        this.abilities.Bind("flight", {
+            canBegin,
+            onBegin: cast => {
+                if (!canBegin(cast)) { cast.Cancel("InputUnavailable"); return; }
+                this.flatscreenMode = true;
+                this.flightCast = cast;
+                this.gripFlightActive = true;
+                this.gripFlightSpeed = this.gripFlightMinSpeed;
+                this.publishMode();
+            },
+            onEnd: stopFlight,
+            onCancel: stopFlight,
+        });
+        const stopShield = (cast: VX.Mod.AbilityCast) => {
+            if (this.shieldCast?.Id !== cast.Id) return;
+            this.shieldCast = null;
+            this.updateMagicShield(this.getCharacter(), this.magicCharging && !this.magicBeamActive);
+            this.publishMode();
+        };
+        this.abilities.Bind("shield", {
+            canBegin,
+            onBegin: cast => {
+                if (!canBegin(cast)) { cast.Cancel("InputUnavailable"); return; }
+                this.flatscreenMode = true;
+                this.shieldCast = cast;
+                this.updateMagicShield(this.getCharacter(), !this.magicBeamActive);
+            },
+            onEnd: stopShield,
+            onCancel: stopShield,
+        });
+        const stopCharge = (cast: VX.Mod.AbilityCast) => {
+            if (this.chargeCast?.Id !== cast.Id) return;
+            this.chargeCast = null;
+            this.cancelMagicCharge();
+            this.updateMagicShield(this.getCharacter(), !!this.shieldCast?.IsActive && !this.magicBeamActive);
+            this.publishMode();
+        };
+        this.abilities.Bind("beam", {
+            canBegin: cast => canBegin(cast) && !this.magicBeamActive && !this.magicCharging,
+            onBegin: cast => {
+                if (!canBegin(cast) || this.magicBeamActive || this.magicCharging) {
+                    cast.Cancel("InputUnavailable");
+                    return;
+                }
+                this.flatscreenMode = true;
+                this.chargeCast = cast;
+                const left = this.getMagicHandPose(cast.Caster, true);
+                const right = this.getMagicHandPose(cast.Caster, false);
+                if (!left || !right) { cast.Cancel("HandsUnavailable"); return; }
+                this.startMagicCharge(left, right);
+                this.publishMode();
+            },
+            onCommit: cast => {
+                if (this.chargeCast?.Id !== cast.Id) return;
+                if (!canBegin(cast)) { stopCharge(cast); return; }
+                const left = this.getMagicHandPose(cast.Caster, true);
+                const right = this.getMagicHandPose(cast.Caster, false);
+                if (!left || !right) { stopCharge(cast); return; }
+                this.magicChargeTime = Math.max(this.magicChargeTime, cast.HeldSeconds);
+                this.startMagicBeam(cast.Hand === VX.Mod.AbilityHand.Left, left, right);
+                this.publishMode();
+            },
+            onEnd: stopCharge,
+            onCancel: stopCharge,
+        });
+    }
+
+    private isFlatscreen(): boolean {
+        const character = this.getCharacter();
+        const state = character ? ModAPI.GetCharacterCurrentState(character) as unknown as
+            { GetType(): { Name: string } } | null : null;
+        return state?.GetType().Name === "FlatscreenViewControllingState";
+    }
+
+    private updateFlatscreenActions(character: VX.Entity.EntityCharacter, deltaTime: number): void {
+        if (this.flightCast?.IsActive) {
+            this.gripFlightActive = true;
+            this.gripFlightSpeed = this.input.GetSprintInput() > 0.5
+                ? this.gripFlightMaxSpeed : this.gripFlightMinSpeed;
+        } else {
+            this.deactivateGripFlight(character);
+        }
+        this.leftTrigger = this.rightTrigger = !!this.shieldCast?.IsActive || !!this.chargeCast?.IsActive;
+        const left = this.getMagicHandPose(character, true);
+        const right = this.getMagicHandPose(character, false);
+        this.updateMagicShield(character, this.leftTrigger && !this.magicBeamActive);
+        if (this.magicBeamActive) {
+            this.updateActiveMagicBeam(left, right, deltaTime);
+        } else {
+            this.hideLaserFX();
+            if (this.magicCharging && this.chargeCast?.IsActive && left && right) {
+                this.magicChargeTime += deltaTime;
+                this.magicChargeCenter = Vec3.op_Multiply(Vec3.op_Addition(left.position, right.position), 0.5);
+                this.drawMagicChargeOrb();
+            } else {
+                if (this.magicCharging) this.chargeCast?.Cancel("HandsUnavailable");
+                if (this.leftTrigger && left) this.setMagicBallTarget(true, left.position, this.magicHandBallScale);
+                if (this.rightTrigger && right) this.setMagicBallTarget(false, right.position, this.magicHandBallScale);
+            }
+        }
     }
 
     private readProperties(): void {
@@ -182,6 +294,7 @@ export class DoctorDoom {
     }
 
     private onStart(): void {
+        this.ensureNetwork();
         const character = this.getCharacter();
         this.attachThrusterFX(character);
         this.attachMagicBallFX(character);
@@ -195,23 +308,44 @@ export class DoctorDoom {
     }
 
     private onUpdate(deltaTime: number): void {
+        if (!this.enabled) return;
+        this.ensureNetwork();
+        this.network?.update();
         const character = this.getCharacter();
-        this.updateGripFlightState(character);
+        const canControl = this.canControl();
+        if (this.controlling && !canControl) this.resetActions();
+        this.controlling = canControl;
         this.resetMagicBallTargets();
-        this.updateMagicBeam(character, deltaTime);
+        if (canControl) {
+            const flatscreen = this.isFlatscreen();
+            if (this.flatscreenMode !== flatscreen) this.resetActions();
+            this.flatscreenMode = flatscreen;
+            if (flatscreen && character) {
+                this.updateFlatscreenActions(character, deltaTime);
+            } else {
+                this.updateGripFlightState(character);
+                this.updateMagicBeam(character, deltaTime);
+            }
+            this.publishMode();
+        } else if (this.bindTo.context.isLocalPlayer) {
+            this.resetActions();
+            this.network?.publish(0);
+        } else {
+            this.presentRemoteMode(character);
+        }
         this.updateMagicBallFX(deltaTime);
-        this.releaseRepulsor(this.leftRepulsorGun);
-        this.releaseRepulsor(this.rightRepulsorGun);
 
         const active = character != null && (this.gripFlightActive || this.isMagicHoverActive());
-        this.setContinuousSoundState(this.moveJetSound, active);
-        this.setContinuousSoundState(this.magicChargingSound, character != null && this.magicCharging);
+        this.moveJetSoundActive = this.setContinuousSoundState(this.moveJetSound, active, this.moveJetSoundActive);
+        this.magicChargingSoundActive = this.setContinuousSoundState(
+            this.magicChargingSound, character != null && this.magicCharging, this.magicChargingSoundActive);
     }
 
     private onFixedUpdate(deltaTime: number): void {
+        if (!this.enabled) return;
         const character = this.getCharacter();
         this.updateThrusterFX(character);
-        if (character == null) {
+        if (!character || !this.canControl()) {
             return;
         }
 
@@ -219,6 +353,83 @@ export class DoctorDoom {
             this.applyGripFlight(character, deltaTime);
         } else if (this.isMagicHoverActive()) {
             this.applyFlightAntiGravity(character);
+        }
+    }
+
+    private ensureNetwork(): void {
+        if (!this.network && this.bindTo.context.isReady)
+            this.network = new DoctorDoomNetwork(this.bindTo);
+    }
+
+    private canControl(): boolean {
+        const character = this.getCharacter();
+        return this.enabled && !!this.network?.ready && this.bindTo.context.canReadInput
+            && !!character && !ModAPI.IsCharacterDead(character);
+    }
+
+    private publishMode(): void {
+        const network = this.network;
+        if (!network) return;
+        const mask = (this.gripFlightActive ? DoomMode.Flight : 0)
+            | (this.leftTrigger ? DoomMode.LeftOrb : 0)
+            | (this.rightTrigger ? DoomMode.RightOrb : 0)
+            | (this.magicCharging ? DoomMode.Charge : 0)
+            | (this.magicBeamActive ? (this.magicBeamFireHandIsLeft ? DoomMode.LeftBeam : DoomMode.RightBeam) : 0)
+            | (this.magicShield?.gameObject.activeSelf ? DoomMode.Shield : 0);
+        const phaseTime = this.magicCharging ? network.hostTime - this.magicChargeTime : 0;
+        const end = this.magicBeamEndPoint;
+        network.publish(mask | (mask !== 0 && this.flatscreenMode ? DoomMode.Flatscreen : 0),
+            Math.max(0, phaseTime), end ? [end.x, end.y, end.z] : [0, 0, 0]);
+    }
+
+    private presentRemoteMode(character: VX.Entity.EntityCharacter | null): void {
+        const state = this.network?.ready ? this.network.state : null;
+        const mask = state && character && !ModAPI.IsCharacterDead(character) ? state.mask : 0;
+        const time = this.network?.hostTime ?? 0;
+        this.flatscreenMode = (mask & DoomMode.Flatscreen) !== 0;
+        this.gripFlightActive = (mask & DoomMode.Flight) !== 0;
+        this.magicCharging = (mask & DoomMode.Charge) !== 0;
+        this.magicChargeTime = this.magicCharging ? Math.max(0, time - (state?.phaseTime ?? time)) : 0;
+        this.magicBeamActive = (mask & (DoomMode.LeftBeam | DoomMode.RightBeam)) !== 0
+            && time < (state?.phaseTime ?? 0);
+        if (!this.magicBeamActive || state?.run !== this.remoteBeamRun) this.remoteBeamEnd = null;
+        this.remoteBeamRun = state?.run ?? -1;
+        this.magicBeamFireHandIsLeft = (mask & DoomMode.LeftBeam) !== 0;
+        this.setShieldActive(this.magicShield, (mask & DoomMode.Shield) !== 0);
+        if (!character) {
+            this.hideLaserFX();
+            return;
+        }
+        this.attachShieldFX(character);
+        if (!this.magicShield_CollisionIgnored)
+            this.magicShield_CollisionIgnored = this.ignoreShieldCharacterCollisions(this.magicShield, character);
+        if (this.magicShield?.gameObject.activeSelf) {
+            this.magicShield.position = this.getShieldCenter(character);
+            this.magicShield.rotation = Quat.identity;
+        }
+        const left = this.getMagicHandPose(character, true);
+        const right = this.getMagicHandPose(character, false);
+        if (this.magicCharging && left && right) {
+            this.hideLaserFX();
+            this.magicChargeCenter = Vec3.op_Multiply(Vec3.op_Addition(left.position, right.position), 0.5);
+            this.drawMagicChargeOrb();
+        } else if (this.magicBeamActive) {
+            const pose = this.magicBeamFireHandIsLeft ? left : right;
+            const end = state?.end;
+            if (pose && end?.length === 3) {
+                const target = new Vec3(end[0], end[1], end[2]);
+                // Smooth sparse network targets without changing the reporter's aim or hit logic.
+                this.remoteBeamEnd = this.remoteBeamEnd == null ? target : Vec3.Lerp(
+                    this.remoteBeamEnd, target, 1 - Math.exp(-20 * CS.UnityEngine.Time.unscaledDeltaTime));
+                this.setMagicBallTarget(this.magicBeamFireHandIsLeft, pose.position, this.magicHandBallScale);
+                this.updateMagicBeamEffects(pose, this.remoteBeamEnd);
+            } else this.hideLaserFX();
+        } else {
+            this.hideLaserFX();
+            if ((mask & DoomMode.LeftOrb) !== 0 && left)
+                this.setMagicBallTarget(true, left.position, this.magicHandBallScale);
+            if ((mask & DoomMode.RightOrb) !== 0 && right)
+                this.setMagicBallTarget(false, right.position, this.magicHandBallScale);
         }
     }
 
@@ -251,6 +462,9 @@ export class DoctorDoom {
     }
 
     private updateThrusterFX(character: VX.Entity.EntityCharacter | null): void {
+        const active = !!character && (this.gripFlightActive || this.isMagicHoverActive());
+        this.thrusterFX_L?.gameObject.SetActive(active);
+        this.thrusterFX_R?.gameObject.SetActive(active);
         if (!character) {
             return;
         }
@@ -386,20 +600,6 @@ export class DoctorDoom {
         return Mathf.Lerp(this.gripFlightMinSpeed, this.gripFlightMaxSpeed, t);
     }
 
-    private getFlightReferencePosition(character: VX.Entity.EntityCharacter): CS.UnityEngine.Vector3 {
-        const cam = ModAPI.GetMainCamera();
-        if (cam) {
-            return cam.transform.position;
-        }
-
-        const head = ModAPI.GetCharacterBody(character, "Head");
-        if (head) {
-            return head.worldCenterOfMass;
-        }
-
-        return this.bindTo.transform.position;
-    }
-
     private getControllerTransform(isLeft: boolean): CS.UnityEngine.Transform | null {
         return ModAPI.GetXRControllerTransform(isLeft);
     }
@@ -470,15 +670,15 @@ export class DoctorDoom {
     private updateMagicBeam(character: VX.Entity.EntityCharacter | null, deltaTime: number): void {
         if (!character) {
             this.cancelMagicCharge();
-            this.releaseMagicBeamGuns();
+            this.hideLaserFX();
             this.magicBeamActive = false;
             this.magicBeamRemaining = 0;
             this.updateMagicShield(null, false);
             return;
         }
 
-        const leftTrigger = this.input.GetFireLInput() > this.magicTriggerThreshold;
-        const rightTrigger = this.input.GetFireRInput() > this.magicTriggerThreshold;
+        const leftTrigger = this.leftTrigger = this.input.GetFireLInput() > this.magicTriggerThreshold;
+        const rightTrigger = this.rightTrigger = this.input.GetFireRInput() > this.magicTriggerThreshold;
         const leftPose = this.getMagicHandPose(character, true);
         const rightPose = this.getMagicHandPose(character, false);
 
@@ -488,7 +688,7 @@ export class DoctorDoom {
             return;
         }
 
-        this.releaseMagicBeamGuns();
+        this.hideLaserFX();
 
         if (this.magicCharging) {
             this.updateMagicShield(character, leftTrigger || rightTrigger);
@@ -563,12 +763,14 @@ export class DoctorDoom {
         leftPose: MagicHandPose,
         rightPose: MagicHandPose
     ): void {
+        this.updateMagicShield(this.getCharacter(), false);
         this.magicBeamActive = true;
+        this.magicBeamEndPoint = null;
         this.magicBeamFireHandIsLeft = fireHandIsLeft;
         this.magicBeamRemaining = Math.max(this.magicChargeTime * this.magicBeamSecondsPerChargeSecond, 0.05);
         this.cancelMagicCharge();
         this.resetMagicBallTargets();
-        this.updateMagicBeamWeapons(fireHandIsLeft ? leftPose : rightPose);
+        this.updateMagicBeamEffects(fireHandIsLeft ? leftPose : rightPose);
     }
 
     private updateActiveMagicBeam(
@@ -578,7 +780,7 @@ export class DoctorDoom {
     ): void {
         this.magicBeamRemaining -= deltaTime;
         if (this.magicBeamRemaining <= 0) {
-            this.releaseMagicBeamGuns();
+            this.hideLaserFX();
             this.magicBeamActive = false;
             this.magicBeamRemaining = 0;
             return;
@@ -586,14 +788,14 @@ export class DoctorDoom {
 
         const pose = this.magicBeamFireHandIsLeft ? leftPose : rightPose;
         if (!pose) {
-            this.releaseMagicBeamGuns();
+            this.hideLaserFX();
             this.magicBeamActive = false;
             this.magicBeamRemaining = 0;
             return;
         }
 
         this.setMagicBallTarget(this.magicBeamFireHandIsLeft, pose.position, this.magicHandBallScale);
-        this.updateMagicBeamWeapons(pose);
+        this.updateMagicBeamEffects(pose);
     }
 
     private drawMagicOrb(position: CS.UnityEngine.Vector3, radius: number): void {
@@ -614,82 +816,44 @@ export class DoctorDoom {
         this.setMiddleMagicBallTarget();
     }
 
-    private drawMagicBeam(pose: MagicHandPose): void {
-        const end = Vec3.op_Addition(pose.position, Vec3.op_Multiply(pose.forward, this.magicBeamLength));
+    private drawMagicBeam(pose: MagicHandPose, end: CS.UnityEngine.Vector3 | null): void {
+        end = end ?? Vec3.op_Addition(pose.position, Vec3.op_Multiply(pose.forward, this.magicBeamLength));
         Giz.DrawLine(pose.position, end, this.magicBeamColor);
     }
 
-    private updateMagicBeamWeapons(pose: MagicHandPose): void {
-        if (this.hasLaserFX()) {
-            this.updateLaserFX(pose);
-            this.releaseHiddenMagicBeamGuns();
-            return;
+    private updateMagicBeamEffects(pose: MagicHandPose, remoteEnd?: CS.UnityEngine.Vector3): void {
+        if (remoteEnd) {
+            pose = { position: pose.position,
+                forward: this.safeDirection(Vec3.op_Subtraction(remoteEnd, pose.position), pose.forward) };
         }
-
-        this.ensureMagicBeamGuns();
-        if (this.magicBeamGuns.length <= 0) {
-            this.drawMagicBeam(pose);
-            return;
-        }
-
-        const forward = this.safeDirection(pose.forward, this.getViewForward());
-        const viewUp = this.getViewUp();
-        const right = this.safeDirection(Vec3.Cross(viewUp, forward), this.bindTo.transform.right);
-        const up = this.safeDirection(Vec3.Cross(forward, right), viewUp);
-        const rotation = Quat.LookRotation(forward, up);
-        const spin = CS.UnityEngine.Time.time * this.magicBeamGunRotationSpeed;
-        for (let i = 0; i < this.magicBeamGuns.length; i++) {
-            const gun = this.magicBeamGuns[i];
-            if (gun.gameObject) {
-                gun.gameObject.SetActive(true);
-            }
-            const angle = spin + (Math.PI * 2 * i) / this.magicBeamGuns.length;
-            let circleOffset = Vec3.op_Multiply(right, Math.cos(angle) * this.magicBeamGunCircleRadius);
-            circleOffset = Vec3.op_Addition(circleOffset, Vec3.op_Multiply(up, Math.sin(angle) * this.magicBeamGunCircleRadius));
-            let position = Vec3.op_Addition(pose.position, Vec3.op_Multiply(forward, this.magicBeamForwardOffset));
-            position = Vec3.op_Addition(position, circleOffset);
-            this.syncHiddenWeapon(gun, position, rotation);
-            this.setHiddenWeaponTrigger(gun, true);
-        }
-    }
-
-    private ensureMagicBeamGuns(): void {
-        while (this.magicBeamGuns.length < this.magicBeamGunCount) {
-            const cache = this.createHiddenWeapon(this.magicBeamItemKey, this.magicBeamAmmo, "magic beam laser");
-            if (!cache) {
-                return;
-            }
-
-            this.magicBeamGuns.push(cache);
-        }
-    }
-
-    private releaseMagicBeamGuns(): void {
-        this.releaseHiddenMagicBeamGuns();
-        this.hideLaserFX();
-    }
-
-    private releaseHiddenMagicBeamGuns(): void {
-        for (const gun of this.magicBeamGuns) {
-            this.setHiddenWeaponTrigger(gun, false);
-            if (gun.gameObject) {
-                gun.gameObject.SetActive(false);
+        // Only the owner resolves crosshair hits; observers render the supplied endpoint.
+        if (this.flatscreenMode && this.canControl()) {
+            const camera = ModAPI.GetMainCamera();
+            if (camera) {
+                const target = this.getLaserEndPoint(camera.transform.position, camera.transform.forward);
+                pose = { position: pose.position,
+                    forward: this.safeDirection(Vec3.op_Subtraction(target, pose.position), camera.transform.forward) };
             }
         }
+        this.updateLaserFX(pose, remoteEnd);
+        if (!this.hasLaserFX()) this.drawMagicBeam(pose, remoteEnd ?? this.magicBeamEndPoint);
     }
 
     private hasLaserFX(): boolean {
         return this.laserFX != null;
     }
 
-    private updateLaserFX(pose: MagicHandPose): void {
+    private updateLaserFX(pose: MagicHandPose, remoteEnd?: CS.UnityEngine.Vector3): void {
         this.attachLaserFX(this.getCharacter());
         const forward = this.safeDirection(pose.forward, this.getViewForward());
         const up = this.getViewUp();
         const rotation = Quat.LookRotation(forward, up);
         const start = Vec3.op_Addition(pose.position, Vec3.op_Multiply(forward, this.magicBeamForwardOffset));
-        const end = this.getLaserEndPoint(start, forward);
-        this.demolishMagicBeamHit(end, forward);
+        const end = remoteEnd ?? this.getLaserEndPoint(start, forward);
+        if (this.canControl()) {
+            this.magicBeamEndPoint = end;
+            this.demolishMagicBeamHit(end, forward);
+        }
 
         if (this.laserFX && this.laserFX.gameObject) {
             this.laserFX.gameObject.SetActive(true);
@@ -1223,6 +1387,7 @@ export class DoctorDoom {
         character: VX.Entity.EntityCharacter,
         ignoreChildOf: CS.UnityEngine.Transform | null
     ): boolean {
+        if (!this.canControl()) return false;
         const colliders = PxPhysics.OverlapSphere(
             strikeCenter,
             strikeRadius,
@@ -1278,7 +1443,8 @@ export class DoctorDoom {
 
         return {
             position: hand.transform.TransformPoint(new Vec3(0.03, 0.1, 0.05)),
-            forward: this.safeDirection(hand.transform.forward, this.getViewForward()),
+            forward: this.flatscreenMode ? this.getViewForward()
+                : this.safeDirection(hand.transform.forward, this.getViewForward()),
         };
     }
 
@@ -1287,14 +1453,16 @@ export class DoctorDoom {
     }
 
     private getViewForward(): CS.UnityEngine.Vector3 {
-        const cam = ModAPI.GetMainCamera();
-        const forward = cam ? cam.transform.forward : this.bindTo.transform.forward;
+        const cam = this.bindTo.context.canReadInput ? ModAPI.GetMainCamera() : null;
+        const head = this.character ? ModAPI.GetCharacterBody(this.character, "Head") : null;
+        const forward = cam ? cam.transform.forward : head ? head.transform.forward : this.bindTo.transform.forward;
         return this.safeDirection(forward, Vec3.forward);
     }
 
     private getViewUp(): CS.UnityEngine.Vector3 {
-        const cam = ModAPI.GetMainCamera();
-        const up = cam ? cam.transform.up : this.bindTo.transform.up;
+        const cam = this.bindTo.context.canReadInput ? ModAPI.GetMainCamera() : null;
+        const head = this.character ? ModAPI.GetCharacterBody(this.character, "Head") : null;
+        const up = cam ? cam.transform.up : head ? head.transform.up : this.bindTo.transform.up;
         return this.safeDirection(up, Vec3.up);
     }
 
@@ -1309,216 +1477,62 @@ export class DoctorDoom {
         return fallback.sqrMagnitude > 0.0001 ? fallback.normalized : Vec3.forward;
     }
 
-    private updateRepulsors(character: VX.Entity.EntityCharacter | null): void {
-        if (character == null) {
-            this.releaseRepulsor(this.leftRepulsorGun);
-            this.releaseRepulsor(this.rightRepulsorGun);
-            return;
-        }
-
-        this.updateHandRepulsor(character, true, this.input.GetFireLInput() > 0.5);
-        this.updateHandRepulsor(character, false, this.input.GetFireRInput() > 0.5);
+    private setContinuousSoundState(
+        soundEvent: CS.Sonity.SoundEvent | null, active: boolean, wasActive: boolean
+    ): boolean {
+        if (soundEvent == null) return false;
+        // IsSoundPlaying dereferences an absent Sonity backend in some runtime scenes.
+        if (active === wasActive) return wasActive;
+        if (active) ModAPI.PlaySoundOnTransform(soundEvent, this.bindTo.transform);
+        else ModAPI.StopSoundOnTransform(soundEvent, this.bindTo.transform);
+        return active;
     }
 
-    private updateHandRepulsor(character: VX.Entity.EntityCharacter, isLeft: boolean, triggerPressed: boolean): void {
-        let cache = this.getRepulsorGun(isLeft);
-        if (!triggerPressed) {
-            if (cache && cache.triggerHeld) {
-                this.syncRepulsorGun(character, isLeft, cache);
-                this.setRepulsorTrigger(cache, false);
-            }
-            return;
-        }
-
-        cache = cache ?? this.ensureRepulsorGun(isLeft);
-        if (!cache) {
-            return;
-        }
-
-        this.syncRepulsorGun(character, isLeft, cache);
-        if (!cache.triggerHeld) {
-            this.setRepulsorTrigger(cache, true);
-        }
-    }
-
-    private getRepulsorGun(isLeft: boolean): HiddenWeaponCache | null {
-        return isLeft ? this.leftRepulsorGun : this.rightRepulsorGun;
-    }
-
-    private ensureRepulsorGun(isLeft: boolean): HiddenWeaponCache | null {
-        const existing = this.getRepulsorGun(isLeft);
-        if (existing) {
-            return existing;
-        }
-
-        const cache = this.createHiddenWeapon(this.repulsorItemKey, this.repulsorAmmo, "repulsor gun");
-        if (!cache) {
-            return null;
-        }
-        if (isLeft) {
-            this.leftRepulsorGun = cache;
-        } else {
-            this.rightRepulsorGun = cache;
-        }
-        return cache;
-    }
-
-    private createHiddenWeapon(itemKey: string, ammo: number, label: string): HiddenWeaponCache | null {
-        const obj = ModAPI.SpawnItem(itemKey, this.bindTo.transform.position, this.bindTo.transform.rotation);
-        if (!obj) {
-            ModAPI.Log("DoctorDoom: failed to spawn " + itemKey);
-            return null;
-        }
-
-        const entity = obj.GetComponent(EntityType) as VX.Entity.Entity | null;
-        const weapon = obj.GetComponent(EntityFirableWeaponType) as VX.Entity.EntityFirableWeapon | null;
-        if (entity) {
-            ModAPI.SetEntityPinned(entity, true);
-            ModAPI.SetEntityGravityEnabled(entity, false);
-            ModAPI.SetEntityVisible(entity, false);
-            this.disableHiddenWeaponPhysics(entity);
-        }
-
-        if (weapon) {
-            this.setWeaponAmmo(weapon, ammo);
-        } else {
-            ModAPI.Log("DoctorDoom: spawned " + label + " has no EntityFirableWeapon.");
-        }
-
-        return { gameObject: obj, entity, weapon, triggerHeld: false };
-    }
-
-    private setWeaponAmmo(weapon: VX.Entity.EntityFirableWeapon, ammo: number): void {
-        const weaponView = weapon as any;
-        weaponView.magAmmo = ammo;
-        weaponView.ammoLeft = ammo;
-    }
-
-    private disableHiddenWeaponPhysics(entity: VX.Entity.Entity): void {
-        const rigidbodies = ModAPI.GetEntityRigidbodies(entity);
-        for (let i = 0; i < rigidbodies.Length; i++) {
-            const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
-            if (!rb) {
-                continue;
-            }
-
-            rb.velocity = Vec3.zero;
-            rb.angularVelocity = Vec3.zero;
-            rb.useGravity = false;
-            rb.detectCollisions = false;
-        }
-    }
-
-    private syncRepulsorGun(character: VX.Entity.EntityCharacter, isLeft: boolean, cache: HiddenWeaponCache): void {
-        const pose = this.getHandRepulsorPose(character, isLeft);
-        this.syncHiddenWeapon(cache, pose.position, pose.rotation);
-    }
-
-    private syncHiddenWeapon(
-        cache: HiddenWeaponCache,
-        position: CS.UnityEngine.Vector3,
-        rotation: CS.UnityEngine.Quaternion
-    ): void {
-        cache.gameObject.transform.position = position;
-        cache.gameObject.transform.rotation = rotation;
-        if (cache.entity) {
-            const rb = ModAPI.GetEntityMainRigidbody(cache.entity);
-            if (rb) {
-                rb.position = position;
-                rb.rotation = rotation;
-                rb.velocity = Vec3.zero;
-                rb.angularVelocity = Vec3.zero;
-                rb.detectCollisions = false;
-            }
-        }
-    }
-
-    private setRepulsorTrigger(cache: HiddenWeaponCache | null, pressed: boolean): void {
-        this.setHiddenWeaponTrigger(cache, pressed);
-    }
-
-    private setHiddenWeaponTrigger(cache: HiddenWeaponCache | null, pressed: boolean): void {
-        if (!cache || !cache.weapon) {
-            return;
-        }
-
-        ModAPI.SetWeaponTriggerPressed(cache.weapon, pressed);
-        cache.triggerHeld = pressed;
-    }
-
-    private releaseRepulsor(cache: HiddenWeaponCache | null): void {
-        if (cache && cache.triggerHeld) {
-            this.setRepulsorTrigger(cache, false);
-        }
-    }
-
-    private getHandRepulsorPose(
-        character: VX.Entity.EntityCharacter,
-        isLeft: boolean
-    ): { position: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion; forward: CS.UnityEngine.Vector3 } {
-        const cam = ModAPI.GetMainCamera();
-        const forward = cam ? cam.transform.forward : this.bindTo.transform.forward;
-        const up = cam ? cam.transform.up : Vec3.up;
-        const side = cam ? cam.transform.right : this.bindTo.transform.right;
-        const handBodyName = isLeft ? "LeftHand" : "RightHand";
-        const hand = ModAPI.GetCharacterBody(character, handBodyName);
-
-        let position: CS.UnityEngine.Vector3;
-        if (hand) {
-            position = hand.worldCenterOfMass;
-        } else {
-            const torso = ModAPI.GetCharacterBody(character, "Torso");
-            const basePos = torso ? torso.worldCenterOfMass : this.bindTo.transform.position;
-            const sideOffset = Vec3.op_Multiply(side, isLeft ? -this.repulsorFallbackSideOffset : this.repulsorFallbackSideOffset);
-            position = Vec3.op_Addition(basePos, sideOffset);
-        }
-
-        position = Vec3.op_Addition(position, Vec3.op_Multiply(forward, this.repulsorForwardOffset));
-        position = Vec3.op_Addition(
-            position,
-            Vec3.op_Multiply(side, isLeft ? -this.repulsorOutwardOffset : this.repulsorOutwardOffset)
-        );
-        return {
-            position,
-            rotation: Quat.LookRotation(forward, up),
-            forward,
-        };
-    }
-
-    private setContinuousSoundState(soundEvent: CS.Sonity.SoundEvent | null, active: boolean): void {
-        if (soundEvent == null) {
-            return;
-        }
-
-        if (active) {
-            if (!ModAPI.IsSoundPlaying(soundEvent, this.bindTo.transform)) {
-                ModAPI.PlaySoundOnTransform(soundEvent, this.bindTo.transform);
-            }
-        } else {
-            ModAPI.StopSoundOnTransform(soundEvent, this.bindTo.transform);
-        }
-    }
-
-    private onDestroy(): void {
-        this.deactivateGripFlight(this.getCharacter());
+    private resetActions(): void {
+        const casts = [this.flightCast, this.chargeCast, this.shieldCast];
+        this.flightCast = this.chargeCast = this.shieldCast = null;
+        for (const cast of casts) if (cast?.IsActive) cast.Cancel("ControlUnavailable");
+        // Never mutate a character after input/physics ownership has moved away.
+        this.deactivateGripFlight(this.bindTo.context.canReadInput ? this.getCharacter() : null);
+        this.resetGripFlightTracking();
         this.cancelMagicCharge();
-        this.releaseMagicBeamGuns();
+        this.hideLaserFX();
         this.magicBeamActive = false;
         this.magicBeamRemaining = 0;
+        this.magicBeamEndPoint = null;
+        this.remoteBeamEnd = null;
+        this.remoteBeamRun = -1;
+        this.leftTrigger = false;
+        this.rightTrigger = false;
+        this.flatscreenMode = false;
+        this.magicShieldTriggerStartTime = -1;
+        this.resetMagicBallTargets();
         this.hideMagicBallImmediately(this.magicball_L);
         this.hideMagicBallImmediately(this.magicball_R);
         this.hideMagicBallImmediately(this.magicball_Middle);
         this.setShieldActive(this.magicShield, false);
-        this.setContinuousSoundState(this.moveJetSound, false);
-        this.setContinuousSoundState(this.magicChargingSound, false);
-        for (const gun of this.magicBeamGuns) {
-            this.destroyHiddenWeapon(gun);
-        }
-        this.destroyRepulsor(this.leftRepulsorGun);
-        this.destroyRepulsor(this.rightRepulsorGun);
-        this.leftRepulsorGun = null;
-        this.rightRepulsorGun = null;
-        this.magicBeamGuns = [];
+        this.moveJetSoundActive = this.setContinuousSoundState(this.moveJetSound, false, this.moveJetSoundActive);
+        this.magicChargingSoundActive = this.setContinuousSoundState(
+            this.magicChargingSound, false, this.magicChargingSoundActive);
+        this.thrusterFX_L?.gameObject.SetActive(false);
+        this.thrusterFX_R?.gameObject.SetActive(false);
+    }
+
+    private onDisable(): void {
+        this.enabled = false;
+        this.resetActions();
+        this.network?.publish(0);
+        this.network?.reset();
+        this.controlling = false;
+    }
+
+    private onDestroy(): void {
+        this.onDisable();
+        this.abilities?.Dispose();
+        this.abilities = null;
+        this.network?.dispose();
+        this.network = null;
+        this.input.Dispose();
         this.destroyThrusterFX(this.thrusterFX_L);
         this.destroyThrusterFX(this.thrusterFX_R);
         this.thrusterFX_L = null;
@@ -1538,22 +1552,9 @@ export class DoctorDoom {
         this.laserShockwavePlayed = false;
     }
 
-    private destroyRepulsor(cache: HiddenWeaponCache | null): void {
-        this.destroyHiddenWeapon(cache);
-    }
-
     private destroyThrusterFX(thrusterFX: CS.UnityEngine.Transform | null): void {
         if (thrusterFX && thrusterFX.gameObject) {
             CS.UnityEngine.Object.Destroy(thrusterFX.gameObject);
         }
-    }
-
-    private destroyHiddenWeapon(cache: HiddenWeaponCache | null): void {
-        if (!cache) {
-            return;
-        }
-
-        this.releaseRepulsor(cache);
-        CS.UnityEngine.Object.Destroy(cache.gameObject);
     }
 }

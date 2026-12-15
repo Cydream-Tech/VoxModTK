@@ -14,6 +14,69 @@ const VoxelDestructorType = puerts.$typeof(VX.Destruction.VoxelDestructor);
 const PxRigidBodyType = puerts.$typeof(CS.Px5.Unity.PxRigidBody);
 const ParticleSystemType = puerts.$typeof(CS.UnityEngine.ParticleSystem);
 const AnimationType = puerts.$typeof(CS.UnityEngine.Animation);
+const AbilitySetProxyType = puerts.$typeof(VX.Mod.AbilitySetProxy);
+
+// Multiplayer sync: hand modes/positions flow as durable state (driver -> host -> observers),
+// projectile launches and explosions flow as reliable events. Observers only present FX and
+// apply local physics to the entities they simulate; all shared mutations come from the driver.
+const Net = VX.GameplayNetworking;
+const gojoNetSyncFields = {
+    lm: Net.field.int(),
+    rm: Net.field.int(),
+    pu: Net.field.bool(),
+    ltx: Net.field.number(),
+    lty: Net.field.number(),
+    ltz: Net.field.number(),
+    rtx: Net.field.number(),
+    rty: Net.field.number(),
+    rtz: Net.field.number(),
+    ppx: Net.field.number(),
+    ppy: Net.field.number(),
+    ppz: Net.field.number(),
+    pdx: Net.field.number(),
+    pdy: Net.field.number(),
+    pdz: Net.field.number(),
+};
+const gojoNetFireFields = {
+    id: Net.field.string(),
+    kind: Net.field.int(),
+    hand: Net.field.int(),
+    px: Net.field.number(),
+    py: Net.field.number(),
+    pz: Net.field.number(),
+    dx: Net.field.number(),
+    dy: Net.field.number(),
+    dz: Net.field.number(),
+};
+const gojoNetBoomFields = {
+    id: Net.field.string(),
+    kind: Net.field.int(),
+    px: Net.field.number(),
+    py: Net.field.number(),
+    pz: Net.field.number(),
+    dx: Net.field.number(),
+    dy: Net.field.number(),
+    dz: Net.field.number(),
+};
+const gojoNetDefinition = Net.defineGameplayModule({
+    state: gojoNetSyncFields,
+    requests: { fire: gojoNetFireFields, boom: gojoNetBoomFields },
+    events: { fire: gojoNetFireFields, boom: gojoNetBoomFields },
+    inputs: { sync: gojoNetSyncFields },
+});
+type GojoNetModule = VX.GameplayNetworking.Module<
+    typeof gojoNetSyncFields,
+    { fire: typeof gojoNetFireFields; boom: typeof gojoNetBoomFields },
+    { fire: typeof gojoNetFireFields; boom: typeof gojoNetBoomFields },
+    { sync: typeof gojoNetSyncFields }
+>;
+type GojoNetSyncPayload = VX.GameplayNetworking.Payload<typeof gojoNetSyncFields>;
+type GojoNetFirePayload = VX.GameplayNetworking.Payload<typeof gojoNetFireFields>;
+type GojoNetBoomPayload = VX.GameplayNetworking.Payload<typeof gojoNetBoomFields>;
+
+const NET_KIND_RED = 0;
+const NET_KIND_RED_BALL = 1;
+const NET_KIND_PURPLE = 2;
 
 enum GojoAbilityMode {
     None,
@@ -52,6 +115,7 @@ interface RedProjectile {
     distance: number;
     piercedVoxelIds: Set<number>;
     fx: CS.UnityEngine.Transform | null;
+    cosmetic?: boolean;
 }
 
 interface RedBallProjectile {
@@ -60,6 +124,7 @@ interface RedBallProjectile {
     direction: CS.UnityEngine.Vector3;
     distance: number;
     fx: CS.UnityEngine.Transform | null;
+    cosmetic?: boolean;
 }
 
 interface PurpleProjectile {
@@ -71,6 +136,7 @@ interface PurpleProjectile {
     nextVortexRefreshTime: number;
     vortexRigidbodies: CS.Px5.Unity.PxRigidBody[];
     fx: CS.UnityEngine.Transform | null;
+    cosmetic?: boolean;
 }
 
 interface PendingRedBallExplosion {
@@ -140,9 +206,11 @@ interface HandAbilityRuntime {
  * - Optional JsProperties Transform properties: purpleFxRoot, purpleFx, purpleHitFx
  */
 export class Gojo {
-    private bindTo: VX.Mod.JsComponentProxy;
     private character: VX.Entity.EntityCharacter | null;
     private input: VX.Mod.ModAPI.Input;
+    private abilities: VX.Mod.AbilitySetBinding | null = null;
+    private activeDesktopCast: VX.Mod.AbilityCast | null = null;
+    private readonly desktopBlueDistance = 8.0;
 
     private readonly gripThreshold = 0.5;
     private readonly triggerThreshold = 0.5;
@@ -320,9 +388,16 @@ export class Gojo {
     private nextPurpleChargeVortexRefreshTime = 0;
     private purpleChargeVortexRigidbodies: CS.Px5.Unity.PxRigidBody[] = [];
 
-    constructor(bindTo: VX.Mod.JsComponentProxy, private readonly npcControlled = false) {
+    private net: GojoNetModule | null = null;
+    private netSyncCooldown = 0;
+    private netHadActiveState = false;
+    private netFireSeq = 0;
+    private readonly netOwnEventIds = new Set<string>();
+    private netPurplePosition: CS.UnityEngine.Vector3 = Vec3.zero;
+    private netPurpleDirection: CS.UnityEngine.Vector3 = Vec3.forward;
+
+    constructor(protected readonly bindTo: VX.Mod.JsComponentProxy, protected readonly npcControlled = false) {
         CS.UnityEngine.Debug.Log("Gojo constructor");
-        this.bindTo = bindTo;
         this.character = bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
         this.input = new VX.Mod.ModAPI.Input();
         this.leftAbility = this.createHandRuntime(true);
@@ -417,8 +492,292 @@ export class Gojo {
         this.purpleFXHasAnimation = this.hasAnimationComponent(this.purpleFX);
     }
 
+    /** The peer that runs real gameplay: the avatar's input owner, or the host for NPCs. */
+    protected get isDriver(): boolean {
+        const ctx = this.bindTo.context;
+        return this.npcControlled ? ctx.isHost : ctx.canReadInput;
+    }
+
+    private bindNetModule(): void {
+        if (this.net) {
+            return;
+        }
+
+        try {
+            const net = Net.bindGameplayModule(
+                this.bindTo,
+                "gojo",
+                this.bindTo.context.moduleAddress,
+                1,
+                gojoNetDefinition
+            );
+            this.net = net;
+            net.onInputReceived = (sender, name, payload) => {
+                if (!net.isHost || name !== "sync" || !this.isNetSenderOwner(sender)) {
+                    return;
+                }
+                net.setState(payload);
+            };
+            net.onRequestReceived = (sender, name, payload) => {
+                if (!net.isHost || !this.isNetSenderOwner(sender)) {
+                    return "Only the caster reports Gojo ability cues";
+                }
+                (net as any).emit(name, payload);
+                return null;
+            };
+            net.onStateChanged = state => this.applyNetState(state);
+            net.onEventReceived = (name, payload) => {
+                if (this.netOwnEventIds.has(payload.id)) {
+                    return;
+                }
+                if (name === "fire") {
+                    this.spawnCosmeticProjectile(payload as GojoNetFirePayload);
+                } else if (name === "boom") {
+                    const boom = payload as GojoNetBoomPayload;
+                    this.playExplosionFx(boom.kind, new Vec3(boom.px, boom.py, boom.pz),
+                        this.safeDirection(new Vec3(boom.dx, boom.dy, boom.dz), Vec3.forward));
+                }
+            };
+            net.presentCurrentState();
+        } catch (error) {
+            CS.UnityEngine.Debug.LogWarning("Gojo net module bind failed: " + error);
+            this.net = null;
+        }
+    }
+
+    private isNetSenderOwner(sender: number): boolean {
+        if (this.npcControlled) {
+            return false; // NPC casts are host-driven; clients never report for them.
+        }
+
+        const holder = this.bindTo.context.character ?? this.getCharacter();
+        if (!holder) {
+            return false;
+        }
+
+        const info = ModAPI.GetEntityNetworkInfo(holder);
+        return !!info && info.OwnerPlayerId === sender;
+    }
+
+    /** Reliable one-shot cue (projectile launch / explosion) shared with every observer. */
+    private netSendEvent(name: "fire" | "boom", payload: GojoNetFirePayload | GojoNetBoomPayload): void {
+        this.rememberOwnEventId(payload.id);
+        const net = this.net;
+        if (!net || net.isClosed) {
+            return;
+        }
+
+        if (net.isHost) {
+            (net as any).emit(name, payload);
+        } else {
+            (net as any).request(name, payload);
+        }
+    }
+
+    private rememberOwnEventId(id: string): void {
+        this.netOwnEventIds.add(id);
+        if (this.netOwnEventIds.size > 64) {
+            const oldest = this.netOwnEventIds.values().next().value as string | undefined;
+            if (oldest !== undefined) {
+                this.netOwnEventIds.delete(oldest);
+            }
+        }
+    }
+
+    private netFire(kind: number, handIsLeft: boolean, position: CS.UnityEngine.Vector3, direction: CS.UnityEngine.Vector3): void {
+        this.netSendEvent("fire", {
+            id: "f" + (++this.netFireSeq),
+            kind,
+            hand: handIsLeft ? 1 : 0,
+            px: position.x, py: position.y, pz: position.z,
+            dx: direction.x, dy: direction.y, dz: direction.z,
+        });
+    }
+
+    private netBoom(kind: number, center: CS.UnityEngine.Vector3, direction: CS.UnityEngine.Vector3): void {
+        this.netSendEvent("boom", {
+            id: "b" + (++this.netFireSeq),
+            kind,
+            px: center.x, py: center.y, pz: center.z,
+            dx: direction.x, dy: direction.y, dz: direction.z,
+        });
+    }
+
+    /** Observer-side FX-only projectile mirroring the driver's real one. */
+    private spawnCosmeticProjectile(payload: GojoNetFirePayload): void {
+        const character = this.getCharacter();
+        if (!character || this.isDriver) {
+            return;
+        }
+
+        const position = new Vec3(payload.px, payload.py, payload.pz);
+        const direction = this.safeDirection(new Vec3(payload.dx, payload.dy, payload.dz), Vec3.forward);
+        const runtime = this.getHandRuntime(payload.hand === 1);
+
+        if (payload.kind === NET_KIND_RED) {
+            this.redProjectiles.push({
+                ownerIsLeft: payload.hand === 1,
+                position,
+                direction,
+                distance: 0,
+                piercedVoxelIds: new Set<number>(),
+                fx: this.createProjectileFxClone(runtime.fx.redDotFX, "RedDotProjectile", position, direction, runtime.fx.redDotFXBaseScale),
+                cosmetic: true,
+            });
+        } else if (payload.kind === NET_KIND_RED_BALL) {
+            this.redBallProjectiles.push({
+                ownerIsLeft: payload.hand === 1,
+                position,
+                direction,
+                distance: 0,
+                fx: this.createProjectileFxClone(runtime.fx.redBallFX, "RedBallProjectile", position, direction, runtime.fx.redBallFXBaseScale),
+                cosmetic: true,
+            });
+        } else if (payload.kind === NET_KIND_PURPLE) {
+            this.purpleProjectiles.push({
+                position,
+                direction,
+                distance: 0,
+                nextDemolishTime: 0,
+                voidStartTime: -1,
+                nextVortexRefreshTime: 0,
+                vortexRigidbodies: [],
+                fx: this.createProjectileFxClone(this.purpleFX, "PurpleProjectile", position, direction, this.getPurpleFxScale(0)),
+                cosmetic: true,
+            });
+        }
+    }
+
+    private playExplosionFx(kind: number, center: CS.UnityEngine.Vector3, direction: CS.UnityEngine.Vector3): void {
+        if (kind === NET_KIND_RED) {
+            ModAPI.PlayVFX("Concrete_Debris", center, 8.0);
+            ModAPI.PlayVFX("Concrete_Debris", center, 14.0);
+            ModAPI.PlayVFX("Concrete_Debris", center, 28.0);
+            this.playRedHitFx(this.getPrimaryRedFxRuntime(), center, direction);
+        } else {
+            ModAPI.PlayVFX("Concrete_Debris", center, 10.0);
+            ModAPI.PlayVFX("Concrete_Debris", center, 18.0);
+            this.playRedBallHitFx(this.getPrimaryRedFxRuntime(), center, direction);
+        }
+    }
+
+    private updateNetSync(deltaTime: number): void {
+        const net = this.net;
+        if (!net || net.isClosed || !this.isDriver) {
+            return;
+        }
+
+        const active = this.leftAbility.mode !== GojoAbilityMode.None
+            || this.rightAbility.mode !== GojoAbilityMode.None
+            || this.mode === GojoAbilityMode.PurpleCharge;
+        if (!active && !this.netHadActiveState) {
+            return;
+        }
+
+        this.netSyncCooldown -= deltaTime;
+        if (this.netSyncCooldown > 0) {
+            return;
+        }
+
+        this.netSyncCooldown = 0.1;
+        this.netHadActiveState = active;
+        const payload = this.buildNetSyncPayload();
+        if (net.isHost) {
+            net.setState(payload);
+        } else {
+            net.sendUnreliableInput("sync", payload);
+        }
+    }
+
+    private buildNetSyncPayload(): GojoNetSyncPayload {
+        const left = this.leftAbility.singularityTargetPosition ?? Vec3.zero;
+        const right = this.rightAbility.singularityTargetPosition ?? Vec3.zero;
+        return {
+            lm: this.leftAbility.mode as number,
+            rm: this.rightAbility.mode as number,
+            pu: this.mode === GojoAbilityMode.PurpleCharge,
+            ltx: left.x, lty: left.y, ltz: left.z,
+            rtx: right.x, rty: right.y, rtz: right.z,
+            ppx: this.purplePosition.x, ppy: this.purplePosition.y, ppz: this.purplePosition.z,
+            pdx: this.purpleDirection.x, pdy: this.purpleDirection.y, pdz: this.purpleDirection.z,
+        };
+    }
+
+    private applyNetState(state: GojoNetSyncPayload): void {
+        if (this.isDriver) {
+            return;
+        }
+
+        const character = this.getCharacter();
+        this.applyNetHandMode(this.leftAbility, state.lm, character);
+        this.applyNetHandMode(this.rightAbility, state.rm, character);
+        if (this.leftAbility.mode === GojoAbilityMode.Singularity) {
+            this.leftAbility.singularityTargetPosition = new Vec3(state.ltx, state.lty, state.ltz);
+        }
+        if (this.rightAbility.mode === GojoAbilityMode.Singularity) {
+            this.rightAbility.singularityTargetPosition = new Vec3(state.rtx, state.rty, state.rtz);
+        }
+
+        this.netPurplePosition = new Vec3(state.ppx, state.ppy, state.ppz);
+        this.netPurpleDirection = this.safeDirection(new Vec3(state.pdx, state.pdy, state.pdz), Vec3.forward);
+        if (state.pu && this.mode !== GojoAbilityMode.PurpleCharge) {
+            this.mode = GojoAbilityMode.PurpleCharge;
+            this.purpleChargeIntroActive = false;
+            this.purpleChargeIntroTime = this.purpleManualAppearDuration;
+            this.purpleIngredientFadeTime = this.purpleIngredientFadeDuration;
+            this.purplePosition = this.netPurplePosition;
+            this.purpleDirection = this.netPurpleDirection;
+            this.restartPurpleToPosition(this.purplePosition, this.purpleDirection);
+        } else if (!state.pu && this.mode === GojoAbilityMode.PurpleCharge) {
+            this.mode = GojoAbilityMode.None;
+            this.hidePurpleImmediately();
+        }
+    }
+
+    private applyNetHandMode(
+        runtime: HandAbilityRuntime,
+        mode: number,
+        character: VX.Entity.EntityCharacter | null
+    ): void {
+        if (runtime.mode === mode) {
+            return;
+        }
+
+        if (runtime.mode !== GojoAbilityMode.None) {
+            this.deactivateHandAbility(runtime);
+        }
+        if (mode === GojoAbilityMode.None) {
+            return;
+        }
+
+        runtime.mode = mode;
+        if (!character) {
+            return;
+        }
+
+        // Snap FX anchors so remote presentation does not sweep in from the origin.
+        if (mode === GojoAbilityMode.Slowdown) {
+            this.snapOrbToCurrentTarget(runtime, character);
+        } else if (mode === GojoAbilityMode.Singularity) {
+            this.detachMagicOrbFromHand(runtime);
+        } else if (mode === GojoAbilityMode.RedCharge) {
+            const target = this.getRedDotHandTarget(character, runtime.isLeft);
+            if (target) {
+                runtime.redProjectilePosition = target.position;
+                runtime.redProjectileDirection = target.direction;
+            }
+        } else if (mode === GojoAbilityMode.RedBallCharge) {
+            const target = this.getRedBallHandTarget(character, runtime.isLeft);
+            if (target) {
+                runtime.redBallPosition = target.position;
+                runtime.redBallDirection = target.direction;
+            }
+        }
+    }
+
     protected onStart(): void {
         const character = this.getCharacter();
+        this.bindNetModule();
         this.setupPerHandFx(character);
         this.ensurePurpleFxRootAttachedToHand(character, false);
         this.hideOrbImmediately(this.leftAbility);
@@ -428,6 +787,174 @@ export class Gojo {
         this.hideRedFxImmediately(this.leftAbility);
         this.hideRedFxImmediately(this.rightAbility);
         this.hidePurpleFxImmediately();
+        this.bindPlayerAbilities();
+    }
+
+    public __hotReload(): void {
+        // The proxy disposed the old binding before copying this script's state.
+        this.abilities = null;
+        this.activeDesktopCast = null;
+        // Old callbacks captured the previous script instance; always rebind fresh.
+        if (this.net) {
+            try {
+                if (!this.net.isClosed) {
+                    this.net.dispose();
+                }
+            } catch (error) {
+                CS.UnityEngine.Debug.LogWarning("Gojo net module dispose failed: " + error);
+            }
+            this.net = null;
+        }
+        this.bindNetModule();
+        this.bindPlayerAbilities();
+    }
+
+    private bindPlayerAbilities(): void {
+        // Avatar authoring roots and the NPC subclass are not player skill sources.
+        if (this.npcControlled || !this.bindTo.GetComponent(EntityCharacterType)) {
+            return;
+        }
+        if (!this.bindTo.GetComponent(AbilitySetProxyType)) {
+            CS.UnityEngine.Debug.LogWarning("Gojo needs the updated avatar prefab with AbilitySetProxy. Re-export jjk.");
+            return;
+        }
+        this.abilities = ModAPI.BindAbilities(this.bindTo);
+        const canBegin = (ctx: VX.Mod.AbilityCast) =>
+            this.bindTo.context.canReadInput
+            && this.isFlatscreenControlled(ctx.Caster)
+            && !!ModAPI.GetCharacterBody(ctx.Caster, "RightHand");
+        const finish = (ctx: VX.Mod.AbilityCast) => this.finishDesktopAbility(ctx);
+        this.abilities.Bind("slowdown", {
+            canBegin,
+            onBegin: ctx => {
+                this.beginDesktopAbility(ctx);
+                this.beginAbility(this.rightAbility, ctx.Caster, false);
+            },
+            onEnd: finish,
+            onCancel: finish,
+        });
+        this.abilities.Bind("blue", {
+            canBegin,
+            onBegin: ctx => {
+                this.beginDesktopAbility(ctx);
+                this.beginSingularity(this.rightAbility, ctx.Caster,
+                    this.getDesktopAimPoint(ctx, this.desktopBlueDistance));
+            },
+            onEnd: finish,
+            onCancel: finish,
+        });
+        this.abilities.Bind("red", {
+            canBegin,
+            onBegin: ctx => {
+                this.beginDesktopAbility(ctx);
+                this.beginRedCharge(this.rightAbility, ctx.Caster, false);
+            },
+            onCommit: ctx => this.beginRedProjectile(this.rightAbility, ctx.Caster,
+                this.getHandState(ctx.Caster, false), this.getDesktopAimPoint(ctx, this.redProjectileMaxDistance)),
+            onEnd: finish,
+            onCancel: finish,
+        });
+        this.abilities.Bind("redBall", {
+            canBegin,
+            onBegin: ctx => {
+                this.beginDesktopAbility(ctx);
+                this.beginRedBallCharge(this.rightAbility, ctx.Caster, this.getHandState(ctx.Caster, false));
+            },
+            onCommit: ctx => this.beginRedBallProjectile(this.rightAbility, ctx.Caster,
+                this.getHandState(ctx.Caster, false), this.getDesktopAimPoint(ctx, this.redBallProjectileMaxDistance)),
+            onEnd: finish,
+            onCancel: finish,
+        });
+        this.abilities.Bind("purple", {
+            canBegin: ctx => canBegin(ctx) && !!ModAPI.GetCharacterBody(ctx.Caster, "LeftHand"),
+            onBegin: ctx => {
+                this.beginDesktopAbility(ctx);
+                this.beginSingularity(this.leftAbility, ctx.Caster,
+                    this.getHandOrbStartPosition(ctx.Caster, true));
+                this.beginRedBallCharge(this.rightAbility, ctx.Caster, this.getHandState(ctx.Caster, false));
+                this.beginPurpleCharge(ctx.Caster, true, false,
+                    Vec3.Lerp(this.leftAbility.singularityTargetPosition ?? this.purplePosition,
+                        this.rightAbility.redBallPosition, 0.5), ctx.AimRay.direction);
+            },
+            onCommit: ctx => this.beginPurpleProjectile(ctx.Caster, ctx.AimRay.direction),
+            onEnd: finish,
+            onCancel: finish,
+        });
+    }
+
+    private isFlatscreenControlled(character: VX.Entity.EntityCharacter | null): boolean {
+        if (this.npcControlled || !character) {
+            return false;
+        }
+        const state = ModAPI.GetCharacterCurrentState(character) as unknown as { GetType(): { Name: string } } | null;
+        return state?.GetType().Name === "FlatscreenViewControllingState";
+    }
+
+    private beginDesktopAbility(ctx: VX.Mod.AbilityCast): void {
+        // Switching skills cancels preparation; it must never release/fire the previous cast.
+        this.abilities!.CancelOthers(ctx);
+        this.deactivateAllAbilities();
+        this.activeDesktopCast = ctx;
+    }
+
+    private finishDesktopAbility(ctx: VX.Mod.AbilityCast): void {
+        if (this.activeDesktopCast !== ctx) {
+            return;
+        }
+        this.activeDesktopCast = null;
+        this.deactivateAllAbilities();
+    }
+
+    private getDesktopAimPoint(ctx: VX.Mod.AbilityCast, maxDistance: number): CS.UnityEngine.Vector3 {
+        const ray = ctx.AimRay;
+        let distance = maxDistance;
+        const hits = PxPhysics.RaycastAll(ray.origin, ray.direction, maxDistance,
+            VX.Engine.LayerMasksHelper.bulletHitLayerMask.value, QueryTriggerInteraction.Ignore);
+        for (let i = 0; i < hits.Length; i++) {
+            const hit = hits.get_Item(i) as CS.Px5.UnityExtensions.RaycastHit;
+            if (!hit.collider || hit.distance >= distance
+                || this.isCharacterColliderOrBody(ctx.Caster, hit.collider, this.getColliderRigidBody(hit.collider))) {
+                continue;
+            }
+            distance = hit.distance;
+        }
+        return Vec3.op_Addition(ray.origin, Vec3.op_Multiply(ray.direction, distance));
+    }
+
+    private getDesktopHandTarget(
+        character: VX.Entity.EntityCharacter,
+        isLeft: boolean,
+        forwardOffset: number
+    ): { position: CS.UnityEngine.Vector3; direction: CS.UnityEngine.Vector3; up: CS.UnityEngine.Vector3 } | null {
+        if (!this.activeDesktopCast || this.npcControlled) {
+            return null;
+        }
+        const hand = ModAPI.GetCharacterBody(character, isLeft ? "LeftHand" : "RightHand");
+        if (!hand) {
+            return null;
+        }
+        const direction = this.safeDirection(this.activeDesktopCast.AimRay.direction, this.getViewForward());
+        return {
+            position: Vec3.op_Addition(hand.worldCenterOfMass, Vec3.op_Multiply(direction, forwardOffset)),
+            direction,
+            up: Vec3.up,
+        };
+    }
+
+    private updateDesktopAbilityState(character: VX.Entity.EntityCharacter | null, deltaTime: number): void {
+        if (!character || !this.activeDesktopCast) {
+            return;
+        }
+        if (this.mode === GojoAbilityMode.PurpleCharge) {
+            this.updatePurpleIngredientFade(deltaTime);
+            this.purpleChargeIntroTo = this.getPurpleSafeHoldPosition(character, true, false)
+                ?? this.getPurplePlayerFrontPosition(character);
+            if (!this.updatePurpleChargeIntro(deltaTime)) {
+                this.purplePosition = Vec3.Lerp(this.purplePosition, this.purpleChargeIntroTo,
+                    this.getPurpleFollowLerp(deltaTime));
+            }
+            this.purpleDirection = this.activeDesktopCast.AimRay.direction;
+        }
     }
 
     private setupPerHandFx(character: VX.Entity.EntityCharacter | null): void {
@@ -528,12 +1055,25 @@ export class Gojo {
         const character = this.getCharacter();
         this.updateOrbAttachment(this.leftAbility, character);
         this.updateOrbAttachment(this.rightAbility, character);
-        if (!this.npcControlled) {
-            this.updateAbilityState(character);
+        this.updateNetSync(deltaTime);
+        if (!this.npcControlled && this.bindTo.context.canReadInput) {
+            if (this.isFlatscreenControlled(character)) {
+                this.updateDesktopAbilityState(character, deltaTime);
+            } else {
+                this.updateAbilityState(character);
+            }
+        }
+        if (!this.isDriver && this.mode === GojoAbilityMode.PurpleCharge) {
+            // Observers smooth the replicated purple charge position.
+            this.purplePosition = Vec3.Lerp(this.purplePosition, this.netPurplePosition,
+                Mathf.Clamp01(this.orbPositionLerpSpeed * deltaTime));
+            this.purpleDirection = this.netPurpleDirection;
         }
         this.updateSlowField(character);
-        this.updateSingularityTarget(this.leftAbility, character, deltaTime);
-        this.updateSingularityTarget(this.rightAbility, character, deltaTime);
+        if (this.isDriver) {
+            this.updateSingularityTarget(this.leftAbility, character, deltaTime);
+            this.updateSingularityTarget(this.rightAbility, character, deltaTime);
+        }
         this.updateRedDotFx(this.leftAbility, character, deltaTime);
         this.updateRedDotFx(this.rightAbility, character, deltaTime);
         this.updateRedBallFx(this.leftAbility, character, deltaTime);
@@ -785,6 +1325,7 @@ export class Gojo {
             piercedVoxelIds: new Set<number>(),
             fx: projectileFx,
         });
+        this.netFire(NET_KIND_RED, runtime.isLeft, runtime.redProjectilePosition, runtime.redProjectileDirection);
         runtime.mode = GojoAbilityMode.None;
         this.detachRedDotFx(runtime);
         this.hideRedDotImmediately(runtime);
@@ -822,7 +1363,8 @@ export class Gojo {
         this.redBallProjectiles = remaining;
     }
 
-    private beginRedBallProjectile(runtime: HandAbilityRuntime, character: VX.Entity.EntityCharacter, hand: HandState): void {
+    private beginRedBallProjectile(runtime: HandAbilityRuntime, character: VX.Entity.EntityCharacter, hand: HandState,
+        targetPosition?: CS.UnityEngine.Vector3): void {
         if (!hand.rb) {
             this.deactivateHandAbility(runtime);
             return;
@@ -830,7 +1372,9 @@ export class Gojo {
 
         const target = this.getRedBallHandTarget(character, hand.isLeft);
         runtime.redBallPosition = target ? target.position : runtime.redBallPosition;
-        runtime.redBallDirection = this.safeDirection(hand.rb.transform.forward, this.getViewForward());
+        runtime.redBallDirection = targetPosition
+            ? this.safeDirection(Vec3.op_Subtraction(targetPosition, runtime.redBallPosition), this.getViewForward())
+            : this.safeDirection(hand.rb.transform.forward, this.getViewForward());
         runtime.redBallPosition = Vec3.op_Addition(
             runtime.redBallPosition,
             Vec3.op_Multiply(runtime.redBallDirection, this.redBallLaunchExtraOffset)
@@ -849,6 +1393,7 @@ export class Gojo {
             distance: 0,
             fx: projectileFx,
         });
+        this.netFire(NET_KIND_RED_BALL, runtime.isLeft, runtime.redBallPosition, runtime.redBallDirection);
         runtime.mode = GojoAbilityMode.None;
         this.hideRedBallImmediately(runtime);
     }
@@ -1193,6 +1738,7 @@ export class Gojo {
             vortexRigidbodies: [],
             fx: projectileFx,
         });
+        this.netFire(NET_KIND_PURPLE, false, this.purplePosition, shootDirection);
         this.purpleDirection = shootDirection;
         this.mode = GojoAbilityMode.None;
         this.purpleControlHandIsLeft = null;
@@ -1669,6 +2215,16 @@ export class Gojo {
             return;
         }
 
+        if (this.activeDesktopCast) {
+            const previous = runtime.singularityTargetPosition;
+            const target = this.getDesktopAimPoint(this.activeDesktopCast, this.desktopBlueDistance);
+            runtime.singularityTargetPosition = target;
+            runtime.singularityLocalOffset = this.createInitialSingularityLocalOffset(runtime, character, target);
+            runtime.previousControlHandLocalPosition = null;
+            runtime.lastSingularityHandWorldDelta = previous ? Vec3.op_Subtraction(target, previous) : Vec3.zero;
+            return;
+        }
+
         if (!runtime.singularityLocalOffset) {
             runtime.singularityLocalOffset = this.createInitialSingularityLocalOffset(runtime, character);
         }
@@ -1864,6 +2420,10 @@ export class Gojo {
         character: VX.Entity.EntityCharacter,
         center: CS.UnityEngine.Vector3
     ): void {
+        if (!this.isDriver) {
+            return; // Observers pull local physics only; voxel changes route from the driver.
+        }
+
         const now = CS.UnityEngine.Time.time;
         if (now < runtime.nextSingularityDemolishTime) {
             return;
@@ -2134,11 +2694,13 @@ export class Gojo {
             return false;
         }
 
+        if (projectile.cosmetic) {
+            // FX replica: stop on characters (caller plays the hit FX), pierce anything else.
+            return !!this.getHitCharacter(self, collider, rb);
+        }
+
         const hitCharacter = this.getHitCharacter(self, collider, rb);
         if (hitCharacter) {
-            if (this.npcControlled && UnityObject.op_Equality(hitCharacter, ModAPI.ControlledCharacter)) {
-                ModAPI.PlayerHealth = Math.max(0, ModAPI.PlayerHealth - this.npcRedDamage);
-            }
             this.launchCharacterWithRed(hitCharacter, projectile.direction);
             return true;
         }
@@ -2254,6 +2816,17 @@ export class Gojo {
         }
 
         const hitDirection = this.safeDirection(projectile.direction, this.getViewForward());
+        if (projectile.cosmetic) {
+            // FX replica: characters stop the ball (the driver's boom event covers the blast);
+            // structures are pierced visually while real voxel changes arrive via the network.
+            const cosmeticTarget = this.getHitCharacter(self, collider, rb);
+            if (cosmeticTarget) {
+                this.playRedBallHitFx(this.getHandRuntime(projectile.ownerIsLeft), hit.point, hitDirection);
+                return true;
+            }
+            return false;
+        }
+
         const hitCharacter = this.getHitCharacter(self, collider, rb);
         if (!hitCharacter) {
             this.demolishRedBallBuildingHole(self, hit.point, hitDirection);
@@ -2496,19 +3069,21 @@ export class Gojo {
                 projectile.voidStartTime = -1;
             }
 
-            if (now >= projectile.nextDemolishTime) {
+            if (!projectile.cosmetic && now >= projectile.nextDemolishTime) {
                 this.demolishPurpleAt(character, projectile.position, projectile.direction, this.purpleProjectileRadius);
                 projectile.nextDemolishTime = now + this.purpleDemolishInterval;
             }
-            this.updatePurpleProjectileVortex(
-                character,
-                projectile,
-                projectile.position,
-                projectile.direction,
-                this.purpleProjectileRadius,
-                now,
-                deltaTime
-            );
+            if (!projectile.cosmetic) {
+                this.updatePurpleProjectileVortex(
+                    character,
+                    projectile,
+                    projectile.position,
+                    projectile.direction,
+                    this.purpleProjectileRadius,
+                    now,
+                    deltaTime
+                );
+            }
 
             if (projectile.distance < this.purpleProjectileMaxDistance) {
                 this.updateProjectileFxTransform(
@@ -2529,7 +3104,7 @@ export class Gojo {
 
     private updatePurpleChargeDemolish(character: VX.Entity.EntityCharacter, deltaTime: number): void {
         const now = CS.UnityEngine.Time.time;
-        if (now < this.nextPurpleChargeDemolishTime) {
+        if (now < this.nextPurpleChargeDemolishTime || !this.isDriver) {
             this.updatePurpleChargeVortex(
                 character,
                 this.purplePosition,
@@ -2889,9 +3464,13 @@ export class Gojo {
     }
 
     private killRedBallHitCharacter(character: VX.Entity.EntityCharacter): void {
-        ModAPI.SetCharacterHanging(character, false);
-        ModAPI.SetCharacterCurrentState(character, "KnockedOut");
-        ModAPI.SetCharacterCurrentState(character, "Dead");
+        // Routed hit: the engine applies lethal damage on the target's owning peer.
+        const hit = new VX.Mod.ModHit();
+        hit.Target = character;
+        hit.Damage = 1000;
+        hit.KnockDown = true;
+        hit.Point = this.getCharacterCenter(character);
+        ModAPI.ReportHit(this.bindTo, hit);
     }
 
     private getHitCharacter(
@@ -2947,16 +3526,21 @@ export class Gojo {
     ): void {
         const pushDirection = this.safeDirection(direction, this.getViewForward());
         const pushVelocity = Vec3.op_Multiply(pushDirection, this.redNpcPushVelocity);
-        ModAPI.SetCharacterHanging(character, false);
-        ModAPI.SetCharacterCurrentState(character, "KnockedOut");
-        ModAPI.SetCharacterVelocity(character, pushVelocity);
-        ModAPI.AddCharacterVelocity(character, pushVelocity, ForceMode.VelocityChange);
 
-        this.applyRedVelocityToCharacterBody(character, "Hip", pushVelocity);
-        this.applyRedVelocityToCharacterBody(character, "Torso", pushVelocity);
-        this.applyRedVelocityToCharacterBody(character, "Head", pushVelocity);
-        this.applyRedVelocityToCharacterBody(character, "LeftHand", pushVelocity);
-        this.applyRedVelocityToCharacterBody(character, "RightHand", pushVelocity);
+        // Routed knockdown + damage; the engine applies them on the target's owning peer.
+        const hit = new VX.Mod.ModHit();
+        hit.Target = character;
+        hit.Damage = this.npcControlled ? this.npcRedDamage : 0;
+        hit.KnockDown = true;
+        hit.Point = this.getCharacterCenter(character);
+        ModAPI.ReportHit(this.bindTo, hit);
+
+        // Mass-scaled impulses reproduce the old whole-body launch on the simulating peer.
+        this.reportBodyImpulseOnCharacter(character, "Hip", pushVelocity);
+        this.reportBodyImpulseOnCharacter(character, "Torso", pushVelocity);
+        this.reportBodyImpulseOnCharacter(character, "Head", pushVelocity);
+        this.reportBodyImpulseOnCharacter(character, "LeftHand", pushVelocity);
+        this.reportBodyImpulseOnCharacter(character, "RightHand", pushVelocity);
 
         const startPosition = this.getCharacterCenter(character);
         this.redLaunchedCharacters.set(character.GetInstanceID(), {
@@ -2969,20 +3553,32 @@ export class Gojo {
         });
     }
 
-    private applyRedVelocityToCharacterBody(
+    private reportBodyImpulseOnCharacter(
         character: VX.Entity.EntityCharacter,
         bodyName: string,
         velocity: CS.UnityEngine.Vector3
     ): void {
         const rb = ModAPI.GetCharacterBody(character, bodyName) as CS.Px5.Unity.PxRigidBody | null;
+        this.reportBodyImpulse(rb, velocity);
+    }
+
+    /** Routes a velocity-style push to the body's simulating peer; falls back to a local push. */
+    private reportBodyImpulse(rb: CS.Px5.Unity.PxRigidBody | null, velocity: CS.UnityEngine.Vector3): void {
         if (!this.isValidRigidBody(rb)) {
             return;
         }
 
-        rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, this.redNpcPushVelocity);
-        rb.velocity = velocity;
-        rb.AddForce(velocity, ForceMode.VelocityChange);
-        rb.WakeUp();
+        const speed = velocity.magnitude;
+        const impulse = Vec3.op_Multiply(velocity, Math.max(0.05, rb.mass));
+        try {
+            ModAPI.ReportImpulse(this.bindTo, rb, impulse, rb.worldCenterOfMass);
+        } catch (_error) {
+            // Unregistered local debris cannot be routed; push it directly instead.
+            rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, speed);
+            rb.velocity = Vec3.op_Addition(rb.velocity, velocity);
+            rb.AddForce(velocity, ForceMode.VelocityChange);
+            rb.WakeUp();
+        }
     }
 
     private pushRedHitRigidbody(
@@ -2997,10 +3593,7 @@ export class Gojo {
             this.safeDirection(direction, this.getViewForward()),
             this.redObjectPushVelocity
         );
-        rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, this.redObjectPushVelocity);
-        rb.velocity = Vec3.op_Addition(rb.velocity, velocity);
-        rb.AddForce(velocity, ForceMode.VelocityChange);
-        rb.WakeUp();
+        this.reportBodyImpulse(rb, velocity);
     }
 
     private updateRedLaunchedCharacters(self: VX.Entity.EntityCharacter): void {
@@ -3159,10 +3752,8 @@ export class Gojo {
             direction
         );
         this.drawRedExplosionDebug(center, towardPlayer);
-        ModAPI.PlayVFX("Concrete_Debris", center, 8.0);
-        ModAPI.PlayVFX("Concrete_Debris", center, 14.0);
-        ModAPI.PlayVFX("Concrete_Debris", center, 28.0);
-        this.playRedHitFx(this.getPrimaryRedFxRuntime(), center, towardPlayer);
+        this.playExplosionFx(NET_KIND_RED, center, towardPlayer);
+        this.netBoom(NET_KIND_RED, center, towardPlayer);
         const colliders = PxPhysics.OverlapSphere(
             center,
             this.redLaunchedExplosionRadius,
@@ -3210,10 +3801,7 @@ export class Gojo {
                 }
                 seenRigidbodies.add(rbId);
                 const velocity = Vec3.op_Multiply(towardPlayer, this.redObjectPushVelocity);
-                rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, this.redObjectPushVelocity);
-                rb.velocity = Vec3.op_Addition(rb.velocity, velocity);
-                rb.AddForce(velocity, ForceMode.VelocityChange);
-                rb.WakeUp();
+                this.reportBodyImpulse(rb, velocity);
             }
         }
     }
@@ -3272,9 +3860,8 @@ export class Gojo {
         const explodeDirection = this.safeDirection(direction, this.getViewForward());
         this.killRedBallHitCharacter(target);
         this.drawRedBallExplosionDebug(center, explodeDirection);
-        ModAPI.PlayVFX("Concrete_Debris", center, 10.0);
-        ModAPI.PlayVFX("Concrete_Debris", center, 18.0);
-        this.playRedBallHitFx(this.getPrimaryRedFxRuntime(), center, explodeDirection);
+        this.playExplosionFx(NET_KIND_RED_BALL, center, explodeDirection);
+        this.netBoom(NET_KIND_RED_BALL, center, explodeDirection);
 
         const colliders = PxPhysics.OverlapSphere(
             center,
@@ -3329,10 +3916,7 @@ export class Gojo {
                 const outward = this.safeDirection(Vec3.op_Subtraction(rb.worldCenterOfMass, center), explodeDirection);
                 const explosionVelocity = this.redObjectPushVelocity * this.redBallExplosionObjectVelocityMultiplier;
                 const velocity = Vec3.op_Multiply(outward, explosionVelocity);
-                rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, explosionVelocity);
-                rb.velocity = Vec3.op_Addition(rb.velocity, velocity);
-                rb.AddForce(velocity, ForceMode.VelocityChange);
-                rb.WakeUp();
+                this.reportBodyImpulse(rb, velocity);
             }
         }
     }
@@ -3870,6 +4454,8 @@ export class Gojo {
         character: VX.Entity.EntityCharacter,
         isLeft: boolean
     ): { position: CS.UnityEngine.Vector3; direction: CS.UnityEngine.Vector3; up: CS.UnityEngine.Vector3 } | null {
+        const desktop = this.getDesktopHandTarget(character, isLeft, this.redDotForwardOffset);
+        if (desktop) return desktop;
         const hand = ModAPI.GetCharacterBody(
             character,
             isLeft ? "LeftHand" : "RightHand"
@@ -3898,6 +4484,8 @@ export class Gojo {
         character: VX.Entity.EntityCharacter,
         isLeft: boolean
     ): { position: CS.UnityEngine.Vector3; direction: CS.UnityEngine.Vector3; up: CS.UnityEngine.Vector3 } | null {
+        const desktop = this.getDesktopHandTarget(character, isLeft, this.redBallForwardOffset);
+        if (desktop) return desktop;
         const hand = ModAPI.GetCharacterBody(
             character,
             isLeft ? "LeftHand" : "RightHand"
@@ -3919,6 +4507,8 @@ export class Gojo {
         character: VX.Entity.EntityCharacter,
         isLeft: boolean
     ): { position: CS.UnityEngine.Vector3; direction: CS.UnityEngine.Vector3; up: CS.UnityEngine.Vector3 } | null {
+        const desktop = this.getDesktopHandTarget(character, isLeft, this.orbForwardOffset);
+        if (desktop) return desktop;
         const hand = ModAPI.GetCharacterBody(
             character,
             isLeft ? "LeftHand" : "RightHand"
@@ -3960,6 +4550,8 @@ export class Gojo {
         character: VX.Entity.EntityCharacter,
         isLeft: boolean
     ): { position: CS.UnityEngine.Vector3; direction: CS.UnityEngine.Vector3; up: CS.UnityEngine.Vector3 } | null {
+        const desktop = this.getDesktopHandTarget(character, isLeft, this.purpleHandForwardOffset);
+        if (desktop) return desktop;
         const hand = ModAPI.GetCharacterBody(
             character,
             isLeft ? "LeftHand" : "RightHand"
@@ -4439,6 +5031,10 @@ export class Gojo {
         runtime: HandAbilityRuntime,
         character: VX.Entity.EntityCharacter
     ): { position: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion } | null {
+        const desktop = this.getDesktopHandTarget(character, runtime.isLeft, this.orbForwardOffset);
+        if (desktop) {
+            return { position: desktop.position, rotation: Quat.LookRotation(desktop.direction, desktop.up) };
+        }
         const hand = ModAPI.GetCharacterBody(
             character,
             runtime.isLeft ? "LeftHand" : "RightHand"
@@ -4649,6 +5245,18 @@ export class Gojo {
     }
 
     protected onDestroy(): void {
+        if (this.net) {
+            try {
+                if (!this.net.isClosed) {
+                    this.net.dispose();
+                }
+            } catch (error) {
+                CS.UnityEngine.Debug.LogWarning("Gojo net module dispose failed: " + error);
+            }
+            this.net = null;
+        }
+        this.abilities?.Dispose();
+        this.abilities = null;
         this.deactivateAllAbilities();
         this.hideOrbImmediately(this.leftAbility);
         this.hideOrbImmediately(this.rightAbility);

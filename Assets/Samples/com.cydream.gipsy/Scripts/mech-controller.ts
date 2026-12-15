@@ -6,6 +6,7 @@ const Vec3 = CS.UnityEngine.Vector3;
 const Color = CS.UnityEngine.Color;
 const Giz = VX.Utility.Giz;
 const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
+const ModAPI = VX.Mod.ModAPI;
 
 export class MechController {
     private bindTo: VX.Mod.JsComponentProxy;
@@ -31,6 +32,9 @@ export class MechController {
     private currLegSwingAngle: number = 0;
 
     private input: VX.Mod.ModAPI.Input;
+    private vehicle: VX.Entity.IVehicle | null = null;
+    private networkInfo: VX.Mod.ModEntityNetworkInfo | null = null;
+    private wasSimulating: boolean = false;
 
     // Joint transforms (found via Find)
     private jointTransLegUpL: CS.UnityEngine.Transform | null = null;
@@ -52,7 +56,11 @@ export class MechController {
     private joints: CS.Px5.Unity.PxD6Joint[] | null = null;
 
     // Voxel colliders
-    private voxelColliders: VX.Destruction.VoxelDestructor[] | null = null;
+    private voxelColliders: {
+        destructor: VX.Destruction.VoxelDestructor;
+        body: CS.Px5.Unity.PxRigidBody;
+        fortified: boolean | null;
+    }[] | null = null;
 
     // === Configurable Settings (from inspector) ===
     private hoverHeight: number = 32;
@@ -100,7 +108,7 @@ export class MechController {
         this.bindSeatVehicle();
 
         // Bind callbacks
-        this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
+        this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
         this.bindTo.onEnable = () => this.onEnable();
         this.bindTo.onDisable = () => this.onDisable();
         this.bindTo.onDestroy = () => this.onDestroy();
@@ -130,6 +138,7 @@ export class MechController {
         }
         if (seat != null && vehicle != null) {
             seat.vehicle = vehicle;
+            this.vehicle = vehicle;
         } else {
             CS.UnityEngine.Debug.LogWarning("Gipsy Seat.vehicle binding skipped, vehicle=" + vehicle + " seat=" + seat);
         }
@@ -175,7 +184,12 @@ export class MechController {
         const destructorsList = this.bindTo.GetComponentsInChildren(destructorType, true);
         this.voxelColliders = [];
         for (let i = 0; i < destructorsList.Length; i++) {
-            this.voxelColliders.push(destructorsList.get_Item(i) as VX.Destruction.VoxelDestructor);
+            const destructor = destructorsList.get_Item(i) as VX.Destruction.VoxelDestructor;
+            this.voxelColliders.push({
+                destructor,
+                body: destructor.GetComponent(puerts.$typeof(CS.Px5.Unity.PxRigidBody)) as CS.Px5.Unity.PxRigidBody,
+                fortified: null,
+            });
         }
 
         // Find leg joint transforms by name
@@ -235,11 +249,13 @@ export class MechController {
 
     private onEnable(): void {
         CS.UnityEngine.Debug.Log("Gipsy onEnable");
-        this.setJointsSlerpDriveSpring(this.muscleStrengthIdle);
+        this.wasSimulating = false;
+        this.setJointsSlerpDriveSpring(0);
     }
 
     private onDisable(): void {
         CS.UnityEngine.Debug.Log("Gipsy onDisable");
+        this.wasSimulating = false;
         this.setJointsSlerpDriveSpring(0);
     }
 
@@ -247,11 +263,31 @@ export class MechController {
         this.input.Dispose();
     }
 
-    private onUpdate(deltaTime: number): void {
-        // Use fixed delta time for physics
-        const fixedDt = CS.UnityEngine.Time.fixedDeltaTime;
+    private canSimulateHere(): boolean {
+        const context = this.bindTo.context;
+        if (!context.isReady) return false;
+        if (context.isSolo) return true;
+        this.networkInfo ??= ModAPI.GetEntityNetworkInfo(context.entity);
+        return !!this.networkInfo?.IsPhysicsReady;
+    }
 
-        if (!this.isValidRigidBody(this.bodyRb)) return;
+    private onFixedUpdate(fixedDt: number): void {
+        if (!this.canSimulateHere() || !this.isValidRigidBody(this.bodyRb)
+            || this.bodyRb.isKinematic || !this.bodyRb.detectCollisions) {
+            if (this.wasSimulating) this.setJointsSlerpDriveSpring(0);
+            this.wasSimulating = false;
+            return;
+        }
+        if (!this.wasSimulating) {
+            // Ownership handoff starts from the received pose, not a previous driver's heading.
+            this.targetYaw = this.bodyRb.rotation.eulerAngles.y;
+            this.getupTimer = this.getupTime;
+            this.currLegSwingAngle = 0;
+            if (this.voxelColliders) {
+                for (const part of this.voxelColliders) part.fortified = null;
+            }
+            this.wasSimulating = true;
+        }
 
         // === Raycast Hover ===
         const worldCenter = this.bodyRb.worldCenterOfMass;
@@ -300,11 +336,12 @@ export class MechController {
         this.hoverContact *= this.getupTimer / this.getupTime;
 
         if (!this.voxelColliders) return;
-        // Fortify voxel colliders based on contact
-        for (const vc of this.voxelColliders) {
-            if (vc) {
-                VX.Mod.ModAPI.SetVoxelFortified(vc, this.hoverContact > 0);
-            }
+        // Submit each transition once, after that part's collision data has loaded.
+        const fortified = this.hoverContact > 0;
+        for (const part of this.voxelColliders) {
+            if (part.fortified === fortified || !this.isValidRigidBody(part.body) || !part.body.detectCollisions) continue;
+            ModAPI.SetVoxelFortified(part.destructor, fortified);
+            part.fortified = fortified;
         }
 
         // === Floating (Linear Velocity) ===
@@ -351,14 +388,21 @@ export class MechController {
 
         // === Movement Control ===
         let moveSpeedMlp = 1;
-        let moveDirection = this.getMovementWSADQE();
-        moveDirection = CS.UnityEngine.Quaternion.op_Multiply(CS.UnityEngine.Camera.main.transform.rotation, moveDirection);
+        let moveDirection = Vec3.zero;
+        if (this.vehicle && this.bindTo.context.canReadInput && ModAPI.CanExecuteVehiclePhysics(this.vehicle)) {
+            const camera = ModAPI.GetMainCamera();
+            if (camera) {
+                moveDirection = CS.UnityEngine.Quaternion.op_Multiply(camera.transform.rotation, this.getMovementWSADQE());
+                // Camera pitch must not turn walking into vertical thrust.
+                moveDirection.y = 0;
+            }
+        }
         {
             if (moveDirection.sqrMagnitude > 0.01) {
                 const destYaw = Math.atan2(-moveDirection.x, -moveDirection.z) * (180 / Math.PI);
                 this.targetYaw = this.lerpAngle(this.targetYaw, destYaw, this.turnSpeed * fixedDt);
 
-                const angleDiff = Math.abs(destYaw - this.targetYaw);
+                const angleDiff = Math.abs(CS.UnityEngine.Mathf.DeltaAngle(this.targetYaw, destYaw));
                 moveSpeedMlp = this.lerp(1, 0, this.clamp01(angleDiff / 60));
             }
 

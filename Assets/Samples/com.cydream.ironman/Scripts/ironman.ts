@@ -1,694 +1,403 @@
-const Vec3 = CS.UnityEngine.Vector3;
-const Quat = CS.UnityEngine.Quaternion;
-const Color = CS.UnityEngine.Color;
-const ForceMode = CS.UnityEngine.ForceMode;
-const QueryTriggerInteraction = CS.UnityEngine.QueryTriggerInteraction;
-const PxPhysics = CS.Px5.Unity.PxPhysics;
-const Giz = VX.Utility.Giz;
-const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
-const EntityType = puerts.$typeof(VX.Entity.Entity);
-const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
-const EntityFirableWeaponType = puerts.$typeof(VX.Entity.EntityFirableWeapon);
-const RendererType = puerts.$typeof(CS.UnityEngine.Renderer);
-const ModAPI = VX.Mod.ModAPI;
+import { IronmanNetwork } from "./ironman-network";
 
-interface HiddenWeaponCache {
-    gameObject: CS.UnityEngine.GameObject;
-    entity: VX.Entity.Entity | null;
-    weapon: VX.Entity.EntityFirableWeapon | null;
+const API = VX.Mod.ModAPI;
+const V = CS.UnityEngine.Vector3;
+const Q = CS.UnityEngine.Quaternion;
+const UnityObject = CS.UnityEngine.Object;
+const ForceMode = CS.UnityEngine.ForceMode;
+const PropertiesType = puerts.$typeof(VX.Mod.JsProperties);
+const LineType = puerts.$typeof(CS.UnityEngine.LineRenderer);
+const AbilitySetType = puerts.$typeof(VX.Mod.AbilitySetProxy);
+
+interface Hand {
+    left: boolean;
+    rocketHeld: boolean;
     triggerHeld: boolean;
+    charge: number;
+    glow: CS.UnityEngine.GameObject | null;
+    emitter: CS.UnityEngine.Transform | null;
 }
 
-/**
- * Ironman component implementation using JsComponentProxy.
- */
+/** No hidden weapons: local input launches native projectiles, observers only draw charge/jets. */
 export class Ironman {
-    private bindTo: VX.Mod.JsComponentProxy;
-    private character: VX.Entity.EntityCharacter | null;
-    private input: VX.Mod.ModAPI.Input;
+    private readonly input = new VX.Mod.ModAPI.Input();
+    private readonly hands: Hand[] = [true, false].map(left => ({
+        left, rocketHeld: false, triggerHeld: false, charge: 0, glow: null, emitter: null,
+    }));
+    private network: IronmanNetwork | null = null;
+    private enabled = true;
+    private hadControl = false;
+    private desktopMode: boolean | null = null;
+    private abilities: VX.Mod.AbilitySetBinding | null = null;
+    private flightCast: VX.Mod.AbilityCast | null = null;
+    private repulsorCast: VX.Mod.AbilityCast | null = null;
+    private nextRocketTime = 0;
+    private chargeSound: CS.Sonity.SoundEvent | null = null;
+    private jetSound: CS.Sonity.SoundEvent | null = null;
+    private readonly footFX: (CS.UnityEngine.Transform | null)[] = [null, null];
+    private glowMaterial: CS.UnityEngine.Material | null = null;
+    private readonly chargeSeconds = 0.3;
+    private readonly rocketSpeed = 40;
+    private readonly repulsorSpeed = 120;
 
-    private readonly airThrusterAcceleration = 45.0;
-    private readonly moveInputDeadZoneSqr = 0.0001;
-    private readonly rocketLauncherItemKey = "Items/Guns/Rocket Launcher";
-    private readonly rocketSpawnForwardOffset = 0.4;
-    private readonly rocketSpawnUpOffset = 0.28;
-    private readonly rocketSpawnOutwardOffset = 0.14;
-    private readonly rocketFallbackSideOffset = 0.45;
-    private readonly rocketAmmo = 999;
-    private readonly repulsorItemKey = "Items/Guns/Laser Rifle";
-    private readonly repulsorForwardOffset = 0.1;
-    private readonly repulsorOutwardOffset = 0.0;
-    private readonly repulsorFallbackSideOffset = 0.45;
-    private readonly repulsorAimDistance = 80.0;
-    private readonly repulsorAmmo = 999;
-
-    private moveJetSound: CS.Sonity.SoundEvent | null = null;
-    private wasAbilityLPressed = false;
-    private wasAbilityRPressed = false;
-    private leftRocketLauncher: HiddenWeaponCache | null = null;
-    private rightRocketLauncher: HiddenWeaponCache | null = null;
-    private leftRepulsorGun: HiddenWeaponCache | null = null;
-    private rightRepulsorGun: HiddenWeaponCache | null = null;
-    private thrusterFX_L: CS.UnityEngine.Transform | null = null;
-    private thrusterFX_R: CS.UnityEngine.Transform | null = null;
-    private thrusterFX_L_Attached = false;
-    private thrusterFX_R_Attached = false;
-
-    constructor(bindTo: VX.Mod.JsComponentProxy) {
-        CS.UnityEngine.Debug.Log("Ironman constructor");
-        this.bindTo = bindTo;
-        this.character = bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
-        this.input = new VX.Mod.ModAPI.Input();
-        this.readProperties();
-
-        this.bindTo.onUpdate = (_dt) => this.onUpdate();
-        this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
-        this.bindTo.onStart = () => this.onStart();
-        this.bindTo.onDestroy = () => this.onDestroy();
-        CS.UnityEngine.Debug.Log("Ironman initialized");
+    constructor(private readonly proxy: VX.Mod.JsComponentProxy) {
+        const props = proxy.GetComponent(PropertiesType) as VX.Mod.JsProperties | null;
+        if (props) {
+            this.jetSound = props.Get("moveJetSound") as CS.Sonity.SoundEvent;
+            this.footFX[0] = props.Get("thrusterFX_L") as CS.UnityEngine.Transform;
+            this.footFX[1] = props.Get("thrusterFX_R") as CS.UnityEngine.Transform;
+        }
+        proxy.onStart = () => this.ensureNetwork();
+        proxy.onUpdate = dt => this.update(dt);
+        proxy.onFixedUpdate = dt => this.fixedUpdate(dt);
+        proxy.onEnable = () => { this.enabled = true; };
+        proxy.onDisable = () => this.disable();
+        proxy.onDestroy = () => this.destroy();
+        this.bindAbilities();
     }
 
-    private readProperties(): void {
-        const props = this.bindTo.GetComponent(JsPropertiesType) as VX.Mod.JsProperties | null;
-        if (props == null) {
-            return;
-        }
-
-        this.moveJetSound = props.Get("moveJetSound") as CS.Sonity.SoundEvent;
-        this.thrusterFX_L = props.Get("thrusterFX_L") as CS.UnityEngine.Transform;
-        this.thrusterFX_R = props.Get("thrusterFX_R") as CS.UnityEngine.Transform;
-    }
-
-    private onStart(): void {
-        this.attachThrusterFX(this.getCharacter());
-    }
-
-    private onUpdate(): void {
-        const character = this.getCharacter();
-        this.updateAbilityRockets(character);
-        this.updateRepulsors(character);
-        this.keepHiddenWeaponsHidden();
-
-        const active = character != null && this.isAirThrusterActive(character);
-        this.setContinuousSoundState(this.moveJetSound, active);
-    }
-
-    private onFixedUpdate(deltaTime: number): void {
-        const character = this.getCharacter();
-        this.updateThrusterFX(character);
-        if (character == null || ModAPI.IsCharacterGrounded(character)) {
-            return;
-        }
-
-        const move = this.getCameraRelativeMove();
-        if (move.sqrMagnitude <= this.moveInputDeadZoneSqr) {
-            return;
-        }
-
-        const sprintMul = 1 + this.input.GetSprintInput() * 2;
-        const thrust = Vec3.op_Multiply(move.normalized, this.airThrusterAcceleration * deltaTime * sprintMul);
-        const hipRb = ModAPI.GetCharacterBody(character, "Hip");
-        if (hipRb) {
-            hipRb.AddForce(thrust, ForceMode.VelocityChange);
-        }
-
-        ModAPI.AddCharacterMotion(character, thrust, ForceMode.VelocityChange);
-    }
-
-    private getCharacter(): VX.Entity.EntityCharacter | null {
-        if (this.character != null) {
-            return this.character;
-        }
-
-        this.character = this.bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
-        return this.character;
-    }
-
-    private attachThrusterFX(character: VX.Entity.EntityCharacter | null): void {
-        if (!character) {
-            return;
-        }
-
-        this.thrusterFX_L_Attached = this.attachFootThrusterFX(
-            this.thrusterFX_L,
-            character,
-            "LeftFoot",
-            this.thrusterFX_L_Attached
-        );
-        this.thrusterFX_R_Attached = this.attachFootThrusterFX(
-            this.thrusterFX_R,
-            character,
-            "RightFoot",
-            this.thrusterFX_R_Attached
-        );
-    }
-
-    private updateThrusterFX(character: VX.Entity.EntityCharacter | null): void {
-        if (!character) {
-            return;
-        }
-
-        this.attachThrusterFX(character);
-        this.updateFootThrusterFX(this.thrusterFX_L, character, "LeftFoot");
-        this.updateFootThrusterFX(this.thrusterFX_R, character, "RightFoot");
-    }
-
-    private attachFootThrusterFX(
-        thrusterFX: CS.UnityEngine.Transform | null,
-        character: VX.Entity.EntityCharacter,
-        footBodyName: string,
-        alreadyAttached: boolean
-    ): boolean {
-        if (!thrusterFX || alreadyAttached) {
-            return alreadyAttached;
-        }
-
-        const foot = ModAPI.GetCharacterBody(character, footBodyName) as CS.Px5.Unity.PxRigidBody | null;
-        if (!foot) {
-            return false;
-        }
-
-        thrusterFX.SetParent(foot.transform);
-        thrusterFX.localScale = Vec3.one;
-        this.updateFootThrusterFX(thrusterFX, character, footBodyName);
-        return true;
-    }
-
-    private updateFootThrusterFX(
-        thrusterFX: CS.UnityEngine.Transform | null,
-        character: VX.Entity.EntityCharacter,
-        footBodyName: string
-    ): void {
-        if (!thrusterFX) {
-            return;
-        }
-
-        const foot = ModAPI.GetCharacterBody(character, footBodyName) as CS.Px5.Unity.PxRigidBody | null;
-        if (!foot) {
-            return;
-        }
-
-        thrusterFX.position = Vec3.op_Addition(foot.worldCenterOfMass, new Vec3(0, -0.24, 0));
-        thrusterFX.rotation = Quat.LookRotation(Vec3.down, Vec3.forward);
-    }
-
-    private getCameraRelativeMove(): CS.UnityEngine.Vector3 {
-        const moveInput = this.input.GetMoveInput();
-        let movement = new Vec3(moveInput.x, 0, moveInput.y);
-        const cam = ModAPI.GetMainCamera();
-        movement = cam ? Quat.op_Multiply(cam.transform.rotation, movement) : movement;
-        const jump = this.input.GetJumpInput();
-        movement.y += jump * 1.5;
-        return movement;
-    }
-
-    private updateRepulsors(character: VX.Entity.EntityCharacter | null): void {
-        if (character == null) {
-            this.releaseRepulsor(this.leftRepulsorGun);
-            this.releaseRepulsor(this.rightRepulsorGun);
-            return;
-        }
-
-        this.updateHandRepulsor(character, true, this.input.GetFireLInput() > 0.5);
-        this.updateHandRepulsor(character, false, this.input.GetFireRInput() > 0.5);
-    }
-
-    private updateHandRepulsor(character: VX.Entity.EntityCharacter, isLeft: boolean, triggerPressed: boolean): void {
-        let cache = this.getRepulsorGun(isLeft);
-        if (!triggerPressed) {
-            if (cache && cache.triggerHeld) {
-                this.syncRepulsorGun(character, isLeft, cache);
-                this.setRepulsorTrigger(cache, false);
-            }
-            return;
-        }
-
-        const pose = this.getHandRepulsorPose(character, isLeft);
-        this.drawRepulsorAimPreview(character, pose);
-
-        cache = cache ?? this.ensureRepulsorGun(isLeft);
-        if (!cache) {
-            return;
-        }
-
-        this.syncHiddenWeapon(cache, pose.position, pose.rotation);
-        if (!cache.triggerHeld) {
-            this.setRepulsorTrigger(cache, true);
-        }
-    }
-
-    private getRepulsorGun(isLeft: boolean): HiddenWeaponCache | null {
-        return isLeft ? this.leftRepulsorGun : this.rightRepulsorGun;
-    }
-
-    private ensureRepulsorGun(isLeft: boolean): HiddenWeaponCache | null {
-        const existing = this.getRepulsorGun(isLeft);
-        if (existing) {
-            return existing;
-        }
-
-        const cache = this.createHiddenWeapon(this.repulsorItemKey, this.repulsorAmmo, "repulsor gun");
-        if (!cache) {
-            return null;
-        }
-        if (isLeft) {
-            this.leftRepulsorGun = cache;
-        } else {
-            this.rightRepulsorGun = cache;
-        }
-        return cache;
-    }
-
-    private createHiddenWeapon(itemKey: string, ammo: number, label: string): HiddenWeaponCache | null {
-        const obj = ModAPI.SpawnItem(itemKey, this.bindTo.transform.position, this.bindTo.transform.rotation);
-        if (!obj) {
-            ModAPI.Log("Ironman: failed to spawn " + itemKey);
-            return null;
-        }
-
-        const entity = obj.GetComponent(EntityType) as VX.Entity.Entity | null;
-        const weapon = obj.GetComponent(EntityFirableWeaponType) as VX.Entity.EntityFirableWeapon | null;
-        if (entity) {
-            ModAPI.SetEntityPinned(entity, true);
-            ModAPI.SetEntityGravityEnabled(entity, false);
-            ModAPI.SetEntityVisible(entity, false);
-            this.disableHiddenWeaponPhysics(entity);
-        }
-
-        if (weapon) {
-            this.setWeaponAmmo(weapon, ammo);
-        } else {
-            ModAPI.Log("Ironman: spawned " + label + " has no EntityFirableWeapon.");
-        }
-
-        const cache = { gameObject: obj, entity, weapon, triggerHeld: false };
-        this.enforceHiddenWeaponState(cache);
-        return cache;
-    }
-
-    private setWeaponAmmo(weapon: VX.Entity.EntityFirableWeapon, ammo: number): void {
-        const weaponView = weapon as any;
-        weaponView.magAmmo = ammo;
-        weaponView.ammoLeft = ammo;
-    }
-
-    private disableHiddenWeaponPhysics(entity: VX.Entity.Entity): void {
-        const rigidbodies = ModAPI.GetEntityRigidbodies(entity);
-        for (let i = 0; i < rigidbodies.Length; i++) {
-            const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
-            if (!rb) {
-                continue;
-            }
-
-            rb.velocity = Vec3.zero;
-            rb.angularVelocity = Vec3.zero;
-            rb.useGravity = false;
-            rb.detectCollisions = false;
-        }
-    }
-
-    private syncRepulsorGun(character: VX.Entity.EntityCharacter, isLeft: boolean, cache: HiddenWeaponCache): void {
-        const pose = this.getHandRepulsorPose(character, isLeft);
-        this.syncHiddenWeapon(cache, pose.position, pose.rotation);
-    }
-
-    private syncHiddenWeapon(
-        cache: HiddenWeaponCache,
-        position: CS.UnityEngine.Vector3,
-        rotation: CS.UnityEngine.Quaternion
-    ): void {
-        cache.gameObject.transform.position = position;
-        cache.gameObject.transform.rotation = rotation;
-        if (cache.entity) {
-            const rb = ModAPI.GetEntityMainRigidbody(cache.entity);
-            if (rb) {
-                rb.position = position;
-                rb.rotation = rotation;
-                rb.velocity = Vec3.zero;
-                rb.angularVelocity = Vec3.zero;
-                rb.detectCollisions = false;
-            }
-        }
-        this.enforceHiddenWeaponState(cache);
-    }
-
-    private setRepulsorTrigger(cache: HiddenWeaponCache | null, pressed: boolean): void {
-        if (!cache || !cache.weapon) {
-            return;
-        }
-
-        ModAPI.SetWeaponTriggerPressed(cache.weapon, pressed);
-        cache.triggerHeld = pressed;
-    }
-
-    private releaseRepulsor(cache: HiddenWeaponCache | null): void {
-        if (cache && cache.triggerHeld) {
-            this.setRepulsorTrigger(cache, false);
-        }
-    }
-
-    private drawRepulsorAimPreview(
-        character: VX.Entity.EntityCharacter,
-        pose: { position: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion; forward: CS.UnityEngine.Vector3 }
-    ): void {
-        const origin = pose.position;
-        const direction = this.safeDirection(pose.forward, this.bindTo.transform.forward);
-        const targetPos =
-            this.findRepulsorAimPoint(character, origin, direction) ??
-            Vec3.op_Addition(origin, Vec3.op_Multiply(direction, this.repulsorAimDistance));
-        if (!this.isValidAimPoint(origin, targetPos)) {
-            return;
-        }
-
-        const color = new Color(1.0, 0.05, 0.02, 1.0);
-        Giz.DrawCrosshair(targetPos, pose.rotation, 0.5, color);
-        Giz.DrawDashedLine(origin, targetPos, 0.3, 0.3, color);
-    }
-
-    private findRepulsorAimPoint(
-        character: VX.Entity.EntityCharacter,
-        origin: CS.UnityEngine.Vector3,
-        direction: CS.UnityEngine.Vector3
-    ): CS.UnityEngine.Vector3 | null {
-        if (!this.isFiniteVector(origin) || !this.isFiniteVector(direction)) {
-            return null;
-        }
-
-        const hits = PxPhysics.RaycastAll(origin, direction, this.repulsorAimDistance, -1, QueryTriggerInteraction.Ignore);
-        if (!hits || hits.Length <= 0) {
-            return null;
-        }
-
-        const ownRigidbodies = ModAPI.GetEntityRigidbodies(character);
-        let bestPoint: CS.UnityEngine.Vector3 | null = null;
-        let bestDistance = Number.POSITIVE_INFINITY;
-
-        for (let i = 0; i < hits.Length; i++) {
-            const hit = hits.get_Item(i) as CS.Px5.UnityExtensions.RaycastHit;
-            if (!hit || !this.isFiniteVector(hit.point) || !this.isFiniteScalar(hit.distance)) {
-                continue;
-            }
-
-            if (hit.distance <= 0.05 || hit.distance >= bestDistance) {
-                continue;
-            }
-
-            if (this.containsRigidbody(ownRigidbodies, hit.rigidbody)) {
-                continue;
-            }
-
-            if (!this.isValidAimPoint(origin, hit.point)) {
-                continue;
-            }
-
-            bestDistance = hit.distance;
-            bestPoint = hit.point;
-        }
-
-        return bestPoint;
-    }
-
-    private getHandRepulsorPose(
-        character: VX.Entity.EntityCharacter,
-        isLeft: boolean
-    ): { position: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion; forward: CS.UnityEngine.Vector3 } {
-        const cam = ModAPI.GetMainCamera();
-        const side = cam ? cam.transform.right : this.bindTo.transform.right;
-        const handBodyName = isLeft ? "LeftHand" : "RightHand";
-        const hand = ModAPI.GetCharacterBody(character, handBodyName) as CS.Px5.Unity.PxRigidBody | null;
-        let forward = cam ? cam.transform.forward : this.bindTo.transform.forward;
-        let up = cam ? cam.transform.up : Vec3.up;
-
-        let position: CS.UnityEngine.Vector3;
-        if (hand) {
-            position = hand.worldCenterOfMass;
-            forward = hand.transform.forward;
-            up = hand.transform.up;
-        } else {
-            const torso = ModAPI.GetCharacterBody(character, "Torso");
-            const basePos = torso ? torso.worldCenterOfMass : this.bindTo.transform.position;
-            const sideOffset = Vec3.op_Multiply(side, isLeft ? -this.repulsorFallbackSideOffset : this.repulsorFallbackSideOffset);
-            position = Vec3.op_Addition(basePos, sideOffset);
-        }
-
-        position = Vec3.op_Addition(position, Vec3.op_Multiply(forward, this.repulsorForwardOffset));
-        position = Vec3.op_Addition(
-            position,
-            Vec3.op_Multiply(side, isLeft ? -this.repulsorOutwardOffset : this.repulsorOutwardOffset)
-        );
-        return {
-            position,
-            rotation: Quat.LookRotation(forward, up),
-            forward,
+    private bindAbilities(): void {
+        if (!this.proxy.GetComponent(AbilitySetType)) return;
+        this.abilities = API.BindAbilities(this.proxy);
+        const canBegin = (cast: VX.Mod.AbilityCast) => this.canControl() && this.isDesktop()
+            && cast.Caster != null
+            && cast.Caster.GetInstanceID() === this.proxy.context.character?.GetInstanceID();
+        const stopFlight = (cast: VX.Mod.AbilityCast) => {
+            if (this.flightCast?.Id !== cast.Id) return;
+            this.flightCast = null;
+            this.presentDesktopMode();
         };
-    }
-
-    private updateAbilityRockets(character: VX.Entity.EntityCharacter | null): void {
-        const abilityLPressed = this.input.GetAbilityLInput() > 0.5;
-        const abilityRPressed = this.input.GetAbilityRInput() > 0.5;
-
-        if (character != null) {
-            if (abilityLPressed && !this.wasAbilityLPressed) {
-                this.fireShoulderRocket(character, true);
-            }
-
-            if (abilityRPressed && !this.wasAbilityRPressed) {
-                this.fireShoulderRocket(character, false);
-            }
-        }
-
-        this.wasAbilityLPressed = abilityLPressed;
-        this.wasAbilityRPressed = abilityRPressed;
-    }
-
-    private fireShoulderRocket(character: VX.Entity.EntityCharacter, isLeft: boolean): void {
-        const launcher = this.ensureRocketLauncher(isLeft);
-        if (!launcher || !launcher.weapon) {
-            return;
-        }
-
-        const pose = this.getShoulderRocketPose(character, isLeft);
-        this.syncHiddenWeapon(launcher, pose.position, pose.rotation);
-        this.fireRocketLauncher(launcher);
-    }
-
-    private ensureRocketLauncher(isLeft: boolean): HiddenWeaponCache | null {
-        const existing = isLeft ? this.leftRocketLauncher : this.rightRocketLauncher;
-        if (existing) {
-            return existing;
-        }
-
-        const cache = this.createHiddenWeapon(this.rocketLauncherItemKey, this.rocketAmmo, "rocket launcher");
-        if (!cache) {
-            return null;
-        }
-
-        if (isLeft) {
-            this.leftRocketLauncher = cache;
-        } else {
-            this.rightRocketLauncher = cache;
-        }
-        return cache;
-    }
-
-    private fireRocketLauncher(cache: HiddenWeaponCache): void {
-        if (!cache.weapon) {
-            return;
-        }
-
-        this.setWeaponAmmo(cache.weapon, this.rocketAmmo);
-        const weaponView = cache.weapon as any;
-        if (weaponView.ForceFire) {
-            weaponView.ForceFire();
-            this.enforceHiddenWeaponState(cache);
-            return;
-        }
-
-        if (weaponView.FireOnce) {
-            weaponView.FireOnce();
-            this.enforceHiddenWeaponState(cache);
-            return;
-        }
-
-        ModAPI.SetWeaponTriggerPressed(cache.weapon, true);
-        ModAPI.SetWeaponTriggerPressed(cache.weapon, false);
-        this.enforceHiddenWeaponState(cache);
-    }
-
-    private keepHiddenWeaponsHidden(): void {
-        this.enforceHiddenWeaponState(this.leftRocketLauncher);
-        this.enforceHiddenWeaponState(this.rightRocketLauncher);
-        this.enforceHiddenWeaponState(this.leftRepulsorGun);
-        this.enforceHiddenWeaponState(this.rightRepulsorGun);
-    }
-
-    private enforceHiddenWeaponState(cache: HiddenWeaponCache | null): void {
-        if (!cache || !cache.gameObject) {
-            return;
-        }
-
-        if (cache.entity) {
-            ModAPI.SetEntityPinned(cache.entity, true);
-            ModAPI.SetEntityGravityEnabled(cache.entity, false);
-            ModAPI.SetEntityVisible(cache.entity, false);
-            this.disableHiddenWeaponPhysics(cache.entity);
-        }
-
-        const renderers = cache.gameObject.GetComponentsInChildren(RendererType, true);
-        for (let i = 0; i < renderers.Length; i++) {
-            const renderer = renderers.get_Item(i) as CS.UnityEngine.Renderer | null;
-            if (renderer) {
-                renderer.enabled = false;
-            }
-        }
-    }
-
-    private getShoulderRocketPose(
-        character: VX.Entity.EntityCharacter,
-        isLeft: boolean
-    ): { position: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion; forward: CS.UnityEngine.Vector3 } {
-        const cam = ModAPI.GetMainCamera();
-        const forward = cam ? cam.transform.forward : this.bindTo.transform.forward;
-        const up = cam ? cam.transform.up : Vec3.up;
-        const side = cam ? cam.transform.right : this.bindTo.transform.right;
-        const shoulderBodyName = isLeft ? "LeftArmUp" : "RightArmUp";
-        const shoulder = ModAPI.GetCharacterBody(character, shoulderBodyName);
-
-        let position: CS.UnityEngine.Vector3;
-        if (shoulder) {
-            position = shoulder.worldCenterOfMass;
-        } else {
-            position = this.getFallbackShoulderPosition(character, isLeft);
-        }
-
-        position = Vec3.op_Addition(position, Vec3.op_Multiply(forward, this.rocketSpawnForwardOffset));
-        position = Vec3.op_Addition(position, Vec3.op_Multiply(up, this.rocketSpawnUpOffset));
-        position = Vec3.op_Addition(
-            position,
-            Vec3.op_Multiply(side, isLeft ? -this.rocketSpawnOutwardOffset : this.rocketSpawnOutwardOffset)
-        );
-        return {
-            position,
-            rotation: Quat.LookRotation(forward, up),
-            forward,
+        this.abilities.Bind("flight", {
+            canBegin,
+            onBegin: cast => {
+                if (!canBegin(cast)) { cast.Cancel("InputUnavailable"); return; }
+                this.prepareDesktopInput();
+                this.flightCast = cast;
+                this.presentDesktopMode();
+            },
+            onEnd: stopFlight,
+            onCancel: stopFlight,
+        });
+        const stopRepulsor = (cast: VX.Mod.AbilityCast) => {
+            if (this.repulsorCast?.Id !== cast.Id) return;
+            this.repulsorCast = null;
+            const hand = this.hands[cast.Hand === VX.Mod.AbilityHand.Left ? 0 : 1];
+            hand.triggerHeld = false;
+            hand.charge = 0;
+            this.presentDesktopMode();
         };
+        this.abilities.Bind("repulsor", {
+            canBegin: cast => canBegin(cast) && !this.repulsorCast,
+            onBegin: cast => {
+                if (!canBegin(cast) || this.repulsorCast) { cast.Cancel("InputUnavailable"); return; }
+                this.prepareDesktopInput();
+                this.repulsorCast = cast;
+                this.hands[cast.Hand === VX.Mod.AbilityHand.Left ? 0 : 1].triggerHeld = true;
+                this.presentDesktopMode();
+            },
+            onCommit: cast => {
+                if (this.repulsorCast?.Id !== cast.Id || !canBegin(cast)) return;
+                const left = cast.Hand === VX.Mod.AbilityHand.Left;
+                if (Math.max(cast.HeldSeconds, this.hands[left ? 0 : 1].charge) >= this.chargeSeconds)
+                    this.fire(cast.Caster, left, false);
+            },
+            onEnd: stopRepulsor,
+            onCancel: stopRepulsor,
+        });
+        this.abilities.Bind("rocket", {
+            canBegin: cast => canBegin(cast) && CS.UnityEngine.Time.time >= this.nextRocketTime,
+            onCommit: cast => {
+                if (!canBegin(cast) || CS.UnityEngine.Time.time < this.nextRocketTime) return;
+                this.prepareDesktopInput();
+                this.nextRocketTime = CS.UnityEngine.Time.time + 0.25;
+                this.fire(cast.Caster, cast.Hand === VX.Mod.AbilityHand.Left, true);
+            },
+        });
     }
 
-    private getFallbackShoulderPosition(character: VX.Entity.EntityCharacter, isLeft: boolean): CS.UnityEngine.Vector3 {
-        const torso = ModAPI.GetCharacterBody(character, "Torso");
-        const basePos = torso ? torso.worldCenterOfMass : this.bindTo.transform.position;
-        const cam = ModAPI.GetMainCamera();
-        const side = cam ? cam.transform.right : this.bindTo.transform.right;
-        const sideOffset = Vec3.op_Multiply(side, isLeft ? -this.rocketFallbackSideOffset : this.rocketFallbackSideOffset);
-        return Vec3.op_Addition(basePos, sideOffset);
+    private isDesktop(): boolean {
+        const character = this.proxy.context.character;
+        const state = character ? API.GetCharacterCurrentState(character) as unknown as
+            { GetType(): { Name: string } } | null : null;
+        return state?.GetType().Name === "FlatscreenViewControllingState";
     }
 
-    private isAirThrusterActive(character: VX.Entity.EntityCharacter): boolean {
-        if (ModAPI.IsCharacterGrounded(character)) {
-            return false;
-        }
-
-        return this.getCameraRelativeMove().sqrMagnitude > this.moveInputDeadZoneSqr;
+    private prepareDesktopInput(): void {
+        if (!this.hadControl || this.desktopMode !== true) this.cancelInput();
+        this.desktopMode = this.hadControl = true;
     }
 
-    private containsRigidbody(
-        rigidbodies: CS.System.Array$1<CS.Px5.Unity.PxRigidBody>,
-        target: CS.Px5.Unity.PxRigidBody | null
-    ): boolean {
-        if (!this.isValidRigidBody(target) || !rigidbodies) {
-            return false;
-        }
-
-        for (let i = 0; i < rigidbodies.Length; i++) {
-            const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
-            if (this.isValidRigidBody(rb) && rb === target) {
-                return true;
-            }
-        }
-
-        return false;
+    private desktopMask(): number {
+        let mask = this.flightCast?.IsActive ? 1 : 0;
+        for (const hand of this.hands) if (hand.triggerHeld) mask |= hand.left ? 2 : 4;
+        return mask;
     }
 
-    private isValidRigidBody(rb: CS.Px5.Unity.PxRigidBody | null): rb is CS.Px5.Unity.PxRigidBody {
-        return !!rb && rb.valid;
+    private presentDesktopMode(): void {
+        const mask = this.canControl() && this.isDesktop() ? this.desktopMask() : 0;
+        this.network?.publish(mask);
+        this.present(mask);
     }
 
-    private isFiniteScalar(value: number): boolean {
-        return value === value && value !== Number.POSITIVE_INFINITY && value !== Number.NEGATIVE_INFINITY;
+    private ensureNetwork(): void {
+        if (!this.network && this.proxy.context.isReady) this.network = new IronmanNetwork(this.proxy);
     }
 
-    private isFiniteVector(value: CS.UnityEngine.Vector3 | null): value is CS.UnityEngine.Vector3 {
-        return !!value && this.isFiniteScalar(value.x) && this.isFiniteScalar(value.y) && this.isFiniteScalar(value.z);
+    private canControl(): boolean {
+        const context = this.proxy.context;
+        return this.enabled && context.isReady && CS.UnityEngine.Time.timeScale > 0
+            && this.network?.ready === true && context.canReadInput
+            && context.character != null && !API.IsCharacterDead(context.character);
     }
 
-    private isValidAimPoint(origin: CS.UnityEngine.Vector3, point: CS.UnityEngine.Vector3 | null): point is CS.UnityEngine.Vector3 {
-        if (!this.isFiniteVector(origin) || !this.isFiniteVector(point)) {
-            return false;
-        }
-
-        return Vec3.Distance(origin, point) <= this.repulsorAimDistance + 1.0;
-    }
-
-    private safeDirection(direction: CS.UnityEngine.Vector3, fallback: CS.UnityEngine.Vector3): CS.UnityEngine.Vector3 {
-        if (this.isFiniteVector(direction) && direction.sqrMagnitude > 0.0001) {
-            return direction.normalized;
-        }
-
-        if (this.isFiniteVector(fallback) && fallback.sqrMagnitude > 0.0001) {
-            return fallback.normalized;
-        }
-
-        return Vec3.forward;
-    }
-
-    private setContinuousSoundState(soundEvent: CS.Sonity.SoundEvent | null, active: boolean): void {
-        if (soundEvent == null) {
+    private update(dt: number): void {
+        this.ensureNetwork();
+        this.network?.update();
+        const character = this.proxy.context.character;
+        if (!this.enabled || !character || !this.network?.ready || API.IsCharacterDead(character)) {
+            this.cancelInput();
+            this.network?.publish(0);
+            this.present(0);
             return;
         }
+        let mask = 0;
+        if (this.canControl()) {
+            const desktop = this.isDesktop();
+            if (!this.hadControl || desktop !== this.desktopMode) this.cancelInput();
+            this.desktopMode = desktop;
+            this.hadControl = true;
+            if (desktop) {
+                if (this.repulsorCast?.IsActive) {
+                    const hand = this.hands[this.repulsorCast.Hand === VX.Mod.AbilityHand.Left ? 0 : 1];
+                    hand.charge = Math.min(this.chargeSeconds, hand.charge + Math.max(0, dt));
+                }
+                mask = this.desktopMask();
+            } else {
+                if (!API.IsCharacterGrounded(character) && this.move().sqrMagnitude > 0.0001) mask |= 1;
+                for (const hand of this.hands) {
+                    const rocket = (hand.left ? this.input.GetAbilityLInput() : this.input.GetAbilityRInput()) > 0.5;
+                    if (rocket && !hand.rocketHeld) this.fire(character, hand.left, true);
+                    hand.rocketHeld = rocket;
+                    const pressed = (hand.left ? this.input.GetFireLInput() : this.input.GetFireRInput()) > 0.5;
+                    if (pressed) {
+                        hand.charge = Math.min(this.chargeSeconds, hand.charge + Math.max(0, dt));
+                        mask |= hand.left ? 2 : 4;
+                    } else {
+                        if (hand.triggerHeld && hand.charge >= this.chargeSeconds) this.fire(character, hand.left, false);
+                        hand.charge = 0;
+                    }
+                    hand.triggerHeld = pressed;
+                }
+            }
+            this.network.publish(mask);
+        } else {
+            this.cancelInput();
+            if (this.proxy.context.isLocalPlayer) this.network.publish(0);
+            else mask = this.network.mask;
+        }
+        this.present(mask);
+    }
 
+    private fire(character: VX.Entity.EntityCharacter, left: boolean, rocket: boolean): void {
+        if (!this.canControl()) return;
+        const desktop = this.isDesktop();
+        const pose = this.pose(character, left, rocket);
+        if (desktop) {
+            const view = this.view(character);
+            let point = V.op_Addition(view.position, V.op_Multiply(view.forward, 250));
+            let distance = 250;
+            const hits = CS.Px5.Unity.PxPhysics.RaycastAll(view.position, view.forward, distance,
+                VX.Engine.LayerMasksHelper.bulletHitLayerMask.value, CS.UnityEngine.QueryTriggerInteraction.Ignore);
+            for (let i = 0; i < hits.Length; i++) {
+                const hit = hits.get_Item(i) as CS.Px5.UnityExtensions.RaycastHit;
+                const body = hit.rigidbody ?? hit.collider?.attachedRigidbody;
+                if (!hit.collider || !Number.isFinite(hit.distance) || hit.distance <= 0 || hit.distance >= distance
+                    || !Number.isFinite(hit.point.x) || !Number.isFinite(hit.point.y) || !Number.isFinite(hit.point.z)
+                    || hit.collider.transform.IsChildOf(character.transform)
+                    || (body && (API.CharacterContainsRigidbody(character, body)
+                        || API.IsCharacterCarryingRigidbody(character, body)))) continue;
+                distance = hit.distance;
+                point = hit.point;
+            }
+            const direction = V.op_Subtraction(point, pose.position);
+            pose.forward = direction.sqrMagnitude > 0.0001 ? direction.normalized : view.forward;
+            pose.rotation = Q.LookRotation(pose.forward, view.up);
+        }
+        const options = new VX.Mod.ModProjectileOptions();
+        options.Position = pose.position;
+        options.Rotation = pose.rotation;
+        options.Velocity = V.op_Multiply(pose.forward, rocket ? this.rocketSpeed : this.repulsorSpeed);
+        API.SpawnProjectile(this.proxy, rocket ? "rocket" : "energy_bolt", options);
+        API.PlaySoundAt(rocket ? "Weapon_RocketLauncherShot" : "Weapon_PlasmaGun_Beam", pose.position);
+        const muzzle = API.PlayVFX(rocket ? "Gunshot_Smoke_Big" : "Lasergun_Smoke", pose.position);
+        if (muzzle) muzzle.transform.rotation = pose.rotation;
+        if (!desktop) API.VibrateXRController(left, rocket ? 0.65 : 0.4, 0.08);
+    }
+
+    private pose(character: VX.Entity.EntityCharacter, left: boolean, rocket: boolean):
+        { position: CS.UnityEngine.Vector3; forward: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion } {
+        const view = this.view(character);
+        if (this.proxy.context.canReadInput && this.isDesktop()) {
+            const position = V.op_Addition(view.position, V.op_Addition(
+                V.op_Multiply(view.forward, 0.6), V.op_Addition(
+                    V.op_Multiply(view.right, (left ? -1 : 1) * (rocket ? 0.4 : 0.22)),
+                    V.op_Multiply(view.up, rocket ? -0.1 : -0.25))));
+            return { position, forward: view.forward, rotation: Q.LookRotation(view.forward, view.up) };
+        }
+        const body = API.GetCharacterBody(character, rocket ? (left ? "LeftArmUp" : "RightArmUp") : (left ? "LeftHand" : "RightHand"));
+        // Repulsors leave the palm (+Z), not the fist/finger axis (+Y).
+        const forward = !rocket && body ? body.transform.forward : view.forward;
+        const up = !rocket && body ? body.transform.up : view.up;
+        let position = body ? body.worldCenterOfMass
+            : V.op_Addition(API.GetCharacterBody(character, "Torso")?.worldCenterOfMass ?? this.proxy.transform.position,
+                V.op_Multiply(view.right, left ? -0.45 : 0.45));
+        position = V.op_Addition(position, V.op_Multiply(forward, rocket ? 0.4 : 0.1));
+        if (rocket) {
+            position = V.op_Addition(position, V.op_Multiply(view.up, 0.28));
+            position = V.op_Addition(position, V.op_Multiply(view.right, left ? -0.14 : 0.14));
+        }
+        return { position, forward, rotation: Q.LookRotation(forward, up) };
+    }
+
+    private view(character: VX.Entity.EntityCharacter): CS.UnityEngine.Transform {
+        if (this.proxy.context.canReadInput) {
+            const camera = API.GetMainCamera();
+            if (camera) return camera.transform;
+        }
+        return API.GetCharacterBody(character, "Head")?.transform ?? this.proxy.transform;
+    }
+
+    private move(): CS.UnityEngine.Vector3 {
+        const value = this.input.GetMoveInput();
+        let move = new V(value.x, 0, value.y);
+        const camera = API.GetMainCamera();
+        if (camera) move = Q.op_Multiply(camera.transform.rotation, move);
+        move.y += this.input.GetJumpInput() * 1.5;
+        return move;
+    }
+
+    private fixedUpdate(dt: number): void {
+        const character = this.proxy.context.character;
+        if (!this.canControl() || !character) return;
+        const desktop = this.isDesktop();
+        if (desktop ? !this.flightCast?.IsActive : API.IsCharacterGrounded(character)) return;
+        const info = API.GetEntityNetworkInfo(character);
+        if (!info?.IsPhysicsReady || info.SimulationOwner !== info.OwnerPlayerId) return;
+        const move = desktop ? this.view(character).forward : this.move();
+        if (move.sqrMagnitude <= 0.0001) return;
+        const thrust = V.op_Multiply(move.normalized, 45 * dt * (1 + this.input.GetSprintInput() * 2));
+        const hip = API.GetCharacterBody(character, "Hip");
+        if (hip && hip.valid && !hip.isKinematic) hip.AddForce(thrust, ForceMode.VelocityChange);
+        API.AddCharacterMotion(character, thrust, ForceMode.VelocityChange);
+    }
+
+    private present(mask: number): void {
+        const character = this.proxy.context.character;
+        const thrust = (mask & 1) !== 0 && this.enabled;
+        this.sound(this.jetSound, this.proxy.transform, thrust);
+        for (let i = 0; i < 2; i++) {
+            const fx = this.footFX[i];
+            if (!this.isAlive(fx)) {
+                this.footFX[i] = null;
+                continue;
+            }
+            const foot = character ? API.GetCharacterBody(character, i === 0 ? "LeftFoot" : "RightFoot") : null;
+            const footReady = this.isAlive(foot) && foot.valid;
+            fx.gameObject.SetActive(thrust && footReady);
+            if (footReady) fx.SetPositionAndRotation(V.op_Addition(foot.worldCenterOfMass, new V(0, -0.24, 0)),
+                Q.LookRotation(V.down, V.forward));
+        }
+        for (const hand of this.hands) {
+            if (!this.isAlive(hand.glow)) {
+                hand.glow = null;
+                hand.emitter = null;
+            }
+            const charging = this.enabled && (mask & (hand.left ? 2 : 4)) !== 0 && character != null;
+            if (charging) {
+                this.ensureGlow(hand);
+                const pose = this.pose(character!, hand.left, false);
+                hand.emitter?.SetPositionAndRotation(pose.position, pose.rotation);
+                if (hand.emitter)
+                    hand.emitter.localScale = V.op_Multiply(V.one,
+                        this.hadControl ? 0.4 + 0.6 * hand.charge / this.chargeSeconds : 1);
+                if (!this.chargeSound) this.chargeSound = API.GetSoundEvent("Weapon_Energy_Charge");
+            }
+            if (hand.glow) hand.glow.SetActive(charging);
+            if (hand.emitter) this.sound(this.chargeSound, hand.emitter, charging);
+        }
+    }
+
+    private ensureGlow(hand: Hand): void {
+        if (this.isAlive(hand.glow)) {
+            hand.emitter = hand.glow.transform;
+            return;
+        }
+        const go = new CS.UnityEngine.GameObject("Ironman_PalmCharge_" + (hand.left ? "L" : "R"));
+        go.transform.SetParent(this.proxy.transform, false);
+        hand.glow = go;
+        hand.emitter = go.transform;
+        if (!this.isAlive(this.glowMaterial)) {
+            const shader = CS.UnityEngine.Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (!shader) { API.Log("Ironman: missing charge glow shader."); return; }
+            this.glowMaterial = new CS.UnityEngine.Material(shader);
+            this.glowMaterial.SetColor("_BaseColor", new CS.UnityEngine.Color(0.2, 1, 2, 1));
+        }
+        const line = go.AddComponent(LineType) as CS.UnityEngine.LineRenderer;
+        line.sharedMaterial = this.glowMaterial;
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.startWidth = line.endWidth = 0.015;
+        line.positionCount = 24;
+        for (let i = 0; i < 24; i++) {
+            const angle = i / 24 * Math.PI * 2;
+            line.SetPosition(i, new V(Math.cos(angle) * 0.065, Math.sin(angle) * 0.065, 0));
+        }
+    }
+
+    private sound(sound: CS.Sonity.SoundEvent | null, emitter: CS.UnityEngine.Transform, active: boolean): void {
+        if (!this.isAlive(sound) || !this.isAlive(emitter)) return;
         if (active) {
-            if (!ModAPI.IsSoundPlaying(soundEvent, this.bindTo.transform)) {
-                ModAPI.PlaySoundOnTransform(soundEvent, this.bindTo.transform);
-            }
-        } else {
-            ModAPI.StopSoundOnTransform(soundEvent, this.bindTo.transform);
+            if (!API.IsSoundPlaying(sound, emitter)) API.PlaySoundOnTransform(sound, emitter);
+        } else API.StopSoundOnTransform(sound, emitter);
+    }
+
+    private isAlive<T extends CS.UnityEngine.Object>(value: T | null): value is T {
+        // Puerts wrappers stay truthy after the native Unity object is destroyed.
+        return value != null && !UnityObject.op_Equality(value, null as never as CS.UnityEngine.Object);
+    }
+
+    private cancelInput(): void {
+        const flight = this.flightCast, repulsor = this.repulsorCast;
+        this.flightCast = this.repulsorCast = null;
+        flight?.Cancel("InputUnavailable");
+        repulsor?.Cancel("InputUnavailable");
+        this.hadControl = false;
+        for (const hand of this.hands) {
+            hand.rocketHeld = hand.triggerHeld = false;
+            hand.charge = 0;
         }
     }
 
-    private onDestroy(): void {
-        this.setContinuousSoundState(this.moveJetSound, false);
-        this.destroyHiddenWeapon(this.leftRocketLauncher);
-        this.destroyHiddenWeapon(this.rightRocketLauncher);
-        this.destroyRepulsor(this.leftRepulsorGun);
-        this.destroyRepulsor(this.rightRepulsorGun);
-        this.leftRocketLauncher = null;
-        this.rightRocketLauncher = null;
-        this.leftRepulsorGun = null;
-        this.rightRepulsorGun = null;
-        this.destroyThrusterFX(this.thrusterFX_L);
-        this.destroyThrusterFX(this.thrusterFX_R);
-        this.thrusterFX_L = null;
-        this.thrusterFX_R = null;
-        this.thrusterFX_L_Attached = false;
-        this.thrusterFX_R_Attached = false;
+    private disable(): void {
+        this.network?.publish(0);
+        this.enabled = false;
+        this.cancelInput();
+        this.present(0);
     }
 
-    private destroyRepulsor(cache: HiddenWeaponCache | null): void {
-        this.destroyHiddenWeapon(cache);
-    }
-
-    private destroyThrusterFX(thrusterFX: CS.UnityEngine.Transform | null): void {
-        if (thrusterFX && thrusterFX.gameObject) {
-            CS.UnityEngine.Object.Destroy(thrusterFX.gameObject);
+    private destroy(): void {
+        this.disable();
+        this.network?.dispose();
+        this.network = null;
+        this.abilities?.Dispose();
+        this.abilities = null;
+        this.input.Dispose();
+        for (const hand of this.hands) {
+            if (this.isAlive(hand.glow)) UnityObject.Destroy(hand.glow);
+            hand.glow = null;
+            hand.emitter = null;
         }
-    }
-
-    private destroyHiddenWeapon(cache: HiddenWeaponCache | null): void {
-        if (!cache) {
-            return;
-        }
-
-        this.releaseRepulsor(cache);
-        CS.UnityEngine.Object.Destroy(cache.gameObject);
+        if (this.isAlive(this.glowMaterial)) UnityObject.Destroy(this.glowMaterial);
+        this.glowMaterial = null;
     }
 }

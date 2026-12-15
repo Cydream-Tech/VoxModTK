@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Doctor Doom
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 2437950672396634745, guid: 9a5a6e742df11224e9259c7964515716,
       type: 3}
     itemType: 2
+  Projectiles: []

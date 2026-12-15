@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Spiderman
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 1403002046102417795, guid: 948bb6aa924e77d4baea5d6f0a0a243c,
       type: 3}
     itemType: 2
+  Projectiles: []

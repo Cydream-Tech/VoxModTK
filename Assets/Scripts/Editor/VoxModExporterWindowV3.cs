@@ -635,6 +635,21 @@ public class VoxModExporterWindowV3 : EditorWindow
             }
         }
 
+        if (manifest.Projectiles != null)
+        {
+            var names = new HashSet<string>();
+            foreach (var projectile in manifest.Projectiles)
+            {
+                if (string.IsNullOrWhiteSpace(projectile.name) || !names.Add(projectile.name)
+                    || projectile.prefab == null || !(projectile.defaultLifetime > 0)
+                    || projectile.prefab.GetComponent<VoxelPlayground.Entity.EntityPhysicBullet>() == null)
+                {
+                    errorMessage = $"Projectile '{projectile.name}' requires a unique name, positive lifetime and a prefab with EntityPhysicBullet on its root.";
+                    return false;
+                }
+            }
+        }
+
         exportFolderPath = Path.Combine(GetProjectRootAbsolutePath(), ExportRootFolderName, manifest.id);
         var prefabsFolderPath = Path.Combine(exportFolderPath, "prefabs");
         var scriptsFolderPath = Path.Combine(exportFolderPath, "script");
@@ -1008,6 +1023,15 @@ public class VoxModExporterWindowV3 : EditorWindow
             }
         }
 
+        if (manifest.Projectiles != null)
+        {
+            foreach (var projectile in manifest.Projectiles)
+            {
+                if (projectile.prefab != null && uniquePrefabIds.Add(projectile.prefab.GetInstanceID()))
+                    prefabs.Add(projectile.prefab);
+            }
+        }
+
         return prefabs;
     }
 
@@ -1041,6 +1065,7 @@ public class VoxModExporterWindowV3 : EditorWindow
                 errorMessage = "JsonPrefabSerializer returned false.";
                 return false;
             }
+            BladeTriggerExportCompatibility.Preserve(prefab, outputPath, serializationContext);
 
             return true;
         }
@@ -1292,6 +1317,20 @@ public class VoxModExporterWindowV3 : EditorWindow
             }
         }
 
+        var projectileExports = new List<ExportProjectileData>();
+        if (manifest.Projectiles != null)
+        {
+            foreach (var projectile in manifest.Projectiles)
+            {
+                projectileExports.Add(new ExportProjectileData
+                {
+                    name = projectile.name,
+                    prefabJson = TryGetPrefabJsonPath(projectile.prefab, prefabJsonPathMap),
+                    defaultLifetime = projectile.defaultLifetime
+                });
+            }
+        }
+
         return new ExportManifestData
         {
             author = manifest.author,
@@ -1300,8 +1339,11 @@ public class VoxModExporterWindowV3 : EditorWindow
             description = manifest.description,
             modVersion = manifest.modVersion,
             minimalMainGameVersion = manifest.minimalMainGameVersion,
+            dependencies = manifest.dependencies,
+            supportsMultiplayer = manifest.supportsMultiplayer,
             Scenes = sceneExports,
-            Items = itemExports
+            Items = itemExports,
+            Projectiles = projectileExports
         };
     }
 
@@ -2127,6 +2169,14 @@ public class VoxModExporterWindowV3 : EditorWindow
         public string iconPath;
     }
 
+    [Serializable]
+    public class ExportProjectileData
+    {
+        public string name;
+        public string prefabJson;
+        public float defaultLifetime;
+    }
+
     /// <summary>
     /// Export format manifest for JSON serialization
     /// </summary>
@@ -2139,8 +2189,11 @@ public class VoxModExporterWindowV3 : EditorWindow
         public string modName;
         public SemanticVersion modVersion;
         public SemanticVersion minimalMainGameVersion;
+        public List<ModDependencyData> dependencies;
+        public bool supportsMultiplayer;
         public List<ExportSceneData> Scenes;
         public List<ExportItemData> Items;
+        public List<ExportProjectileData> Projectiles;
     }
 
     #endregion

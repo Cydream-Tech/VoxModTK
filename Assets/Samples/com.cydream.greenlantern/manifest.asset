@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 0
   Scenes: []
   Items:
   - name: Green Lantern
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 2437950672396634745, guid: ec0412aa8bc43294d9116a567d6a82bf,
       type: 3}
     itemType: 2
+  Projectiles: []

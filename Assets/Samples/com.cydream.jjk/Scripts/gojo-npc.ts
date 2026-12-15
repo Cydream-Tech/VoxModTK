@@ -65,6 +65,11 @@ export class GojoNpc extends Gojo {
     }
 
     private updateCast(deltaTime: number): void {
+        // Scripted AI runs on the host only; other peers observe via the replicated cast.
+        if (!this.bindTo.context.isHost) {
+            return;
+        }
+
         if (this.phase === CastPhase.Cooldown) {
             this.phaseTime = Math.max(0, this.phaseTime - deltaTime);
             if (this.phaseTime > 0) {
@@ -74,8 +79,14 @@ export class GojoNpc extends Gojo {
         }
 
         const character = this.getCharacter();
-        const player = ModAPI.ControlledCharacter as VX.Entity.EntityCharacter | null;
-        if (!character || !this.isAlive(player) || player === character || ModAPI.PlayerHealth <= 0) {
+        if (!character) {
+            this.interruptCast();
+            return;
+        }
+
+        const selfPosition = this.bodyPosition(character, "Hip");
+        const player = this.findNearestPlayerTarget(character, selfPosition);
+        if (!player) {
             this.interruptCast();
             return;
         }
@@ -95,7 +106,6 @@ export class GojoNpc extends Gojo {
             return;
         }
 
-        const selfPosition = this.bodyPosition(character, "Hip");
         const targetPosition = this.bodyPosition(player, "Torso");
         const offset = Vec3.op_Subtraction(targetPosition, selfPosition);
         const planarDistance = Math.sqrt(offset.x * offset.x + offset.z * offset.z);
@@ -140,6 +150,28 @@ export class GojoNpc extends Gojo {
             this.phase = CastPhase.Cooldown;
             this.phaseTime = this.attackCooldown;
         }
+    }
+
+    private findNearestPlayerTarget(
+        self: VX.Entity.EntityCharacter,
+        selfPosition: CS.UnityEngine.Vector3
+    ): VX.Entity.EntityCharacter | null {
+        const all = ModAPI.GetAllCharacters();
+        let best: VX.Entity.EntityCharacter | null = null;
+        let bestDistanceSqr = Number.MAX_VALUE;
+        for (let i = 0; i < all.Length; i++) {
+            const candidate = all.get_Item(i) as VX.Entity.EntityCharacter | null;
+            if (!candidate || candidate === self
+                || !ModAPI.IsPlayerCharacter(candidate) || ModAPI.IsCharacterDead(candidate)) {
+                continue;
+            }
+            const delta = Vec3.op_Subtraction(this.bodyPosition(candidate, "Torso"), selfPosition);
+            if (delta.sqrMagnitude < bestDistanceSqr) {
+                bestDistanceSqr = delta.sqrMagnitude;
+                best = candidate;
+            }
+        }
+        return best;
     }
 
     private hasClearShot(

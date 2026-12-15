@@ -4,6 +4,8 @@
         "Shader Graphs/Flowing_Add",
         "Shader Graphs/Flowing_Alpha",
         "Shader Graphs/Flowing_Override",
+        "Shader Graphs/Fresnel",
+        "Shader Graphs/FresnelAdd",
         "Shader Graphs/ParticleNoiseTurbulence",
         "Shader Graphs/RimLight",
         "Shader Graphs/Texture_Add",
@@ -38,6 +40,14 @@
         {
             "shaderName": "Shader Graphs/Flowing_Override",
             "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Flowing_Override_d6660c7a"
+        },
+        {
+            "shaderName": "Shader Graphs/Fresnel",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_Fresnel_48293080"
+        },
+        {
+            "shaderName": "Shader Graphs/FresnelAdd",
+            "materialResourcePath": "ModRuntime/SupportedShaderMaterials/Shader_Graphs_FresnelAdd_4d2f86e0"
         },
         {
             "shaderName": "Shader Graphs/ParticleNoiseTurbulence",

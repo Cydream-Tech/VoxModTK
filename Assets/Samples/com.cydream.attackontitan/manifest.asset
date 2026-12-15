@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 4
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes:
   - name: Attack On Titan
     icon: {fileID: 21300000, guid: 19bac0eef2a6f4441accf64f6a75e534, type: 3}
@@ -53,3 +54,4 @@ MonoBehaviour:
     prefab: {fileID: 1403002046102417795, guid: aca55967783a60143ae9c0890886e382,
       type: 3}
     itemType: 1
+  Projectiles: []

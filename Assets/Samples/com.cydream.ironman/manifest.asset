@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Ironman
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 2437950672396634745, guid: e5e021e40b40a0345bb3134aab96c3f7,
       type: 3}
     itemType: 2
+  Projectiles: []

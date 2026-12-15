@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 3
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 0
   Scenes: []
   Items:
   - name: OmniMan
@@ -66,3 +67,14 @@ MonoBehaviour:
     prefab: {fileID: 7585522429046233314, guid: ab2ca606ae16b634f94a9186238706d6,
       type: 3}
     itemType: 1
+  - name: Viltrumite1
+    icon: {fileID: 21300000, guid: 30205239850eb5c419ece587e35aa120, type: 3}
+    prefab: {fileID: 2256525156130590415, guid: 2728f1e057eaa01428c8096cedbc1580,
+      type: 3}
+    itemType: 1
+  - name: Viltrumite2
+    icon: {fileID: 21300000, guid: c8c809323cfe162409c2bb275a9e156b, type: 3}
+    prefab: {fileID: 3569461540282749465, guid: 5f7595a0432b1a04d90e80690db55013,
+      type: 3}
+    itemType: 1
+  Projectiles: []

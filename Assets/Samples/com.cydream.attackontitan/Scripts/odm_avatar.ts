@@ -1,17 +1,17 @@
+import { OdmNetwork, OdmRope, resolveOdmAnchor } from "./odm-network";
+
 const Vec3 = CS.UnityEngine.Vector3;
 const Quat = CS.UnityEngine.Quaternion;
 const Color = CS.UnityEngine.Color;
 const Mathf = CS.UnityEngine.Mathf;
 const ForceMode = CS.UnityEngine.ForceMode;
 const QueryTriggerInteraction = CS.UnityEngine.QueryTriggerInteraction;
-const ConfigurableJointMotion = CS.UnityEngine.ConfigurableJointMotion;
 const LayerMasksHelper = VX.Engine.LayerMasksHelper;
 const PxPhysics = CS.Px5.Unity.PxPhysics;
 const Giz = VX.Utility.Giz;
 const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
 const ModAPI = VX.Mod.ModAPI;
 
-const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
 const LineRendererType = puerts.$typeof(CS.UnityEngine.LineRenderer);
 
 type HandKey = "left" | "right";
@@ -26,9 +26,10 @@ interface HandState {
     prevControllerLocalPos: CS.UnityEngine.Vector3 | null;
     ropeLength: number;
     joint: CS.Px5.Unity.PxD6Joint | null;
+    rope: OdmRope | null;
     jointBody: CS.Px5.Unity.PxRigidBody | null;
     lineRenderer: CS.UnityEngine.LineRenderer;
-    savedDrags: number[] | null;
+    stopPullDistance: number;
     pendingReelInertiaClear: boolean;
     hadStrongReelPullLastFrame: boolean;
     wasAbilityBoostActive: boolean;
@@ -41,14 +42,15 @@ interface HandState {
 }
 
 export class OdmAvatar {
-    private readonly odmSwordItemKey = "Items/MeleeWeapons/ODM";  // js:com.cydream.attackontitan/ODM
     private bindTo: VX.Mod.JsComponentProxy;
-    private character: VX.Entity.EntityCharacter | null;
     private input: VX.Mod.ModAPI.Input;
+    private network: OdmNetwork | null = null;
+    private hadControl = false;
+    private savedDrags: { body: CS.Px5.Unity.PxRigidBody; drag: number }[] | null = null;
+    private grappleCharacter: VX.Entity.EntityCharacter | null = null;
 
     private readonly shotDistance = 200.0;
     private readonly shotRadius = 0.5;
-    private stopPullDistance = 0.8;
     private readonly reelSpeedMultiplier = 8.0;
     private readonly abilityPullSpeed = 18.0;
     private readonly reelPullInertiaClearThreshold = 0.04;
@@ -65,12 +67,13 @@ export class OdmAvatar {
     private smokeParticles: CS.UnityEngine.ParticleSystem | null = null;
     private moveJetSoundActive = false;
     private reelRopeSoundActive = false;
+    private smokeRate = 0;
 
     constructor(bindTo: VX.Mod.JsComponentProxy) {
         this.bindTo = bindTo;
-        this.character = bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
         this.input = new VX.Mod.ModAPI.Input();
         this.readProperties();
+        this.setSmokeRate(0);
         this.hands = [
             this.createHandState("left", true),
             this.createHandState("right", false),
@@ -79,8 +82,8 @@ export class OdmAvatar {
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
         this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
         this.bindTo.onStart = () => this.onStart();
+        this.bindTo.onDisable = () => this.cancel();
         this.bindTo.onDestroy = () => this.onDestroy();
-        CS.UnityEngine.Debug.LogError("ODM ctor " + this.bindTo.transform.name);
     }
 
     private createHandState(key: HandKey, isLeft: boolean): HandState {
@@ -94,9 +97,10 @@ export class OdmAvatar {
             prevControllerLocalPos: null,
             ropeLength: 0,
             joint: null,
+            rope: null,
             jointBody: null,
             lineRenderer: this.createLineRenderer(`odm-rope-${key}`, isLeft),
-            savedDrags: null,
+            stopPullDistance: 0.8,
             pendingReelInertiaClear: false,
             hadStrongReelPullLastFrame: false,
             wasAbilityBoostActive: false,
@@ -109,23 +113,22 @@ export class OdmAvatar {
     }
 
     private onStart(): void {
-        CS.UnityEngine.Debug.LogError("ODM onStart " + this.bindTo.transform.name);
+        this.network = new OdmNetwork(this.bindTo, rope => this.presentRemoteShot(rope));
+        this.attachSmoke();
+    }
 
+    private attachSmoke(): void {
+        const character = this.getCharacter();
+        if (!character) return;
         if (this.smokeParticles) {
-            const hip = ModAPI.GetCharacterBody(ModAPI.ControlledCharacter, "Hip");
-            if (this.isValidRigidBody(hip)) {
+            const hip = ModAPI.GetCharacterBody(character, "Hip");
+            if (this.isValidRigidBody(hip) && this.smokeParticles.transform.parent !== hip.transform) {
                 this.smokeParticles.transform.SetParent(hip.transform);
                 this.smokeParticles.transform.localPosition = Vec3.zero;
                 this.smokeParticles.transform.localRotation = Quat.identity;
                 this.smokeParticles.transform.localScale = Vec3.one;
-                CS.UnityEngine.Debug.LogError("hip is valid " + hip.name + ", and smokeParticles is valid " + this.smokeParticles.name);
-            } else {
-                CS.UnityEngine.Debug.LogError("hip is not valid");
             }
-        } else {
-            CS.UnityEngine.Debug.LogError("smokeParticles is not valid");
         }
-
     }
 
     private readProperties(): void {
@@ -168,10 +171,12 @@ export class OdmAvatar {
     }
 
     private onDestroy(): void {
-        CS.UnityEngine.Debug.LogError("ODM onDestroy " + this.bindTo.transform.name);
+        this.cancel();
+        this.network?.dispose();
+        this.network = null;
         for (const hand of this.hands) {
-            this.releaseHand(hand);
             if (hand.lineRenderer) {
+                if (hand.lineRenderer.material) CS.UnityEngine.Object.Destroy(hand.lineRenderer.material);
                 CS.UnityEngine.Object.Destroy(hand.lineRenderer.gameObject);
             }
         }
@@ -188,19 +193,29 @@ export class OdmAvatar {
     }
 
     private onUpdate(_deltaTime: number): void {
+        this.network?.update();
+        this.attachSmoke();
         const character = this.getCharacter();
-        if (!character) {
-            this.onCharacterLost();
+        if (!character || !this.canControl(character)) {
+            if (this.hadControl) this.cancel();
+            this.updateRemote(_deltaTime);
             return;
         }
+        this.hadControl = true;
 
         for (const hand of this.hands) {
             const shotPose = this.getShotPose(hand.isLeft);
+            const shotPosition = this.getHandRbPosition(hand.isLeft) ?? shotPose.position;
 
             if (hand.isGrappling) {
-                this.updateActiveGrapple(character, hand, shotPose.position);
-                if (!this.tickFireAnimation(hand, _deltaTime, shotPose.position)) {
-                    this.updateRopeRenderer(hand, shotPose.position);
+                if (!hand.rope || !this.network?.getJoint(hand.rope)) {
+                    this.releaseHand(hand);
+                    continue;
+                }
+                if (hand.joint?.enabled && hand.joint.valid)
+                    this.updateActiveGrapple(character, hand, shotPosition);
+                if (!this.tickFireAnimation(hand, _deltaTime, shotPosition)) {
+                    this.updateRopeRenderer(hand, shotPosition);
                 }
             } else {
                 hand.hadStrongReelPullLastFrame = false;
@@ -228,14 +243,14 @@ export class OdmAvatar {
 
     private onFixedUpdate(_deltaTime: number): void {
         const character = this.getCharacter();
-        if (!character) {
-            this.onCharacterLost();
+        if (!character || !this.canControl(character)) {
+            if (this.hadControl) this.cancel();
             return;
         }
 
         let anyAbilityActive = false;
         for (const hand of this.hands) {
-            if (!hand.isGrappling) {
+            if (!hand.isGrappling || !hand.joint?.enabled || !hand.joint.valid) {
                 hand.wasAbilityBoostActive = false;
                 continue;
             }
@@ -282,9 +297,8 @@ export class OdmAvatar {
         this.applySwingAssist(character);
     }
 
-    private onCharacterLost(): void {
-        // If we lose control (character becomes null / not ControlledCharacter), we still need to
-        // explicitly stop any continuous sounds that were started on this transform.
+    private cancel(): void {
+        // Cached bodies must be restored even after the live context loses its character.
         if (this.moveJetSoundActive) {
             this.stopContinuousSound(this.moveJetSound);
             this.moveJetSoundActive = false;
@@ -294,25 +308,58 @@ export class OdmAvatar {
             this.reelRopeSoundActive = false;
         }
 
-        // Also reset/cleanup any active grapple visuals/physics so they don't linger.
         for (const hand of this.hands) {
-            if (hand.isGrappling || hand.fireAnimElapsed >= 0 || hand.lineRenderer.enabled) {
-                this.releaseHand(hand);
-            } else {
-                hand.reelSoundActive = false;
-                this.hideRopeRenderer(hand);
-            }
+            this.releaseHand(hand);
+            hand.firePressedLastFrame = false;
         }
+        this.restoreGrappleDrags();
+        this.setSmokeRate(0);
+        this.network?.disable();
+        this.hadControl = false;
     }
 
     private getCharacter(): VX.Entity.EntityCharacter | null {
-        if (!this.character) {
-            this.character = this.bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;;
+        return this.bindTo.context.character;
+    }
+
+    private canControl(character: VX.Entity.EntityCharacter): boolean {
+        return this.bindTo.isActiveAndEnabled && this.bindTo.context.canReadInput
+            && this.network?.ready === true && !ModAPI.IsCharacterDead(character);
+    }
+
+    private updateRemote(dt: number): void {
+        const character = this.getCharacter();
+        const visible = !!character && this.bindTo.context.isReady && !ModAPI.IsCharacterDead(character);
+        for (const hand of this.hands) {
+            const rope = visible ? this.network?.records.find(rope => rope.hand === (hand.isLeft ? 0 : 1)) : null;
+            const point = rope ? resolveOdmAnchor(rope) : null;
+            const start = this.getHandRbPosition(hand.isLeft);
+            if (!rope || !point || !start) {
+                hand.rope = null;
+                hand.fireAnimElapsed = -1;
+                this.hideRopeRenderer(hand);
+                continue;
+            }
+            hand.rope = rope;
+            hand.grappleHitPoint = point;
+            if (!this.tickFireAnimation(hand, dt, start)) this.updateRopeRenderer(hand, start);
         }
-        if (this.character != ModAPI.ControlledCharacter) {
-            return null;
-        }
-        return this.character;
+        const fx = visible ? this.network?.presentation : null;
+        this.moveJetSoundActive = this.setContinuousSoundState(this.moveJetSound, fx?.jet ?? false, this.moveJetSoundActive);
+        this.reelRopeSoundActive = this.setContinuousSoundState(this.reelRopeSound, fx?.reel ?? false, this.reelRopeSoundActive);
+        this.setSmokeRate(fx?.smoke ?? 0);
+    }
+
+    private presentRemoteShot(rope: OdmRope): void {
+        const hand = this.hands[rope.hand];
+        const start = this.getHandRbPosition(hand.isLeft);
+        const point = resolveOdmAnchor(rope);
+        if (!start || !point) return;
+        hand.rope = rope;
+        hand.grappleHitPoint = point;
+        this.startFireAnimation(hand, start, point);
+        if (this.hookShotSound) ModAPI.PlaySoundAtPosition(this.hookShotSound, this.bindTo.transform, point);
+        ModAPI.PlayBulletHitSound(rope.material, point);
     }
 
     private getFireInput(isLeft: boolean): number {
@@ -320,14 +367,16 @@ export class OdmAvatar {
     }
 
     private getAbilityInput(isLeft: boolean): number {
+        const controller = this.getControllerTransform(isLeft);
+        if ((!controller || !controller.gameObject.activeInHierarchy) && this.input.GetAbilityRInput() > 0.5) return 1;
         return isLeft ? this.input.GetAbilityLInput() : this.input.GetAbilityRInput();
     }
 
     private getShotPose(isLeft: boolean): { position: CS.UnityEngine.Vector3; forward: CS.UnityEngine.Vector3; rotation: CS.UnityEngine.Quaternion } {
         const controller = this.getControllerTransform(isLeft);
         const cam = ModAPI.GetMainCamera();
-        if (controller) {
-            const controllerForward = controller.gameObject.activeInHierarchy ? controller.forward : (cam ? cam.transform.forward : this.bindTo.transform.forward);
+        if (controller && controller.gameObject.activeInHierarchy) {
+            const controllerForward = controller.forward;
             const safeForward = this.safeDirection(controllerForward, this.bindTo.transform.forward);
             return {
                 position: this.getHandRbPosition(isLeft) ?? controller.position,
@@ -336,9 +385,10 @@ export class OdmAvatar {
             };
         }
 
-        const fallbackForward = this.safeDirection(cam ? cam.transform.forward : this.bindTo.transform.forward, Vec3.forward);
+        const ray = cam ? cam.ViewportPointToRay(new Vec3(0.5, 0.5, 0)) : null;
+        const fallbackForward = this.safeDirection(ray ? ray.direction : this.bindTo.transform.forward, Vec3.forward);
         return {
-            position: this.bindTo.transform.position,
+            position: ray ? ray.origin : this.bindTo.transform.position,
             forward: fallbackForward,
             rotation: Quat.LookRotation(fallbackForward, Vec3.up),
         };
@@ -516,10 +566,19 @@ export class OdmAvatar {
     }
 
     private tryStartGrapple(character: VX.Entity.EntityCharacter, hand: HandState): void {
-        if (!hand.rayHitInfo) {
+        if (!this.canControl(character) || hand.isGrappling || !hand.rayHitInfo || !this.network) {
             return;
         }
 
+        const hit = hand.rayHitInfo;
+        const rope = this.network.create(hand.isLeft ? 0 : 1, hit.rigidbody, hand.grappleHitPoint,
+            this.getBulletHitMaterialId(hit, hand.grappleHitPoint));
+        if (!rope) return;
+        hand.rope = rope;
+        hand.joint = this.network.getJoint(rope);
+        hand.jointBody = ModAPI.GetCharacterBody(character, "LocoBall");
+        hand.ropeLength = rope.length;
+        hand.stopPullDistance = this.isValidRigidBody(hit.rigidbody) && !hit.rigidbody.isKinematic ? 0.3 : 0.8;
         const shotPose = this.getShotPose(hand.isLeft);
         hand.isGrappling = true;
         ModAPI.SetCharacterHanging(character, hand.isGrappling);
@@ -527,10 +586,14 @@ export class OdmAvatar {
         hand.hadStrongReelPullLastFrame = false;
         hand.wasAbilityBoostActive = false;
         hand.prevControllerLocalPos = null;
-        this.setGrappleDrags(character, hand);
-        this.attachJoint(character, hand, hand.rayHitInfo);
-        this.startFireAnimation(hand, shotPose.position, hand.grappleHitPoint);
-        this.playHookShot(hand.rayHitInfo, hand.grappleHitPoint);
+        this.setGrappleDrags(character);
+        this.grappleCharacter = character;
+        this.startFireAnimation(hand, this.getHandRbPosition(hand.isLeft) ?? shotPose.position, hand.grappleHitPoint);
+        this.playHookShot(hit, hand.grappleHitPoint);
+        this.hadControl = true;
+        this.network.open(rope, () => {
+            if (hand.rope?.id === rope.id) this.releaseHand(hand, false);
+        });
     }
 
     private updateActiveGrapple(
@@ -567,7 +630,7 @@ export class OdmAvatar {
 
     private getControllerPullDelta(hand: HandState): CS.UnityEngine.Vector3 {
         const controller = this.getControllerTransform(hand.isLeft);
-        if (!controller) {
+        if (!controller || !controller.gameObject.activeInHierarchy) {
             hand.prevControllerLocalPos = null;
             return Vec3.zero;
         }
@@ -596,11 +659,12 @@ export class OdmAvatar {
 
         hand.ropeLength = Mathf.Min(hand.ropeLength, dist);
         hand.ropeLength -= pullInput * this.reelSpeedMultiplier;
-        hand.ropeLength = Mathf.Max(hand.ropeLength, this.stopPullDistance);
+        hand.ropeLength = Mathf.Max(hand.ropeLength, hand.stopPullDistance);
 
         const lim = hand.joint.linearLimit;
         lim.limit = Mathf.Max(hand.ropeLength, 0.01);
         hand.joint.linearLimit = lim;
+        if (hand.rope) hand.rope.length = lim.limit;
 
         Giz.DrawRay(shotPos, Vec3.op_Multiply(Vec3.op_Subtraction(anchorPos, shotPos).normalized, pullInput * this.reelSpeedMultiplier), Color.yellow);
         if (Giz.show) {
@@ -617,7 +681,7 @@ export class OdmAvatar {
         const torsoPos = this.getBodyJointPos(character, hand);
         const toAnchor = Vec3.op_Subtraction(anchorPos, torsoPos);
         const dist = toAnchor.magnitude;
-        if (dist <= this.stopPullDistance) {
+        if (dist <= hand.stopPullDistance) {
             return;
         }
 
@@ -632,11 +696,12 @@ export class OdmAvatar {
             rb.AddForce(Vec3.op_Multiply(pullDir, this.abilityPullSpeed), ForceMode.Acceleration);
         }
 
-        hand.ropeLength = Mathf.Max(hand.ropeLength - this.abilityPullSpeed * CS.UnityEngine.Time.fixedDeltaTime, this.stopPullDistance);
+        hand.ropeLength = Mathf.Max(hand.ropeLength - this.abilityPullSpeed * CS.UnityEngine.Time.fixedDeltaTime, hand.stopPullDistance);
         if (hand.joint) {
             const lim = hand.joint.linearLimit;
             lim.limit = Mathf.Max(hand.ropeLength, 0.01);
             hand.joint.linearLimit = lim;
+            if (hand.rope) hand.rope.length = lim.limit;
         }
     }
 
@@ -663,12 +728,7 @@ export class OdmAvatar {
             move = Vec3.zero;
         }
 
-        if (this.smokeParticles) {
-            const ps = this.smokeParticles; // UnityEngine.ParticleSystem
-            const em = ps.emission;
-            if (em)
-                em.rateOverTimeMultiplier = move.magnitude * 25;
-        }
+        this.setSmokeRate(Math.round(Math.min(1, move.magnitude) * 25));
 
         if (move.sqrMagnitude <= 0.0001) {
             return;
@@ -699,52 +759,6 @@ export class OdmAvatar {
         return this.isValidRigidBody(mainRb) ? mainRb.transform.position : this.bindTo.transform.position;
     }
 
-    private attachJoint(
-        character: VX.Entity.EntityCharacter,
-        hand: HandState,
-        hit: CS.Px5.UnityExtensions.RaycastHit
-    ): void {
-        const hitRb = this.isValidRigidBody(hit.rigidbody) ? hit.rigidbody : null;
-        this.stopPullDistance = hitRb && !hitRb.isKinematic ? 0.3 : 0.8;
-        const joint = ModAPI.AttachJointToCharacter(character, hitRb as CS.Px5.Unity.PxRigidBody);
-        if (!joint) {
-            return;
-        }
-
-        // Use the joint's own transform position (anchor = zero) so that the initial
-        // ropeLength is consistent with what getBodyJointPos will measure every frame,
-        // preventing an immediate Mathf.Min shrink on the first update tick.
-        hand.ropeLength = Vec3.Distance(joint.transform.position, hand.grappleHitPoint);
-
-        joint.autoConfigureConnectedAnchor = false;
-        joint.enableCollision = true;
-        joint.connectedBody = hitRb as CS.Px5.Unity.PxRigidBody;
-        joint.connectedAnchor = hitRb
-            ? hitRb.transform.InverseTransformPoint(hand.grappleHitPoint)
-            : hand.grappleHitPoint;
-        joint.anchor = Vec3.zero;
-
-        joint.xMotion = ConfigurableJointMotion.Limited;
-        joint.yMotion = ConfigurableJointMotion.Limited;
-        joint.zMotion = ConfigurableJointMotion.Limited;
-        joint.angularXMotion = ConfigurableJointMotion.Free;
-        joint.angularYMotion = ConfigurableJointMotion.Free;
-        joint.angularZMotion = ConfigurableJointMotion.Free;
-
-        const linearLimit = joint.linearLimit;
-        linearLimit.limit = hand.ropeLength;
-        linearLimit.bounciness = 0;
-        linearLimit.contactDistance = 0;
-        joint.linearLimit = linearLimit;
-
-        const spring = joint.linearLimitSpring;
-        spring.spring = 50000;
-        spring.damper = 500;
-        joint.linearLimitSpring = spring;
-
-        hand.joint = joint;
-        hand.jointBody = ModAPI.GetEntityMainRigidbody(character);
-    }
     private getAnchorWorldPos(hand: HandState): CS.UnityEngine.Vector3 {
         if (hand.joint) {
             const connectedBody = hand.joint.connectedBody;
@@ -754,7 +768,7 @@ export class OdmAvatar {
             }
             return connectedAnchor;
         }
-        return hand.grappleHitPoint;
+        return hand.rope ? resolveOdmAnchor(hand.rope) ?? hand.grappleHitPoint : hand.grappleHitPoint;
     }
 
     private updateRopeRenderer(hand: HandState, shotPosition: CS.UnityEngine.Vector3): void {
@@ -771,38 +785,29 @@ export class OdmAvatar {
         }
     }
 
-    private setGrappleDrags(character: VX.Entity.EntityCharacter, hand: HandState): void {
+    private setGrappleDrags(character: VX.Entity.EntityCharacter): void {
+        if (this.savedDrags) return;
         const rigidbodies = ModAPI.GetEntityRigidbodies(character);
-        hand.savedDrags = new Array<number>(rigidbodies.Length);
+        this.savedDrags = [];
 
         for (let i = 0; i < rigidbodies.Length; i++) {
             const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
             if (!this.isValidRigidBody(rb)) {
-                hand.savedDrags[i] = 0;
                 continue;
             }
 
-            hand.savedDrags[i] = rb.drag;
+            this.savedDrags.push({ body: rb, drag: rb.drag });
             rb.drag = 0.2;
         }
     }
 
-    private restoreGrappleDrags(character: VX.Entity.EntityCharacter, hand: HandState): void {
-        if (!hand.savedDrags) {
+    private restoreGrappleDrags(): void {
+        if (!this.savedDrags) {
             return;
         }
 
-        const rigidbodies = ModAPI.GetEntityRigidbodies(character);
-        for (let i = 0; i < rigidbodies.Length && i < hand.savedDrags.length; i++) {
-            const rb = rigidbodies.get_Item(i) as CS.Px5.Unity.PxRigidBody | null;
-            if (!this.isValidRigidBody(rb)) {
-                continue;
-            }
-
-            rb.drag = hand.savedDrags[i];
-        }
-
-        hand.savedDrags = null;
+        for (const saved of this.savedDrags) if (this.isValidRigidBody(saved.body)) saved.body.drag = saved.drag;
+        this.savedDrags = null;
     }
 
     private clearCharacterInertia(character: VX.Entity.EntityCharacter): void {
@@ -834,6 +839,12 @@ export class OdmAvatar {
 
         this.moveJetSoundActive = this.setContinuousSoundState(this.moveJetSound, abilityActive || swingActive, this.moveJetSoundActive);
         this.reelRopeSoundActive = this.setContinuousSoundState(this.reelRopeSound, reelActive, this.reelRopeSoundActive);
+        this.network?.setEffects({ jet: abilityActive || swingActive, reel: reelActive, smoke: this.smokeRate });
+    }
+
+    private setSmokeRate(rate: number): void {
+        this.smokeRate = rate;
+        if (this.smokeParticles) this.smokeParticles.emission.rateOverTimeMultiplier = rate;
     }
 
     private setContinuousSoundState(soundEvent: CS.Sonity.SoundEvent | null, active: boolean, wasActive: boolean): boolean {
@@ -959,15 +970,12 @@ export class OdmAvatar {
         return true;
     }
 
-    private releaseHand(hand: HandState): void {
-        const character = this.getCharacter();
-        if (character) {
-            this.restoreGrappleDrags(character, hand);
-        }
-
-        if (hand.joint) {
-            CS.UnityEngine.Object.Destroy(hand.joint);
-        }
+    private releaseHand(hand: HandState, notify = true): void {
+        const character = this.grappleCharacter;
+        const wasGrappling = hand.isGrappling;
+        const rope = hand.rope;
+        hand.rope = null;
+        if (notify && wasGrappling && rope) this.network?.close(rope.id);
 
         hand.fireAnimElapsed = -1;
         hand.lineRenderer.positionCount = 2;
@@ -991,9 +999,11 @@ export class OdmAvatar {
             }
         }
         if (!stillGrappling) {
-            if (character) {
+            if (character && (wasGrappling || this.savedDrags)) {
                 ModAPI.SetCharacterHanging(character, false);
             }
+            this.restoreGrappleDrags();
+            this.grappleCharacter = null;
             this.stopContinuousSound(this.moveJetSound);
             this.stopContinuousSound(this.reelRopeSound);
             this.moveJetSoundActive = false;

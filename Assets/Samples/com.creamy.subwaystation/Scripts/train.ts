@@ -1,38 +1,55 @@
-/**
- * Train: drives the host transform along +X every frame (no physics).
- * Attach via JsComponentProxy with modId = "com.creamy.subwaystation"
- * and className = "Train".
- */
-const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
+const ModAPI = VX.Mod.ModAPI;
 const Vec3 = CS.UnityEngine.Vector3;
-const PxPhysics = CS.Px5.Unity.PxPhysics;
-const QueryTriggerInteraction = CS.UnityEngine.QueryTriggerInteraction;
-const LayerMasksHelper = (CS.VoxelPlayground as any).Engine.LayerMasksHelper;
-const PxRigidBodyType = puerts.$typeof(CS.Px5.Unity.PxRigidBody);
-const PxD6JointType = puerts.$typeof(CS.Px5.Unity.PxD6Joint);
-const PxColliderType = puerts.$typeof(CS.Px5.Unity.PxCollider);
-const ConfigurableJointMotion = CS.UnityEngine.ConfigurableJointMotion;
-
-type IgnoredCollisionPair = {
-    characterCollider: CS.Px5.Unity.PxCollider;
-    trainCollider: CS.Px5.Unity.PxCollider;
+const JointType = puerts.$typeof(CS.Px5.Unity.PxD6Joint);
+const CharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
+const Motion = CS.UnityEngine.ConfigurableJointMotion;
+const { field, defineGameplayModule, bindGameplayModule } = VX.GameplayNetworking;
+const MAX_PASSENGERS = 16;
+const definition = defineGameplayModule({
+    state: {
+        departureAt: field.number(-1),
+        origin: field.numberArray({ maxLength: 3, default: [0, 0, 0] }),
+        ids: field.stringArray({ maxLength: MAX_PASSENGERS }),
+        anchors: field.numberArray({ maxLength: MAX_PASSENGERS * 3 }),
+    },
+});
+type TrainNetwork = ReturnType<typeof createNetwork>;
+type PassengerState = typeof definition.initialState;
+type PendingPassenger = {
+    character: VX.Entity.EntityCharacter;
+    worldToTrain: CS.UnityEngine.Matrix4x4;
+};
+type Passenger = {
+    id: string;
+    anchor: CS.UnityEngine.Vector3;
+    character: VX.Entity.EntityCharacter | null;
+    animationSpeed: number;
+    joint: VX.Mod.ModSharedJoint | null;
+    collision: VX.Mod.ModCollisionExclusion | null;
 };
 
+function createNetwork(proxy: VX.Mod.JsComponentProxy) {
+    return bindGameplayModule(proxy, "train", proxy.context.moduleAddress, 1, definition);
+}
+
+/** One timetable, local kinematic motion, and shared native passenger joints. */
 export class Train {
-    private bindTo: VX.Mod.JsComponentProxy;
-    private speed: number = 5.2; // meters per second along world +X
-    private transform: CS.UnityEngine.Transform | null = null;
-    private spawnPoints: CS.UnityEngine.Transform | null = null;
+    private readonly bindTo: VX.Mod.JsComponentProxy;
     private trainRigidbody: CS.Px5.Unity.PxRigidBody | null = null;
-    private attachedJoints: CS.Px5.Unity.PxD6Joint[] = [];
-    private ignoredCollisionPairs: IgnoredCollisionPair[] = [];
-    private elapsedTime: number = 0;
-    private readonly startDelaySeconds: number = 10;
-    private readonly raycastStartHeight: number = 50;
-    private readonly raycastDistance: number = 300;
-    private readonly buildingRaycastMask: number = 1 << LayerMasksHelper.layerMask_Building.value;
-    private readonly minimalSpeedForMoveAnimation: number = 5;
-    private readonly spawnCharacterIds: string[] = [
+    private spawnPoints: CS.UnityEngine.Transform | null = null;
+    private network: TrainNetwork | null = null;
+    private passengers: Passenger[] = [];
+    private pendingPassengers: PendingPassenger[] = [];
+    private enabled = true;
+    private destroyed = false;
+    private started = false;
+    private spawned = false;
+    private generation = 0;
+    private elapsedTime = 0;
+    private origin: CS.UnityEngine.Vector3 | null = null;
+    private readonly speed = 5.2;
+    private readonly startDelaySeconds = 10;
+    private readonly spawnCharacterIds = [
         "Characters/Worker 1",
         "Characters/Worker 2",
         "Characters/Soldier Normal 1",
@@ -41,360 +58,219 @@ export class Train {
 
     constructor(bindTo: VX.Mod.JsComponentProxy) {
         this.bindTo = bindTo;
-        this.bindTo.onStart = () => this.onStart();
-        this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
-        this.bindTo.onDestroy = () => this.onDestroy();
-        this.bindTo.onDisable = () => this.onDestroy();
-    }
-
-    private onStart(): void {
-        this.transform = this.bindTo.transform;
-        this.trainRigidbody = this.findTrainRigidbody();
-        this.readProperties();
-        if (!this.spawnPoints) {
-            this.spawnPoints = this.findTransformRecursive(this.bindTo.transform, "SpawnPoints");
-        }
-        this.spawnCharacters();
-        CS.UnityEngine.Debug.Log("[Train] Driving transform on " + this.bindTo.gameObject.name);
+        bindTo.onStart = () => {
+            const props = bindTo.GetComponent(puerts.$typeof(VX.Mod.JsProperties)) as VX.Mod.JsProperties | null;
+            this.spawnPoints = props?.Get("SpawnPoints") as CS.UnityEngine.Transform | null
+                ?? bindTo.transform.Find("SpawnPoints");
+            this.started = true;
+        };
+        bindTo.onEnable = () => {
+            this.enabled = true;
+            this.network?.presentCurrentState();
+        };
+        bindTo.onFixedUpdate = dt => this.onFixedUpdate(dt);
+        bindTo.onDisable = () => this.onDisable();
+        bindTo.onDestroy = () => {
+            this.onDisable();
+            this.destroyed = true;
+            this.network?.dispose();
+            this.network = null;
+        };
     }
 
     private onFixedUpdate(dt: number): void {
-        if (!this.transform) return;
+        if (!this.enabled || this.destroyed || !this.started) return;
+        const context = this.bindTo.context;
+        const entity = context.entity;
+        if (!entity || (!context.isSolo && !context.isReady)) return;
+        this.trainRigidbody = ModAPI.GetEntityMainRigidbody(entity);
+        const body = this.trainRigidbody;
+        if (!this.bodyReady(body)) return;
+
+        if (!context.isSolo && !this.network && context.moduleAddress) {
+            this.network = createNetwork(this.bindTo);
+            this.network.onStateChanged = state => this.presentPassengers(state);
+            this.network.presentCurrentState();
+        }
+        if (!context.isSolo && (!this.network || this.network.isClosed)) return;
+
+        if (!this.origin) this.origin = new Vec3(body.position.x, body.position.y, body.position.z);
+        if (this.network && context.isHost && this.network.state.departureAt < 0) {
+            const p = body.position;
+            this.network.setState({ departureAt: this.network.hostTime + this.startDelaySeconds,
+                origin: [p.x, p.y, p.z], ids: [], anchors: [] });
+        }
+        if (context.isSolo || context.isHost) {
+            if (!this.spawned) this.spawnCharacters();
+            this.resolvePendingPassengers();
+        }
+        this.attachPassengers();
+
         this.elapsedTime += dt;
-        if (this.elapsedTime < this.startDelaySeconds) {
-            return;
-        }
-
-        const movingTransform = this.trainRigidbody ? this.trainRigidbody.transform : this.transform;
-        const p = movingTransform.position;
-        const nextPosition = new CS.UnityEngine.Vector3(
-            p.x + this.speed * dt,
-            p.y,
-            p.z
-        );
-
-        if (this.trainRigidbody) {
-            this.trainRigidbody.MovePosition(nextPosition);
-            return;
-        }
-
-        this.transform.position = nextPosition;
-    }
-
-    private onDestroy(): void {
-        this.restoreIgnoredCollisions();
-
-        for (let i = 0; i < this.attachedJoints.length; i++) {
-            const joint = this.attachedJoints[i];
-            if (joint) {
-                CS.UnityEngine.Object.Destroy(joint);
-            }
-        }
-        this.attachedJoints = [];
-    }
-
-    private readProperties(): void {
-        const props = this.bindTo.GetComponent(JsPropertiesType) as VX.Mod.JsProperties | null;
-        if (!props) {
-            CS.UnityEngine.Debug.LogWarning("[Train] JsProperties component not found on " + this.bindTo.gameObject.name + ".");
-            return;
-        }
-
-        const pairs = props.Pairs;
-        CS.UnityEngine.Debug.Log("[Train] JsProperties pair count on " + this.bindTo.gameObject.name + ": " + pairs.Length);
-        for (let i = 0; i < pairs.Length; i++) {
-            const pair = pairs.get_Item(i);
-            const value = pair.value as any;
-            CS.UnityEngine.Debug.Log("[Train] JsProperties pair: " + pair.key + " value=" + value);
-            if (pair.key === "SpawnPoints" && value != null) {
-                this.spawnPoints = value.transform != null
-                    ? value.transform as CS.UnityEngine.Transform
-                    : value as CS.UnityEngine.Transform;
-                CS.UnityEngine.Debug.Log("[Train] SpawnPoints property resolved to " + this.spawnPoints.name + ".");
-            }
-        }
+        const state = this.network?.state;
+        if (this.network && (!this.network.hasState || state!.departureAt < 0)) return;
+        const movingSeconds = this.network
+            ? this.network.hostTime - state!.departureAt : this.elapsedTime - this.startDelaySeconds;
+        if (movingSeconds <= 0) return;
+        // Authored kinematic carriers can have no motion adapter at all.
+        const info = ModAPI.GetEntityNetworkInfo(entity);
+        if (!context.isSolo && !body.isKinematic && info?.SimulationOwner && !info.IsPhysicsReady) return;
+        const origin = state ? new Vec3(state.origin[0], state.origin[1], state.origin[2]) : this.origin;
+        body.MovePosition(new Vec3(origin.x + this.speed * movingSeconds, origin.y, origin.z));
     }
 
     private spawnCharacters(): void {
-        if (!this.spawnPoints) {
-            CS.UnityEngine.Debug.LogWarning("[Train] SpawnPoints is not assigned; skip character spawn.");
-            return;
-        }
-
-        CS.UnityEngine.Debug.Log("[Train] SpawnPoints childCount=" + this.spawnPoints.childCount + ".");
-        const prefabIdResolver = (CS.VoxelPlayground as any).Gaming.PrefabIdResolver;
-        for (let i = 0; i < this.spawnPoints.childCount; i++) {
-            const spawnPoint = this.spawnPoints.GetChild(i);
-            const characterId = this.getRandomCharacterId();
-            const spawnPosition = spawnPoint.position;
-            const task = prefabIdResolver.SpawnCharacterById(characterId, spawnPosition) as any;
-            this.disableAiWhenSpawned(task, characterId, spawnPoint.name);
-            CS.UnityEngine.Debug.Log("[Train] Requested spawn " + characterId + " at " + spawnPoint.name + ".");
-        }
-    }
-
-    private getRandomCharacterId(): string {
-        const index = Math.floor(Math.random() * this.spawnCharacterIds.length);
-        return this.spawnCharacterIds[index];
-    }
-
-    private resolveGroundedSpawnPosition(spawnPoint: CS.UnityEngine.Transform): CS.UnityEngine.Vector3 {
-        const source = spawnPoint.position;
-        const origin = new Vec3(source.x, source.y + this.raycastStartHeight, source.z);
-
-        const bestHit = this.findGroundHit(spawnPoint.name, origin, this.buildingRaycastMask, "Building");
-
-        if (bestHit) {
-            const p = bestHit.point;
-            CS.UnityEngine.Debug.Log("[Train] Grounded " + spawnPoint.name + " on " + bestHit.transform.name + " layer=" + bestHit.transform.gameObject.layer + ".");
-            return new Vec3(p.x, p.y, p.z);
-        }
-
-        CS.UnityEngine.Debug.LogWarning("[Train] No Building-layer ground hit below " + spawnPoint.name + "; using original spawn point.");
-        return source;
-    }
-
-    private findGroundHit(
-        spawnPointName: string,
-        origin: CS.UnityEngine.Vector3,
-        layerMask: number,
-        label: string
-    ): CS.Px5.UnityExtensions.RaycastHit | null {
-        const hits = PxPhysics.RaycastAll(
-            origin,
-            Vec3.down,
-            this.raycastDistance,
-            layerMask,
-            QueryTriggerInteraction.Ignore
-        );
-
-        let bestHit: CS.Px5.UnityExtensions.RaycastHit | null = null;
-        let bestDistance = Number.POSITIVE_INFINITY;
-        CS.UnityEngine.Debug.Log("[Train] Raycast " + label + " for " + spawnPointName + " mask=" + layerMask + " hits=" + (hits == null ? 0 : hits.Length) + ".");
-        for (let i = 0; hits != null && i < hits.Length; i++) {
-            const hit = hits.get_Item(i) as CS.Px5.UnityExtensions.RaycastHit;
-            if (!hit || !hit.transform) {
-                continue;
-            }
-
-            if (hit.distance < bestDistance) {
-                bestDistance = hit.distance;
-                bestHit = hit;
-            }
-        }
-
-        return bestHit;
-    }
-
-    private disableAiWhenSpawned(task: any, characterId: string, spawnPointName: string): void {
-        if (task == null) {
-            CS.UnityEngine.Debug.LogWarning("[Train] Spawn task is null for " + characterId + " at " + spawnPointName + ".");
-            return;
-        }
-
-        if (typeof task.GetAwaiter === "function") {
-            const awaiter = task.GetAwaiter();
-            awaiter.OnCompleted(() => {
-                const character = awaiter.GetResult();
-                this.disableAi(character, characterId, spawnPointName);
-                this.configureCharacterAnimation(character, characterId, spawnPointName);
-                this.attachCharacterToTrain(character, characterId, spawnPointName);
-            });
-            return;
-        }
-
-        if (typeof task.Forget === "function") {
-            task.Forget();
-        }
-    }
-
-    private disableAi(character: any, characterId: string, spawnPointName: string): void {
-        if (character == null) {
-            CS.UnityEngine.Debug.LogWarning("[Train] Spawn returned null for " + characterId + " at " + spawnPointName + ".");
-            return;
-        }
-
-        const aiNamespace = (CS.VoxelPlayground as any).AI;
-        const aiControllerType = puerts.$typeof(aiNamespace.AIController);
-        const aiController = character.GetComponent(aiControllerType) as any;
-        if (aiController == null) {
-            CS.UnityEngine.Debug.LogWarning("[Train] Spawned " + characterId + " has no AIController.");
-            return;
-        }
-
-        aiController.SetBlockState(aiNamespace.AIController.BlockState.Disabled);
-        CS.UnityEngine.Debug.Log("[Train] Spawned " + characterId + " at " + spawnPointName + " with AI disabled.");
-    }
-
-    private configureCharacterAnimation(character: any, characterId: string, spawnPointName: string): void {
-        if (character == null) {
-            return;
-        }
-
-        character.minimalSpeedForMoveAnimation = this.minimalSpeedForMoveAnimation;
-        CS.UnityEngine.Debug.Log("[Train] Set minimalSpeedForMoveAnimation=" + this.minimalSpeedForMoveAnimation + " for " + characterId + " at " + spawnPointName + ".");
-    }
-
-    private attachCharacterToTrain(character: any, characterId: string, spawnPointName: string): void {
-        if (character == null) {
-            return;
-        }
-
-        const trainRb = this.trainRigidbody || this.findTrainRigidbody();
-        this.trainRigidbody = trainRb;
-        if (!trainRb) {
-            CS.UnityEngine.Debug.LogWarning("[Train] Cannot attach " + characterId + " at " + spawnPointName + ": train PxRigidBody not found.");
-            return;
-        }
-
-        const bodyRb = this.getCharacterBodyRigidbody(character);
-        if (!bodyRb) {
-            CS.UnityEngine.Debug.LogWarning("[Train] Cannot attach " + characterId + " at " + spawnPointName + ": character BodyRigidbody not found.");
-            return;
-        }
-
-        this.ignoreCharacterTrainCollisions(character, trainRb, characterId, spawnPointName);
-
-        const joint = trainRb.gameObject.AddComponent(PxD6JointType) as CS.Px5.Unity.PxD6Joint;
-        joint.autoConfigureConnectedAnchor = false;
-        joint.connectedBody = bodyRb;
-
-        const anchorWorld = this.getCharacterHipPosition(character, bodyRb);
-        joint.anchor = trainRb.transform.InverseTransformPoint(anchorWorld);
-        joint.connectedAnchor = bodyRb.transform.InverseTransformPoint(anchorWorld);
-
-        joint.xMotion = ConfigurableJointMotion.Locked;
-        joint.yMotion = ConfigurableJointMotion.Locked;
-        joint.zMotion = ConfigurableJointMotion.Locked;
-        joint.angularXMotion = ConfigurableJointMotion.Free;
-        joint.angularYMotion = ConfigurableJointMotion.Free;
-        joint.angularZMotion = ConfigurableJointMotion.Free;
-
-        this.attachedJoints.push(joint);
-        CS.UnityEngine.Debug.Log("[Train] Attached " + characterId + " at " + spawnPointName + " to train rb " + trainRb.name + ".");
-    }
-
-    private ignoreCharacterTrainCollisions(
-        character: any,
-        trainRb: CS.Px5.Unity.PxRigidBody,
-        characterId: string,
-        spawnPointName: string
-    ): void {
-        if (character == null || character.gameObject == null || trainRb == null || trainRb.gameObject == null) {
-            return;
-        }
-
-        const characterColliders = character.gameObject.GetComponentsInChildren(PxColliderType, true);
-        const trainColliders = trainRb.gameObject.GetComponentsInChildren(PxColliderType, true);
-        let ignoredCount = 0;
-
-        for (let i = 0; characterColliders != null && i < characterColliders.Length; i++) {
-            const characterCollider = characterColliders.get_Item(i) as CS.Px5.Unity.PxCollider;
-            if (!characterCollider) {
-                continue;
-            }
-
-            for (let j = 0; trainColliders != null && j < trainColliders.Length; j++) {
-                const trainCollider = trainColliders.get_Item(j) as CS.Px5.Unity.PxCollider;
-                if (!trainCollider) {
-                    continue;
+        this.spawned = true;
+        if (!this.spawnPoints) return;
+        const generation = this.generation;
+        for (let i = 0; i < Math.min(this.spawnPoints.childCount, MAX_PASSENGERS); i++) {
+            const point = this.spawnPoints.GetChild(i);
+            const worldToTrain = this.trainRigidbody!.transform.worldToLocalMatrix;
+            const id = this.spawnCharacterIds[Math.floor(Math.random() * this.spawnCharacterIds.length)];
+            ModAPI.SpawnItem(id, point.position, point.rotation, (root, error) => {
+                if (error || !this.alive(root)) {
+                    CS.UnityEngine.Debug.LogWarning(`[Train] Failed to spawn ${id}: ${error}`);
+                    return;
                 }
+                const character = root.GetComponentInChildren(CharacterType, true) as VX.Entity.EntityCharacter | null;
+                if (!this.alive(character)) return;
+                if (generation !== this.generation || !this.enabled || this.destroyed) {
+                    this.despawnPassenger(character);
+                    return;
+                }
+                const ai = (CS.VoxelPlayground as any).AI;
+                const controller = character.GetComponent(puerts.$typeof(ai.AIController)) as any;
+                controller?.SetBlockState(ai.AIController.BlockState.Disabled);
+                this.pendingPassengers.push({ character, worldToTrain });
+            });
+        }
+    }
 
-                PxPhysics.IgnoreCollision(characterCollider, trainCollider, true);
-                this.ignoredCollisionPairs.push({ characterCollider, trainCollider });
-                ignoredCount++;
+    private resolvePendingPassengers(): void {
+        let changed = false;
+        for (let i = this.pendingPassengers.length - 1; i >= 0; i--) {
+            const pending = this.pendingPassengers[i];
+            const character = pending.character;
+            if (!this.alive(character)) {
+                this.pendingPassengers.splice(i, 1);
+                continue;
+            }
+            const body = ModAPI.GetCharacterBody(character, "Hip");
+            const info = ModAPI.GetEntityNetworkInfo(character);
+            if (!info || !this.bodyReady(body) || !ModAPI.GetBodyNetworkRef(body)) continue;
+            this.pendingPassengers.splice(i, 1);
+            this.passengers.push({
+                id: info.Id,
+                // Async spawning can finish after departure; retain its original seat frame.
+                anchor: pending.worldToTrain.MultiplyPoint3x4(body.position),
+                character: null, animationSpeed: 0, joint: null, collision: null,
+            });
+            changed = true;
+        }
+        if (changed) this.publishPassengers();
+    }
+
+    private publishPassengers(): void {
+        const anchors: number[] = [];
+        for (const passenger of this.passengers) anchors.push(passenger.anchor.x, passenger.anchor.y, passenger.anchor.z);
+        this.network?.setState({
+            ...this.network.state,
+            ids: this.passengers.map(passenger => passenger.id),
+            anchors,
+        });
+    }
+
+    private presentPassengers(state: PassengerState): void {
+        if (!this.enabled) return;
+        for (const passenger of this.passengers) {
+            if (!state.ids.includes(passenger.id)) this.releasePassenger(passenger);
+        }
+        this.passengers = state.ids.map((id, i) => this.passengers.find(passenger => passenger.id === id) ?? {
+            id, anchor: new Vec3(state.anchors[i * 3], state.anchors[i * 3 + 1], state.anchors[i * 3 + 2]),
+            character: null, animationSpeed: 0, joint: null, collision: null,
+        });
+    }
+
+    private attachPassengers(): void {
+        const train = this.trainRigidbody!;
+        if (!ModAPI.GetBodyNetworkRef(train)) return;
+        for (const passenger of this.passengers) {
+            if (passenger.joint) continue;
+            const character = ModAPI.ResolveEntity(passenger.id) as VX.Entity.EntityCharacter | null;
+            if (!this.alive(character)) continue;
+            const body = ModAPI.GetCharacterBody(character, "Hip");
+            if (!this.bodyReady(body) || !ModAPI.GetBodyNetworkRef(body)) continue;
+
+            // Replicas use the host's train-local anchor, never a delayed NPC world pose.
+            const joint = train.gameObject.AddComponent(JointType) as CS.Px5.Unity.PxD6Joint;
+            joint.enabled = false;
+            joint.autoConfigureConnectedAnchor = false;
+            joint.connectedBody = body;
+            joint.anchor = passenger.anchor;
+            joint.connectedAnchor = Vec3.zero;
+            joint.xMotion = joint.yMotion = joint.zMotion = Motion.Locked;
+            joint.angularXMotion = joint.angularYMotion = joint.angularZMotion = Motion.Free;
+            joint.breakForce = joint.breakTorque = Number.POSITIVE_INFINITY;
+            try {
+                passenger.joint = ModAPI.RegisterSharedJoint(this.bindTo, joint);
+                passenger.collision = ModAPI.IgnoreEntityCollision(this.bindTo, this.bindTo.context.entity, character);
+                passenger.character = character;
+                const animated = character as VX.Entity.EntityCharacter & { minimalSpeedForMoveAnimation: number };
+                passenger.animationSpeed = animated.minimalSpeedForMoveAnimation;
+                animated.minimalSpeedForMoveAnimation = 5;
+            } catch (error) {
+                if (passenger.joint) passenger.joint.Dispose();
+                else CS.UnityEngine.Object.Destroy(joint);
+                passenger.joint = null;
+                passenger.collision?.Dispose();
+                passenger.collision = null;
+                CS.UnityEngine.Debug.LogWarning(`[Train] Cannot attach passenger ${passenger.id}: ${error}`);
             }
         }
-
-        CS.UnityEngine.Debug.Log(
-            "[Train] Ignored " + ignoredCount + " character/train collider pairs for " + characterId + " at " + spawnPointName + "."
-        );
     }
 
-    private restoreIgnoredCollisions(): void {
-        for (let i = 0; i < this.ignoredCollisionPairs.length; i++) {
-            const pair = this.ignoredCollisionPairs[i];
-            if (pair.characterCollider && pair.trainCollider) {
-                PxPhysics.IgnoreCollision(pair.characterCollider, pair.trainCollider, false);
-            }
+    private releasePassenger(passenger: Passenger): void {
+        passenger.joint?.Dispose();
+        passenger.collision?.Dispose();
+        if (this.alive(passenger.character)) {
+            (passenger.character as VX.Entity.EntityCharacter & { minimalSpeedForMoveAnimation: number })
+                .minimalSpeedForMoveAnimation = passenger.animationSpeed;
         }
-
-        this.ignoredCollisionPairs = [];
     }
 
-    private getCharacterBodyRigidbody(character: any): CS.Px5.Unity.PxRigidBody | null {
-        if (character.BodyRigidbody != null) {
-            return character.BodyRigidbody as CS.Px5.Unity.PxRigidBody;
+    private onDisable(): void {
+        if (!this.enabled) return;
+        this.enabled = false;
+        this.generation++;
+        const managesPassengers = this.bindTo.context.isSolo || this.bindTo.context.isHost;
+        for (const passenger of this.passengers) {
+            this.releasePassenger(passenger);
+            if (managesPassengers) this.despawnPassenger(ModAPI.ResolveEntity(passenger.id));
         }
-
-        if (character.muscleHip != null && character.muscleHip.rb != null) {
-            return character.muscleHip.rb as CS.Px5.Unity.PxRigidBody;
+        if (managesPassengers) {
+            for (const pending of this.pendingPassengers) this.despawnPassenger(pending.character);
         }
-
-        if (character.characterController != null && character.characterController.locoBall != null) {
-            return character.characterController.locoBall as CS.Px5.Unity.PxRigidBody;
+        this.passengers = [];
+        this.pendingPassengers = [];
+        this.spawned = false;
+        this.origin = null;
+        this.elapsedTime = 0;
+        if (managesPassengers && this.network && !this.network.isClosed) {
+            this.network.setState({ ...this.network.state, departureAt: -1, ids: [], anchors: [] });
         }
-
-        return null;
     }
 
-    private getCharacterHipPosition(character: any, fallbackBody: CS.Px5.Unity.PxRigidBody): CS.UnityEngine.Vector3 {
-        if (character.HipPosition != null) {
-            return character.HipPosition as CS.UnityEngine.Vector3;
-        }
-
-        if (character.muscleHip != null && character.muscleHip.rb != null) {
-            return character.muscleHip.rb.transform.position;
-        }
-
-        return fallbackBody.transform.position;
+    private despawnPassenger(character: VX.Entity.Entity | null): void {
+        if (!this.alive(character)) return;
+        const info = ModAPI.GetEntityNetworkInfo(character);
+        if (info) ModAPI.DespawnEntity(new VX.Mod.ModActionSource(info.Id, info.OwnerPlayerId), character);
     }
 
-    private findTrainRigidbody(): CS.Px5.Unity.PxRigidBody | null {
-        const fromSelfOrParent = this.bindTo.GetComponentInParent(PxRigidBodyType) as CS.Px5.Unity.PxRigidBody | null;
-        if (fromSelfOrParent) {
-            CS.UnityEngine.Debug.Log("[Train] Train PxRigidBody resolved from parent/self: " + fromSelfOrParent.name + ".");
-            return fromSelfOrParent;
-        }
-
-        const fromChildren = this.bindTo.GetComponentInChildren(PxRigidBodyType, true) as CS.Px5.Unity.PxRigidBody | null;
-        if (fromChildren) {
-            CS.UnityEngine.Debug.Log("[Train] Train PxRigidBody resolved from children: " + fromChildren.name + ".");
-            return fromChildren;
-        }
-
-        CS.UnityEngine.Debug.LogWarning("[Train] Train PxRigidBody not found on " + this.bindTo.gameObject.name + ".");
-        return null;
+    private bodyReady(body: CS.Px5.Unity.PxRigidBody | null): body is CS.Px5.Unity.PxRigidBody {
+        return this.alive(body) && body.valid && body.detectCollisions;
     }
 
-    private findTransformRecursive(parent: CS.UnityEngine.Transform, name: string): CS.UnityEngine.Transform | null {
-        for (let i = 0; i < parent.childCount; i++) {
-            const child = parent.GetChild(i);
-            if (child.name === name) {
-                CS.UnityEngine.Debug.Log("[Train] Found SpawnPoints by hierarchy fallback.");
-                return child;
-            }
-
-            const found = this.findTransformRecursive(child, name);
-            if (found) {
-                return found;
-            }
-        }
-        return null;
+    private alive<T extends CS.UnityEngine.Object>(value: T | null): value is T {
+        return value != null && !CS.UnityEngine.Object.op_Equality(value, null as never);
     }
-                                                                     
-    // --- physics-driven version (disabled for now) ---
-    // private rigidBody: CS.Px5.Unity.PxRigidBody | null = null;
-    // private forceMagnitude: number = 500;
-    // private onStartPhysics(): void {
-    //     const rbType = puer.$typeof(CS.Px5.Unity.PxRigidBody);
-    //     this.rigidBody = this.bindTo.GetComponent(rbType) as CS.Px5.Unity.PxRigidBody
-    //         || this.bindTo.GetComponentInChildren(rbType) as CS.Px5.Unity.PxRigidBody
-    //         || this.bindTo.GetComponentInParent(rbType) as CS.Px5.Unity.PxRigidBody;
-    // }
-    // private onFixedUpdatePhysics(_dt: number): void {
-    //     if (!this.rigidBody || !this.rigidBody.valid) return;
-    //     const force = new CS.UnityEngine.Vector3(this.forceMagnitude, 0, 0);
-    //     this.rigidBody.AddForce(force, CS.UnityEngine.ForceMode.Force);
-    // }
 }

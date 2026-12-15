@@ -22,9 +22,10 @@ MonoBehaviour:
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 5
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Satoru Gojo
@@ -42,3 +43,4 @@ MonoBehaviour:
     prefab: {fileID: 5338647297141181312, guid: 82602aa36c107de4a8cb2e7bcf36cf44,
       type: 3}
     itemType: 0
+  Projectiles: []

@@ -27,13 +27,19 @@ Prop is the practical bucket for normal items and weapons.
 
 - Put the gameplay entity component on the root object.
 - Add child transforms with stable names when the entity class expects them:
-- `GripPoint`: hand attachment point
+- `GripPoint`: default/right-hand attachment point
+- `GripPointL`: optional left-hand attachment point; the left hand falls back to `GripPoint` when absent
 - `FirePoint`: muzzle or projectile spawn point
 - `CasingPoint`: optional gun ejection-port anchor, assigned to `casingPoint`
 - `InfoPose`: optional UI or info anchor
 - `Tip`: common for blades or trace-based weapons when the script needs one
 - Keep the transform orientation intentional. `FirePoint` forward is the firing direction. `GripPoint` rotation controls how the item sits in hand.
 - For sword-like props, `BladeTrigger` or `EntityFirableWeapon` is the common engine-side extension point.
+
+Place `GripPoint` and `GripPointL` directly under the item root, using these exact
+case-sensitive names. Their position and rotation define the held pose. `L` means
+left hand, not the model's left side; separate anchors can give each hand a natural
+edge grip. Adding `GripPointL` alone does not guarantee simultaneous two-hand grabbing.
 
 Observed samples:
 - `com.cydream.katana/Prefab/katana.prefab`

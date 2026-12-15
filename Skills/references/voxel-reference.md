@@ -77,6 +77,16 @@ Each voxel carries the following data:
 - **Poison Level** — Tracks biological interactions for poisonable materials.
 - **Damage / Integrity** — Progressive destruction state via the `Value` field.
 
+### Source And Conversion
+
+Author or generate `.vox`, then use **Vox Mod Tools > Assets Processor** with the
+appropriate content type to generate game data and a prefab. Automation should
+reuse the same `ConverterSceneVoxToPrefab.ConvertInModTK` entry point.
+
+Treat `.txt` files as conversion outputs. Do not maintain a parallel TXT writer
+or require mod authors to understand the storage format. Check the converted
+appearance, materials and prefab bindings using the normal authoring workflow.
+
 ## 4. VoxelObjectProxyType
 
 When using `VoxelObjectProxy`, the type determines how the underlying components are configured. You usually do not need to touch these manually.

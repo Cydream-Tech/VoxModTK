@@ -47,6 +47,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: eaf8368dc0765984f9e4c91b7a811706, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &1403002046102417795
 GameObject:
   m_ObjectHideFlags: 0
@@ -58,6 +59,7 @@ GameObject:
   - component: {fileID: 7409242462509869302}
   - component: {fileID: 6489153461052203973}
   - component: {fileID: 6402693777486086255}
+  - component: {fileID: 8395471096595815670}
   m_Layer: 0
   m_Name: SpiderMan
   m_TagString: Untagged
@@ -96,6 +98,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   ModId: com.cydream.spiderman
   ClassName: Spiderman
+  CharacterSize: 0
   Head: {fileID: 129206627549073520}
   Chest: {fileID: 900240140633794950}
   Pelvis: {fileID: 3670223450361544158}
@@ -115,7 +118,6 @@ MonoBehaviour:
     character: {fileID: 0}
     equipment: {fileID: 0}
     equipmentLeftHand: {fileID: 0}
-    controllerOffset: 0
     chest: {fileID: 0}
     helmet: {fileID: 0}
     hip: {fileID: 0}
@@ -132,8 +134,8 @@ MonoBehaviour:
     handL: {fileID: 0}
     handR: {fileID: 0}
     characterId: 
-    leftHandItemId: 
     rightHandItemId: 
+    leftHandItemId:
     helmetId: 
     hipId: 
     chestId: 
@@ -151,6 +153,7 @@ MonoBehaviour:
     handRId: 
     legacyLeftHandItemId: 
     legacyRightHandItemId: 
+    controllerOffset: 0
 --- !u!114 &6402693777486086255
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -178,6 +181,37 @@ MonoBehaviour:
     key: hookShotSound
     value: {fileID: 11400000, guid: 31949490243c7d74891e8d1ebdcc2442, type: 2}
   GameObjectArrayPairs: []
+--- !u!114 &8395471096595815670
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1403002046102417795}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1071850292, guid: b3c590d4f1db7254ea39fb77f44f6f00, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: ModData.dll::VoxelPlayground.Mod.AbilitySetProxy
+  Abilities:
+  - Id: grapple-left
+    Name: Left web
+    Description: Hold to grapple with the left hand.
+    Kind: 1
+    SyncAim: 0
+    Channel:
+  - Id: grapple-right
+    Name: Right web
+    Description: Hold to grapple with the right hand.
+    Kind: 1
+    SyncAim: 0
+    Channel:
+  - Id: web-action
+    Name: Link / pull
+    Description: Select two objects, or hold to pull active grapples.
+    Kind: 1
+    SyncAim: 0
+    Channel:
 --- !u!1 &2134442376541589662
 GameObject:
   m_ObjectHideFlags: 0
@@ -225,6 +259,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: c6398a86f5af1824089408374df21a00, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2758603526486949996
 GameObject:
   m_ObjectHideFlags: 0
@@ -272,6 +307,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: f7a71dda2858c794d9076986d99e6fb5, type: 3}
   originalSolidBlockCount: 108
+  physicsMaterial: {fileID: 0}
 --- !u!1 &2783440930419903484
 GameObject:
   m_ObjectHideFlags: 0
@@ -319,6 +355,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 2f235e97090fee74aa611a472e5d654f, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3028351737968184248
 GameObject:
   m_ObjectHideFlags: 0
@@ -366,6 +403,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 752a837fb9c26e14da92e7a2494bebce, type: 3}
   originalSolidBlockCount: 190
+  physicsMaterial: {fileID: 0}
 --- !u!1 &3948423710010807756
 GameObject:
   m_ObjectHideFlags: 0
@@ -413,6 +451,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 0bfe220ca0186c740b9aefe22fdff575, type: 3}
   originalSolidBlockCount: 274
+  physicsMaterial: {fileID: 0}
 --- !u!1 &4368634150069974664
 GameObject:
   m_ObjectHideFlags: 0
@@ -460,6 +499,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 4a0081b53eaf89e4f982c5bd51a61bee, type: 3}
   originalSolidBlockCount: 76
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5394729831222199454
 GameObject:
   m_ObjectHideFlags: 0
@@ -507,6 +547,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 1689f03a212c7244a9a1395566da90c6, type: 3}
   originalSolidBlockCount: 1024
+  physicsMaterial: {fileID: 0}
 --- !u!1 &5415401693181629188
 GameObject:
   m_ObjectHideFlags: 0
@@ -554,6 +595,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: b1fcab1b40d5b9b40ab7deec5005da64, type: 3}
   originalSolidBlockCount: 314
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6218813541241623751
 GameObject:
   m_ObjectHideFlags: 0
@@ -601,6 +643,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: b00095c99753eac47903c6f2a7350029, type: 3}
   originalSolidBlockCount: 21
+  physicsMaterial: {fileID: 0}
 --- !u!1 &6994752672300806489
 GameObject:
   m_ObjectHideFlags: 0
@@ -648,6 +691,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: 01a0ffca04a8661478d1581a8ae6336c, type: 3}
   originalSolidBlockCount: 108
+  physicsMaterial: {fileID: 0}
 --- !u!1 &7822055271498725001
 GameObject:
   m_ObjectHideFlags: 0
@@ -695,6 +739,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: ad11e6da34fe9c14a8307821e7edb958, type: 3}
   originalSolidBlockCount: 178
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8011248675303897259
 GameObject:
   m_ObjectHideFlags: 0
@@ -742,6 +787,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: a422041c8edebf6409b173d99ffbf3bc, type: 3}
   originalSolidBlockCount: 456
+  physicsMaterial: {fileID: 0}
 --- !u!1 &8416206605739085761
 GameObject:
   m_ObjectHideFlags: 0
@@ -789,6 +835,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: ce488e4c9657eec45b9800973507dcfd, type: 3}
   originalSolidBlockCount: 275
+  physicsMaterial: {fileID: 0}
 --- !u!1 &9007961780353814861
 GameObject:
   m_ObjectHideFlags: 0
@@ -882,6 +929,7 @@ MonoBehaviour:
   proxyType: 6
   voxelFile: {fileID: 4900000, guid: d50dbfbfcc27f17428bd775aef619009, type: 3}
   originalSolidBlockCount: 208
+  physicsMaterial: {fileID: 0}
 --- !u!1001 &7337521969919127206
 PrefabInstance:
   m_ObjectHideFlags: 0

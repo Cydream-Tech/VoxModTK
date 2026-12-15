@@ -1,3 +1,5 @@
+import { KatanaStroke } from "./katana-stroke";
+
 /**
  * Katana weapon implementation using JsFirableWeaponProxy.
  * Implements slice/cut mechanics with tip tracking and line renderer visualization.
@@ -24,7 +26,7 @@ export class Katana {
     private hitPairs: Map<string, HitPair>;
     private capturing: boolean = false;
     private lineDirty: boolean = false;
-    private sliceCount: number = 0;
+    private stroke!: KatanaStroke;
     private swingSoundEvent: CS.Sonity.SoundEvent | null = null;
     private destroySoundEvent: CS.Sonity.SoundEvent | null = null;
 
@@ -47,6 +49,17 @@ export class Katana {
         ModAPI.AddWeaponTriggerPressedListener(this.weapon, this.triggerPressedHandler);
         ModAPI.AddWeaponTriggerReleasedListener(this.weapon, this.triggerReleasedHandler);
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
+        this.bindTo.onStart = () => {
+            this.stroke = new KatanaStroke(bindTo,
+                (active, points) => this.presentStroke(active, points),
+                cut => cut ? this.playDestroySound(this.tip.position) : this.playSwingSound(this.tip.position));
+        };
+        this.bindTo.onDisable = () => {
+            this.capturing = false;
+            this.tipPoints.length = 0;
+            this.hideLine();
+            this.stroke?.disable();
+        };
         this.bindTo.onDestroy = () => this.onDestroy();
     }
 
@@ -58,10 +71,16 @@ export class Katana {
     }
 
     onTriggerPressed(): void {
+        if (!this.bindTo.context.canReadInput || this.capturing) return;
         this.activate();
     }
 
     onTriggerReleased(): void {
+        if (!this.capturing) return;
+        if (!this.bindTo.context.canReadInput) {
+            this.cancel();
+            return;
+        }
         this.deactivate();
     }
 
@@ -74,22 +93,26 @@ export class Katana {
             this.lineRenderer.enabled = true;
             this.lineRenderer.positionCount = 0;
         }
-        this.playSwingSound(this.tip.position);
+        this.stroke.begin();
     }
 
     private deactivate(): void {
         this.capturing = false;
         this.hideLine();
 
-        if (this.tipPoints.length >= 2) {
-            this.performCuts(this.tipPoints);
-        }
+        const cut = this.tipPoints.length >= 2 && this.performCuts(this.tipPoints);
+        this.stroke.finish(cut);
         this.tipPoints.length = 0;
         this.lineDirty = true;
     }
 
     private onUpdate(deltaTime: number): void {
-        if (!this.capturing || !this.tip) return;
+        if (this.capturing && !this.bindTo.context.canReadInput) this.cancel();
+        this.stroke.update(deltaTime, this.tipPoints, this.capturing);
+        if (!this.capturing) {
+            if (this.bindTo.context.canReadInput) this.hideLine();
+            return;
+        }
 
         const pts = this.tipPoints;
         const p = this.tip.position;
@@ -104,12 +127,27 @@ export class Katana {
             const dy = p.y - last.y;
             const dz = p.z - last.z;
             if (dx * dx + dy * dy + dz * dz >= this.minPointDistanceSq) {
+                if (pts.length === 32) pts.shift();
                 pts.push(p);
                 this.lineDirty = true;
             }
         }
 
         this.updateLineRenderer();
+    }
+
+    private cancel(): void {
+        this.capturing = false;
+        this.tipPoints.length = 0;
+        this.hideLine();
+        this.stroke.cancel();
+    }
+
+    private presentStroke(active: boolean, points: readonly number[]): void {
+        this.lineRenderer.enabled = active;
+        this.lineRenderer.positionCount = points.length / 3;
+        for (let i = 0; i < points.length; i += 3)
+            this.lineRenderer.SetPosition(i / 3, new CS.UnityEngine.Vector3(points[i], points[i + 1], points[i + 2]));
     }
 
     private updateLineRenderer(): void {
@@ -227,9 +265,8 @@ export class Katana {
 
     // === Cut Logic ===
 
-    private performCuts(pts: CS.UnityEngine.Vector3[]): void {
+    private performCuts(pts: CS.UnityEngine.Vector3[]): boolean {
         const camera = this.getCutCamera();
-        if (!camera || pts.length < 2) return;
 
         this.hitPairs.clear();
         const count = pts.length;
@@ -256,11 +293,7 @@ export class Katana {
             this.screenSpaceLineClear(destructor, pair.screenA, pair.screenB, worldToScreen, pair.chunk);
         });
 
-        if (this.hitPairs.size > 0) {
-            this.playDestroySound(this.tip.position);
-        }
-
-        this.sliceCount++;
+        return this.hitPairs.size > 0;
     }
 
     private cutSegment(a: CS.UnityEngine.Vector3, b: CS.UnityEngine.Vector3, camera: CS.UnityEngine.Camera): void {

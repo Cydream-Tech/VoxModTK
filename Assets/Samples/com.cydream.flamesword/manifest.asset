@@ -18,13 +18,14 @@ MonoBehaviour:
   modName: FlameSword
   modVersion:
     major: 1
-    minor: 0
+    minor: 1
     patch: 0
   minimalMainGameVersion:
     major: 0
-    minor: 5
+    minor: 8
     patch: 0
   dependencies: []
+  supportsMultiplayer: 1
   Scenes: []
   Items:
   - name: Flamesword
@@ -32,3 +33,4 @@ MonoBehaviour:
     prefab: {fileID: 7310649454756363407, guid: 3062d1d360bae884497298bab8e6fc82,
       type: 3}
     itemType: 0
+  Projectiles: []

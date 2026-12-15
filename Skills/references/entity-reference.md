@@ -40,14 +40,11 @@ For sharp weapons (swords, knives):
 - **Entity component**: `EntityAttachmentItem` + `BladeTrigger` component
 - `BladeTrigger` handles slicing, stabbing, and voxel destruction
 
-BladeTrigger fields:
-
-| Field | Description |
-| :--- | :--- |
-| `Sharpness` | Penetration depth |
-| `CutHardnessCap` | Max hardness the blade can cut (e.g. `PointDataV2.HardnessCap_Sword`) |
-| `DamageVoxel` | If true, destroys voxels on hit |
-| `EnableSliceOut` | Allows blade to slide out of target |
+Read [blade-authoring.md](blade-authoring.md) for current and legacy configuration.
+Current authoring uses `damageMode`, `attachmentMode`, `bladeBounds`,
+`sharpFaces`, and `sharpBandVoxels`. Historical `sharpness` is now
+`legacyExpansionScale`: it expands a legacy contact box, not penetration depth.
+Do not confuse current `damageMode = Legacy` with old configuration version zero.
 
 ## 4. Ranged Weapons
 

@@ -1,4 +1,5 @@
 type Vector3 = CS.UnityEngine.Vector3;
+const ModAPI = VX.Mod.ModAPI;
 
 type RoadNode = {
     id: number;
@@ -10,9 +11,13 @@ type RoadNode = {
 
 type TrafficCar = {
     root: CS.UnityEngine.GameObject;
-    vehicle: any;
+    entity: VX.Entity.Entity;
+    source: VX.Mod.ModActionSource;
+    networkInfo: VX.Mod.ModEntityNetworkInfo;
+    vehicle: VX.Entity.IVehicle;
     transform: CS.UnityEngine.Transform;
     center: CS.UnityEngine.Transform;
+    driving: boolean;
     target: RoadNode;
     afterTarget: RoadNode | null;
     laneOffset: number;
@@ -24,8 +29,7 @@ type TrafficCar = {
 };
 
 type PendingCar = {
-    root: CS.UnityEngine.GameObject;
-    spawnPosition: Vector3;
+    root: CS.UnityEngine.GameObject | null;
     target: RoadNode;
     afterTarget: RoadNode | null;
     laneOffset: number;
@@ -40,7 +44,12 @@ export class NYCTrafficManager {
     private readonly cars: TrafficCar[] = [];
     private readonly pendingCars: PendingCar[] = [];
     private readonly nodes: RoadNode[] = [];
+    private readonly viewerPositions: Vector3[] = [];
     private usingCustomRoadGraph = false;
+    private active = true;
+    private destroyed = false;
+    private spawnGeneration = 0;
+    private nextViewerRefresh = 0;
 
     private readonly carItemKeys = [
         "Vehicles/Convertible Car",
@@ -62,8 +71,11 @@ export class NYCTrafficManager {
 
     constructor(bindTo: VX.Mod.JsComponentProxy) {
         this.bindTo = bindTo;
+        this.bindTo.onEnable = () => { this.active = true; };
+        this.bindTo.onDisable = () => this.onDisable();
         this.bindTo.onStart = () => this.onStart();
-        this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
+        this.bindTo.onUpdate = () => this.drawRoadDebug();
+        this.bindTo.onFixedUpdate = (dt) => this.onFixedUpdate(dt);
         this.bindTo.onDestroy = () => this.onDestroy();
     }
 
@@ -76,26 +88,38 @@ export class NYCTrafficManager {
             return;
         }
 
-        for (let i = 0; i < this.desiredCarCount; i++) {
-            this.spawnCar(i);
-        }
-
-        CS.UnityEngine.Debug.Log(`[NYC Traffic] Started with ${this.nodes.length} road nodes and ${this.cars.length} cars.`);
+        CS.UnityEngine.Debug.Log(`[NYC Traffic] Loaded ${this.nodes.length} road nodes.`);
     }
 
-    private onUpdate(deltaTime: number): void {
-        if (this.nodes.length < 2) {
+    private canManageTraffic(): boolean {
+        const context = this.bindTo.context;
+        // Scene scripts have no Entity, so context.isReady is not their readiness gate.
+        return this.active && !this.destroyed && (context.isSolo || context.isHost);
+    }
+
+    private onFixedUpdate(deltaTime: number): void {
+        if (!this.canManageTraffic() || this.nodes.length < 2) {
             return;
         }
 
+        this.refreshViewerPositions();
         this.resolvePendingCars();
-        this.drawRoadDebug();
 
         for (let i = this.cars.length - 1; i >= 0; i--) {
             const car = this.cars[i];
             if (this.isCarInvalid(car)) {
                 this.cars.splice(i, 1);
                 continue;
+            }
+
+            if (!this.canDriveCar(car)) {
+                car.driving = false;
+                car.stuckSeconds = 0;
+                continue;
+            }
+
+            if (!car.driving) {
+                this.resumeCar(car);
             }
 
             if (this.shouldRecycle(car)) {
@@ -115,19 +139,72 @@ export class NYCTrafficManager {
         }
     }
 
-    private onDestroy(): void {
-        for (const car of this.cars) {
-            if (car.root != null) {
-                CS.UnityEngine.Object.Destroy(car.root);
-            }
-        }
+    private onDisable(): void {
+        this.active = false;
+        this.spawnGeneration++;
         for (const pending of this.pendingCars) {
-            if (pending.root != null) {
-                CS.UnityEngine.Object.Destroy(pending.root);
+            if (pending.root != null) this.despawnRoot(pending.root);
+        }
+        this.pendingCars.length = 0;
+        for (const car of this.cars) {
+            if (car.driving && !this.isCarInvalid(car) && this.canDriveCar(car)) {
+                ModAPI.ApplyVehicleThrottle(car.vehicle, 0);
+                ModAPI.ApplyVehicleSteering(car.vehicle, new CS.UnityEngine.Vector4(0, 0, 0, 0));
+            }
+            car.driving = false;
+        }
+    }
+
+    private onDestroy(): void {
+        this.onDisable();
+        this.destroyed = true;
+        for (const car of this.cars) {
+            if ((this.bindTo.context.isSolo || this.bindTo.context.isHost)
+                && !this.isCarInvalid(car) && !this.isPlayerControlled(car)) {
+                ModAPI.DespawnEntity(car.source, car.entity);
             }
         }
         this.cars.length = 0;
-        this.pendingCars.length = 0;
+    }
+
+    private canDriveCar(car: TrafficCar): boolean {
+        const context = this.bindTo.context;
+        if ((!context.isSolo && !context.isHost) || this.isPlayerControlled(car)) {
+            return false;
+        }
+        if (!context.isSolo && !car.networkInfo.IsPhysicsReady) return false;
+        const body = ModAPI.GetEntityMainRigidbody(car.entity);
+        if (this.isUnityNull(body) || !body.valid || body.isKinematic || !body.detectCollisions) return false;
+        // The query covers VehicleProxy only; native cars also gate commands internally.
+        return !ModAPI.IsVehicleProxy(car.vehicle) || ModAPI.CanExecuteVehiclePhysics(car.vehicle);
+    }
+
+    private isPlayerControlled(car: TrafficCar): boolean {
+        return !this.isUnityNull(ModAPI.GetVehicleDriver(car.vehicle)) || ModAPI.ControlledVehicle === car.vehicle
+            || (!this.bindTo.context.isSolo && car.networkInfo.SimulationOwner !== 0
+                && car.networkInfo.SimulationOwner !== car.source.PlayerId);
+    }
+
+    private resumeCar(car: TrafficCar): void {
+        const position = this.getCarPosition(car);
+        if (position == null) return;
+        let nearest = car.target;
+        let distance = Number.POSITIVE_INFINITY;
+        for (const node of this.nodes) {
+            const candidate = this.horizontalDistance(position, this.getLaneTarget(node, car.laneOffset));
+            if (candidate < distance) {
+                nearest = node;
+                distance = candidate;
+            }
+        }
+        car.target = distance < this.reachDistance ? this.chooseNext(nearest) : nearest;
+        car.afterTarget = this.chooseNext(car.target);
+        car.lastPosition = this.cloneVector(position);
+        car.estimatedSpeed = 0;
+        car.stuckSeconds = 0;
+        car.lifeSeconds = 0;
+        car.driving = true;
+        ModAPI.SetVehicleEngineEnabled(car.vehicle, true);
     }
 
     private updateCar(car: TrafficCar, deltaTime: number): void {
@@ -190,17 +267,15 @@ export class NYCTrafficManager {
             car.stuckSeconds = 0;
         }
 
-        if (car.stuckSeconds > 5.0 && car.lifeSeconds > 4.0) {
+        if (car.stuckSeconds > 5.0 && car.lifeSeconds > 4.0
+            && this.isFarFromViewers(position, this.minSpawnCameraDistance)) {
             this.teleportCarToNode(car, this.pickSpawnNode());
             return;
         }
 
         const steering = new CS.UnityEngine.Vector4(0, steer, 0, 0);
-        CS.VoxelPlayground.Mod.ModAPI.ApplyVehicleSteering(car.vehicle, steering);
-
-        if (throttle > 0.01) {
-            CS.VoxelPlayground.Mod.ModAPI.ApplyVehicleThrottle(car.vehicle, throttle);
-        }
+        ModAPI.ApplyVehicleSteering(car.vehicle, steering);
+        ModAPI.ApplyVehicleThrottle(car.vehicle, throttle);
 
         this.drawCarDebug(car, position, targetPoint, signedAngle, throttle);
     }
@@ -219,6 +294,7 @@ export class NYCTrafficManager {
     }
 
     private spawnCar(seed: number): void {
+        if (!this.canManageTraffic()) return;
         const spawnNode = this.pickSpawnNode();
         if (spawnNode == null) {
             return;
@@ -232,27 +308,40 @@ export class NYCTrafficManager {
         );
         const spawnRot = CS.UnityEngine.Quaternion.LookRotation(direction, CS.UnityEngine.Vector3.up);
         const key = this.carItemKeys[seed % this.carItemKeys.length];
-        const root = CS.VoxelPlayground.Mod.ModAPI.SpawnItem(key, spawnPos, spawnRot);
-
-        if (root == null) {
-            CS.UnityEngine.Debug.LogWarning(`[NYC Traffic] Failed to spawn ${key}.`);
-            this.nextSpawnTime = CS.UnityEngine.Time.time + this.spawnRetryCooldown;
-            return;
-        }
-
-        const laneOffset = 0;
-
-        this.pendingCars.push({
-            root,
-            spawnPosition: spawnPos,
+        const generation = this.spawnGeneration;
+        const pending: PendingCar = {
+            root: null,
             target,
             afterTarget: this.chooseNext(target),
-            laneOffset,
+            laneOffset: 0,
             targetSpeed: this.defaultTargetSpeed + CS.UnityEngine.Random.Range(-1.0, 1.0),
-            resolveAt: CS.UnityEngine.Time.time + 0.05,
-            giveUpAt: CS.UnityEngine.Time.time + 2.0,
+            resolveAt: Number.POSITIVE_INFINITY,
+            giveUpAt: Number.POSITIVE_INFINITY,
             key,
+        };
+        // Reserve the slot before requesting: completion can be synchronous in solo.
+        this.pendingCars.push(pending);
+        ModAPI.SpawnItem(key, spawnPos, spawnRot, (root, error) => {
+            if (generation !== this.spawnGeneration || !this.canManageTraffic()) {
+                this.removePendingCar(pending);
+                if (!this.isUnityNull(root)) this.despawnRoot(root);
+                return;
+            }
+            if (error || this.isUnityNull(root)) {
+                this.removePendingCar(pending);
+                CS.UnityEngine.Debug.LogWarning(`[NYC Traffic] Failed to spawn ${key}: ${error}`);
+                this.nextSpawnTime = CS.UnityEngine.Time.time + this.spawnRetryCooldown;
+                return;
+            }
+            pending.root = root;
+            pending.resolveAt = CS.UnityEngine.Time.time;
+            pending.giveUpAt = CS.UnityEngine.Time.time + 2.0;
         });
+    }
+
+    private removePendingCar(pending: PendingCar): void {
+        const index = this.pendingCars.indexOf(pending);
+        if (index >= 0) this.pendingCars.splice(index, 1);
     }
 
     private resolvePendingCars(): void {
@@ -260,22 +349,28 @@ export class NYCTrafficManager {
         for (let i = this.pendingCars.length - 1; i >= 0; i--) {
             const pending = this.pendingCars[i];
 
-            if (now < pending.resolveAt) {
+            if (now < pending.resolveAt || pending.root == null) {
                 continue;
             }
 
-            const vehicle = this.findVehicleNear(pending.spawnPosition);
-            if (vehicle != null) {
-                const vehicleTransform = CS.VoxelPlayground.Mod.ModAPI.GetVehicleTransform(vehicle);
-                const center = CS.VoxelPlayground.Mod.ModAPI.GetVehicleCenterOfMass(vehicle) ?? vehicleTransform;
-
-                CS.VoxelPlayground.Mod.ModAPI.SetVehicleEngineEnabled(vehicle, true);
+            const entity = this.isUnityNull(pending.root) ? null : pending.root.GetComponentInChildren(
+                puerts.$typeof(VX.Entity.Entity), true,
+            ) as VX.Entity.Entity | null;
+            const vehicle = entity == null ? null : this.findVehicle(pending.root);
+            const vehicleTransform = vehicle == null ? null : ModAPI.GetVehicleTransform(vehicle);
+            const networkInfo = entity == null ? null : ModAPI.GetEntityNetworkInfo(entity);
+            if (entity != null && vehicle != null && vehicleTransform != null && networkInfo != null) {
+                const center = ModAPI.GetVehicleCenterOfMass(vehicle) ?? vehicleTransform;
 
                 this.cars.push({
-                    root: vehicleTransform.gameObject,
+                    root: pending.root,
+                    entity,
+                    source: new VX.Mod.ModActionSource(networkInfo.Id, networkInfo.OwnerPlayerId),
+                    networkInfo,
                     vehicle,
                     transform: vehicleTransform,
                     center,
+                    driving: false,
                     target: pending.target,
                     afterTarget: pending.afterTarget,
                     laneOffset: pending.laneOffset,
@@ -291,10 +386,8 @@ export class NYCTrafficManager {
             }
 
             if (now >= pending.giveUpAt) {
-                CS.UnityEngine.Debug.LogWarning(`[NYC Traffic] Spawned ${pending.key}, but no IVehicle component was found near spawn point.`);
-                if (pending.root != null) {
-                    CS.UnityEngine.Object.Destroy(pending.root);
-                }
+                CS.UnityEngine.Debug.LogWarning(`[NYC Traffic] Spawned ${pending.key}, but its vehicle entity was not ready.`);
+                this.despawnRoot(pending.root);
                 this.pendingCars.splice(i, 1);
                 this.nextSpawnTime = now + this.spawnRetryCooldown;
             } else {
@@ -304,10 +397,15 @@ export class NYCTrafficManager {
     }
 
     private recycleCar(car: TrafficCar, index: number): void {
-        if (car.root != null) {
-            CS.UnityEngine.Object.Destroy(car.root);
-        }
-        this.cars.splice(index, 1);
+        if (ModAPI.DespawnEntity(car.source, car.entity)) this.cars.splice(index, 1);
+    }
+
+    private despawnRoot(root: CS.UnityEngine.GameObject): void {
+        if (this.isUnityNull(root)) return;
+        const entity = root.GetComponentInChildren(puerts.$typeof(VX.Entity.Entity), true) as VX.Entity.Entity | null;
+        if (entity == null) return;
+        const info = ModAPI.GetEntityNetworkInfo(entity);
+        if (info != null) ModAPI.DespawnEntity(new VX.Mod.ModActionSource(info.Id, info.OwnerPlayerId), entity);
     }
 
     private teleportCarToNode(car: TrafficCar, node: RoadNode | null): void {
@@ -322,8 +420,7 @@ export class NYCTrafficManager {
             CS.UnityEngine.Vector3.op_Multiply(CS.UnityEngine.Vector3.up, this.spawnHeight),
         );
 
-        car.transform.position = position;
-        car.transform.rotation = CS.UnityEngine.Quaternion.LookRotation(direction, CS.UnityEngine.Vector3.up);
+        ModAPI.TeleportEntity(car.entity, position, CS.UnityEngine.Quaternion.LookRotation(direction, CS.UnityEngine.Vector3.up));
         car.target = target;
         car.afterTarget = this.chooseNext(target);
         car.lastPosition = this.cloneVector(position);
@@ -333,12 +430,26 @@ export class NYCTrafficManager {
     }
 
     private shouldRecycle(car: TrafficCar): boolean {
-        const camera = CS.VoxelPlayground.Mod.ModAPI.GetMainCamera();
-        if (this.isUnityNull(camera) || this.isUnityNull(car.transform)) {
-            return false;
-        }
+        return this.viewerPositions.length > 0
+            && this.isFarFromViewers(car.transform.position, this.recycleCameraDistance);
+    }
 
-        return this.horizontalDistance(camera.transform.position, car.transform.position) > this.recycleCameraDistance;
+    private refreshViewerPositions(): void {
+        if (CS.UnityEngine.Time.time < this.nextViewerRefresh) return;
+        this.nextViewerRefresh = CS.UnityEngine.Time.time + 0.5;
+        this.viewerPositions.length = 0;
+        const characters = ModAPI.GetAllCharacters();
+        for (let i = 0; i < characters.Length; i++) {
+            const character = characters.get_Item(i);
+            if (this.isUnityNull(character) || !ModAPI.IsPlayerCharacter(character)) continue;
+            this.viewerPositions.push(this.cloneVector(character.transform.position));
+        }
+        const camera = ModAPI.GetMainCamera();
+        if (!this.isUnityNull(camera)) this.viewerPositions.push(this.cloneVector(camera.transform.position));
+    }
+
+    private isFarFromViewers(position: Vector3, distance: number): boolean {
+        return this.viewerPositions.every(viewer => this.horizontalDistance(viewer, position) > distance);
     }
 
     private pickSpawnNode(): RoadNode | null {
@@ -346,15 +457,14 @@ export class NYCTrafficManager {
             return null;
         }
 
-        const camera = CS.VoxelPlayground.Mod.ModAPI.GetMainCamera();
         for (let i = 0; i < 32; i++) {
             const node = this.nodes[this.randomIndex(this.nodes.length)];
-            if (camera == null || this.horizontalDistance(camera.transform.position, node.position) > this.minSpawnCameraDistance) {
+            if (this.isFarFromViewers(node.position, this.minSpawnCameraDistance)) {
                 return node;
             }
         }
 
-        return this.nodes[this.randomIndex(this.nodes.length)];
+        return null;
     }
 
     private getFrontCarBrakeFactor(car: TrafficCar): number {
@@ -394,46 +504,26 @@ export class NYCTrafficManager {
         return CS.UnityEngine.Mathf.Clamp01(1.0 - closest / this.safeFollowingDistance);
     }
 
-    private findVehicleNear(position: Vector3): any | null {
-        const components = CS.UnityEngine.Object.FindObjectsByType(
-            puerts.$typeof(CS.UnityEngine.Component),
-            CS.UnityEngine.FindObjectsSortMode.None,
-        );
-
-        let closestVehicle: any | null = null;
-        let closestDistSq = 16.0 * 16.0;
+    private findVehicle(root: CS.UnityEngine.GameObject): VX.Entity.IVehicle | null {
+        const components = root.GetComponentsInChildren(puerts.$typeof(CS.UnityEngine.Component), true);
 
         for (let i = 0; i < components.Length; i++) {
-            const component = components.get_Item(i) as any;
+            const component = components.get_Item(i) as VX.Entity.IVehicle;
             if (component == null) {
                 continue;
             }
 
             try {
-                const vehicleTransform = CS.VoxelPlayground.Mod.ModAPI.GetVehicleTransform(component);
+                const vehicleTransform = ModAPI.GetVehicleTransform(component);
                 if (vehicleTransform != null) {
-                    const distSq = this.flatten(CS.UnityEngine.Vector3.op_Subtraction(vehicleTransform.position, position)).sqrMagnitude;
-                    if (distSq < closestDistSq && !this.isTrackedVehicle(component)) {
-                        closestVehicle = component;
-                        closestDistSq = distSq;
-                    }
+                    return component;
                 }
             } catch (_err) {
                 // Non-vehicle components are expected here.
             }
         }
 
-        return closestVehicle;
-    }
-
-    private isTrackedVehicle(vehicle: any): boolean {
-        for (const car of this.cars) {
-            if (car.vehicle === vehicle) {
-                return true;
-            }
-        }
-
-        return false;
+        return null;
     }
 
     private loadRoadGraph(): RoadNode[] {
@@ -580,7 +670,7 @@ export class NYCTrafficManager {
         }
 
         try {
-            return CS.VoxelPlayground.Mod.ModAPI.IsVehicleExploded(car.vehicle);
+            return ModAPI.IsVehicleExploded(car.vehicle);
         } catch (_err) {
             return true;
         }

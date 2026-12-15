@@ -1,10 +1,22 @@
 const ModAPI = VX.Mod.ModAPI;
 const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
 const VoxelDestructorType = puerts.$typeof(VX.Destruction.VoxelDestructor);
-const PxRigidBodyType = puerts.$typeof(CS.Px5.Unity.PxRigidBody);
 const Vec3 = CS.UnityEngine.Vector3;
 
 type CollisionCallback = (collision: CS.Px5.UnityExtensions.Collision) => void;
+
+interface ModeCycleInput {
+    Enable(): void;
+    Dispose(): void;
+    WasPressedThisFrame(): boolean;
+}
+
+// Input System types are available at runtime but absent from the generated mod typings.
+const InputAction = (CS.UnityEngine as unknown as {
+    InputSystem: { InputAction: new (name: string, type: number, binding: string, interactions: string, processors: string, expectedControlType: string) => ModeCycleInput };
+}).InputSystem.InputAction;
+
+enum CombatMode { Punch, Impact, Normal }
 
 interface CollisionRegistrableActor {
     RegisterOnCollisionEnter(cb: CollisionCallback): void;
@@ -20,11 +32,18 @@ interface ImpactBody {
     originalContactModify: boolean;
     originalPenetration: boolean;
     originalCollisionEvent: boolean;
+    lastPosition: CS.UnityEngine.Vector3;
+    lastSampleTime: number;
+    sampledSpeed: number;
 }
 
-interface KnockoutableCharacter {
-    KnockOut(): void;
-    IsKnockedOut(): boolean;
+interface LaunchedCharacter {
+    character: VX.Entity.EntityCharacter;
+    body: CS.Px5.Unity.PxRigidBody;
+    direction: CS.UnityEngine.Vector3;
+    startPosition: CS.UnityEngine.Vector3;
+    startTime: number;
+    multiplier: number;
 }
 
 const STRIKE_BODY_NAMES = [
@@ -42,16 +61,17 @@ const LAUNCH_LIMBS = new Set<string>([
 export class OmniMan {
     private readonly bindTo: VX.Mod.JsComponentProxy;
     private character: VX.Entity.EntityCharacter | null = null;
-    private destructionModeAllowed = false;
+    private readonly avatarAbilitiesAllowed: boolean;
     private destructionModeEnabled = false;
-    private input: VX.Mod.ModAPI.Input | null = null;
+    private combatMode = CombatMode.Punch;
+    private modeCycleInput: ModeCycleInput | null = null;
+    private abilityInput: VX.Mod.ModAPI.Input | null = null;
     private abilityRWasPressed = false;
     private modeText: CS.TMPro.TMP_Text | null = null;
     private modeTextHideTime = 0;
 
     private readonly velocityThreshold: number = 1.0;
     private readonly demolishWallThreshold: number = 1.0;
-    private readonly knockoutThreshold: number = 2.0;
     private readonly explosionOffsetMin: number = -0.15;
     private readonly explosionOffsetMax: number = 0.6;
     private readonly demolishRadius: number = 0.6;
@@ -59,11 +79,24 @@ export class OmniMan {
     private readonly spreadAngle: number = 45;
     private readonly maxFragments: number = 32;
 
-    private readonly victimImpulsePerBone: number = 10;
-    private readonly victimUpBias: number = 0.4;
-    private readonly torqueImpulse: number = 4.0;
-    private readonly speedScaleMax: number = 2.0;
-    private readonly punchDirectionWeight: number = 0.7;
+    private readonly punchMinSpeed = 0.75;
+    private readonly punchReferenceSpeed = 4;
+    private readonly punchMinMultiplier = 0.6;
+    private readonly punchMaxMultiplier = 6;
+    private readonly punchVelocity = 16;
+    private readonly punchTorqueVelocity = 5;
+    private readonly punchCooldown = 0.08;
+    private readonly launchedContactRadius = 1.15;
+    private readonly launchedMinTravel = 1.2;
+    private readonly launchedImpactGraceTime = 0.12;
+    private readonly launchedMaxTrackTime = 2.25;
+    private readonly buildingExplosionRadius = 5.5;
+    private readonly buildingExplosionForce = 115;
+    private readonly buildingExplosionMaxFragments = 96;
+    private readonly buildingExplosionVelocity = 28;
+    private readonly launchedTargets = new Map<number, LaunchedCharacter>();
+    private readonly speedScaleMax = 2.0;
+    private readonly punchDirectionWeight = 0.7;
 
     private readonly cooldownSeconds: number = 0.05;
 
@@ -105,8 +138,13 @@ export class OmniMan {
     constructor(bindTo: VX.Mod.JsComponentProxy) {
         this.bindTo = bindTo;
         this.character = bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
+        // Existing prefab flag distinguishes player avatars from NPC variants.
+        const props = bindTo.GetComponent(puerts.$typeof(VX.Mod.JsProperties)) as VX.Mod.JsProperties | null;
+        this.avatarAbilitiesAllowed = props !== null && props.Get("DestructionModeAllowed") === true;
+        if (!this.avatarAbilitiesAllowed) this.combatMode = CombatMode.Normal;
 
         this.bindTo.onStart = () => this.onStart();
+        this.bindTo.onEnable = () => this.setupImpactBodies();
         this.bindTo.onDestroy = () => this.onDestroy();
         this.bindTo.onDisable = () => this.onDisable();
         this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
@@ -126,23 +164,14 @@ export class OmniMan {
     }
 
     private onUpdate(deltaTime: number): void {
+        this.updateCombatModeInput();
+        this.setDestructionMode(this.combatMode === CombatMode.Impact);
+        if (this.combatMode !== CombatMode.Normal && this.limbBodies.length < 2) this.setupImpactBodies();
+        if (this.combatMode === CombatMode.Punch) {
+            this.updatePunchHandSpeeds();
+            this.updateLaunchedTargets();
+        }
         this.updateModeNotification();
-        if (!this.destructionModeAllowed || !this.isControlledAvatar()) {
-            this.onDisable();
-            return;
-        }
-
-        if (!this.input) {
-            this.input = new ModAPI.Input();
-            // A held button while equipping an avatar must be released before toggling.
-            this.abilityRWasPressed = this.input.GetAbilityRInput() >= 0.5;
-        }
-        const abilityRPressed = this.input.GetAbilityRInput() >= 0.5;
-        if (abilityRPressed && !this.abilityRWasPressed) {
-            this.setDestructionMode(!this.destructionModeEnabled);
-            this.showModeNotification();
-        }
-        this.abilityRWasPressed = abilityRPressed;
         if (!this.destructionModeEnabled || !this.character) return;
 
         const ch = this.character as unknown as { IsFlying: boolean };
@@ -265,33 +294,67 @@ export class OmniMan {
         CS.UnityEngine.Debug.Log(
             `[OmniMan DEBUG 2026-05-06] onStart: hasCharacter=${this.character !== null}, flightCullSpeedThreshold=${this.flightCullSpeedThreshold}, explosionOffsetMin=${this.explosionOffsetMin}`
         );
-        const props = this.bindTo.GetComponent(puerts.$typeof(VX.Mod.JsProperties)) as VX.Mod.JsProperties | null;
-        // Only avatar prefabs opt in. NPCs cannot enable this, even if later possessed.
-        this.destructionModeAllowed = props !== null && props.Get("DestructionModeAllowed") === true;
-        if (this.destructionModeAllowed) this.soundMgr = this.resolveSoundManager();
+        this.soundMgr = this.resolveSoundManager();
+        this.setupImpactBodies();
     }
 
     private isControlledAvatar(): boolean {
         return this.character !== null && this.character === ModAPI.ControlledCharacter;
     }
 
+    private updateCombatModeInput(): void {
+        if (!this.avatarAbilitiesAllowed || !this.isControlledAvatar()) {
+            if (this.modeCycleInput) {
+                this.modeCycleInput.Dispose();
+                this.modeCycleInput = null;
+            }
+            if (this.abilityInput) {
+                this.abilityInput.Dispose();
+                this.abilityInput = null;
+            }
+            this.abilityRWasPressed = false;
+            return;
+        }
+        if (!this.modeCycleInput) {
+            this.modeCycleInput = new InputAction("OmniManCombatMode", 1, "<Keyboard>/a", "", "", "Button");
+            this.modeCycleInput.Enable();
+            this.abilityInput = new ModAPI.Input();
+            // The game's right ability maps to the VR right-hand A button.
+            this.abilityRWasPressed = this.abilityInput.GetAbilityRInput() >= 0.5;
+            return;
+        }
+        const abilityRPressed = this.abilityInput!.GetAbilityRInput() >= 0.5;
+        const cyclePressed = this.modeCycleInput.WasPressedThisFrame() || (abilityRPressed && !this.abilityRWasPressed);
+        this.abilityRWasPressed = abilityRPressed;
+        if (cyclePressed) {
+            this.combatMode = (this.combatMode + 1) % 3;
+            this.launchedTargets.clear();
+            this.teardownImpactBodies();
+            this.setDestructionMode(this.combatMode === CombatMode.Impact);
+            this.setupImpactBodies();
+            this.showModeNotification();
+        }
+    }
+
     private setDestructionMode(enabled: boolean): void {
-        enabled = enabled && this.destructionModeAllowed && this.isControlledAvatar();
+        enabled = enabled && this.avatarAbilitiesAllowed && this.isControlledAvatar();
         if (enabled === this.destructionModeEnabled) return;
         this.destructionModeEnabled = enabled;
         this.hasLastChestPosition = false;
         this.seenDestructorIds.clear();
         this.nextFlightImpactSoundTime = 0;
         this.nextFlightMetalSweetenerTime = 0;
-        if (enabled) this.setupImpactBodies();
-        else this.teardownImpactBodies();
+        this.teardownImpactBodies();
+        if (this.bindTo.isActiveAndEnabled) this.setupImpactBodies();
     }
 
     private setupImpactBodies(): void {
-        if (!this.character || this.limbBodies.length > 0) return;
+        if (!this.character || this.combatMode === CombatMode.Normal) return;
         for (const name of STRIKE_BODY_NAMES) {
+            if (!this.destructionModeEnabled && (this.combatMode !== CombatMode.Punch || !LAUNCH_LIMBS.has(name))) continue;
+            if (this.limbBodies.some(entry => entry.name === name)) continue;
             const rb = ModAPI.GetCharacterBody(this.character, name);
-            if (!rb) continue;
+            if (!rb || !rb.valid) continue;
 
             const penetrable = rb as unknown as { hasContactModify: boolean; easyKinematicPenetration: boolean };
             const actor = rb as unknown as CollisionRegistrableActor;
@@ -300,9 +363,12 @@ export class OmniMan {
                 originalContactModify: penetrable.hasContactModify,
                 originalPenetration: penetrable.easyKinematicPenetration,
                 originalCollisionEvent: actor.enableCollisionEvent,
+                lastPosition: rb.worldCenterOfMass,
+                lastSampleTime: CS.UnityEngine.Time.time,
+                sampledSpeed: 0,
             };
             penetrable.hasContactModify = true;
-            penetrable.easyKinematicPenetration = true;
+            if (this.destructionModeEnabled) penetrable.easyKinematicPenetration = true;
             actor.enableCollisionEvent = true;
             entry.handler = (collision) => this.onLimbCollision(entry, collision);
             actor.RegisterOnCollisionEnter(entry.handler);
@@ -312,7 +378,7 @@ export class OmniMan {
 
     private teardownImpactBodies(): void {
         for (const entry of this.limbBodies) {
-            if (!entry.rb) continue;
+            if (!entry.rb || !entry.rb.valid) continue;
             const actor = entry.rb as unknown as CollisionRegistrableActor;
             actor.UnregisterOnCollisionEnter(entry.handler);
             actor.enableCollisionEvent = entry.originalCollisionEvent;
@@ -324,14 +390,19 @@ export class OmniMan {
     }
 
     private onDisable(): void {
-        this.setDestructionMode(false);
-        this.hasLastChestPosition = false;
-        if (this.input) {
-            this.input.Dispose();
-            this.input = null;
+        if (this.modeCycleInput) {
+            this.modeCycleInput.Dispose();
+            this.modeCycleInput = null;
+        }
+        if (this.abilityInput) {
+            this.abilityInput.Dispose();
+            this.abilityInput = null;
         }
         this.abilityRWasPressed = false;
+        this.setDestructionMode(false);
         if (this.modeText) this.modeText.gameObject.SetActive(false);
+        this.teardownImpactBodies();
+        this.launchedTargets.clear();
     }
 
     private onDestroy(): void {
@@ -368,8 +439,8 @@ export class OmniMan {
         transform.localPosition = new Vec3(0, -0.12, 1.1);
         transform.localRotation = CS.UnityEngine.Quaternion.identity;
         transform.localScale = new Vec3(0.04, 0.04, 0.04);
-        this.modeText.text = this.destructionModeEnabled ? "Destruction Mode Enabled" : "Destruction Mode Disabled";
-        this.modeText.color = this.destructionModeEnabled
+        this.modeText.text = ["Punch Launch Mode [A]", "Impact Destruction Mode [A]", "Normal Mode [A]"][this.combatMode];
+        this.modeText.color = this.combatMode !== CombatMode.Normal
             ? new CS.UnityEngine.Color(0.45, 1, 0.55, 1)
             : new CS.UnityEngine.Color(1, 0.8, 0.45, 1);
         this.modeText.gameObject.SetActive(true);
@@ -383,19 +454,31 @@ export class OmniMan {
         }
     }
 
-    private onLimbCollision(entry: { name: string; rb: CS.Px5.Unity.PxRigidBody; nextAllowedTime: number }, collision: CS.Px5.UnityExtensions.Collision): void {
-        if (!this.destructionModeAllowed || !this.destructionModeEnabled || !this.isControlledAvatar()) return;
-        const limbName = entry.name;
-        const limbRb = entry.rb;
-        if (!collision || !collision.collider) return;
-
-        const speed = collision.relativeVelocity.magnitude;
+    private onLimbCollision(entry: ImpactBody, collision: CS.Px5.UnityExtensions.Collision): void {
+        if (!this.character || !collision || !collision.collider || !entry.rb.valid) return;
+        if (!ModAPI.CharacterContainsRigidbody(this.character, entry.rb)) return;
         const now = CS.UnityEngine.Time.time;
-
         if (now < entry.nextAllowedTime) return;
-
-        const minThreshold = Math.min(this.demolishWallThreshold, this.velocityThreshold);
-        if (speed < minThreshold) return;
+        const collider = this.getTargetCollider(entry.rb, collision);
+        if (!collider || this.isCharacterCollider(this.character, collider)) return;
+        const limbRb = entry.rb;
+        const relativeSpeed = collision.relativeVelocity.magnitude;
+        if (this.combatMode === CombatMode.Punch && LAUNCH_LIMBS.has(entry.name)) {
+            const speed = Math.max(relativeSpeed, limbRb.velocity.magnitude, entry.sampledSpeed);
+            const victim = this.getHitCharacter(collider);
+            if (victim && victim !== this.character && speed >= this.punchMinSpeed) {
+                const direction = this.safeDirection(limbRb.transform.up, limbRb.velocity);
+                const multiplier = Math.max(this.punchMinMultiplier, Math.min(this.punchMaxMultiplier, speed / this.punchReferenceSpeed));
+                this.launchVictim(victim, direction, multiplier);
+                this.trackLaunchedCharacter(victim, direction, multiplier);
+                if (this.soundMgr) this.playCharacterImpactSound(this.getContactPoint(collision, limbRb), 45);
+                entry.nextAllowedTime = now + this.punchCooldown;
+                return;
+            }
+        }
+        if (!this.destructionModeEnabled || !this.isControlledAvatar()) return;
+        const speed = relativeSpeed;
+        if (speed < Math.min(this.demolishWallThreshold, this.velocityThreshold)) return;
 
         const direction = this.getStrikeDirection(limbRb, collision);
         const center = Vec3.op_Addition(
@@ -403,10 +486,10 @@ export class OmniMan {
             Vec3.op_Multiply(direction, this.getExplosionOffset(speed))
         );
 
-        const victim = collision.collider.GetComponentInParent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
+        const victim = collider.GetComponentInParent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
         const isOtherCharacter = victim && victim !== this.character;
 
-        const directHit = collision.collider.GetComponentInParent(VoxelDestructorType) as VX.Destruction.VoxelDestructor | null;
+        const directHit = collider.GetComponentInParent(VoxelDestructorType) as VX.Destruction.VoxelDestructor | null;
         const demolishThreshold = isOtherCharacter ? this.velocityThreshold : this.demolishWallThreshold;
 
         let effectiveDemolishRadius: number;
@@ -429,47 +512,162 @@ export class OmniMan {
             );
         }
 
-        const canLaunch = LAUNCH_LIMBS.has(limbName) && speed >= this.velocityThreshold;
-        if (isOtherCharacter && canLaunch) {
-            if (speed >= this.knockoutThreshold) {
-                this.tryKnockout(victim);
-            }
-            this.launchVictim(victim, direction, speed);
-        }
-
         entry.nextAllowedTime = now + this.cooldownSeconds;
     }
 
-    private launchVictim(victim: VX.Entity.EntityCharacter, strikeDirection: CS.UnityEngine.Vector3, speed: number): void {
-        const Impulse = CS.UnityEngine.ForceMode.Impulse;
-
-        const flat = new CS.UnityEngine.Vector3(strikeDirection.x, 0, strikeDirection.z);
-        const flatN = flat.sqrMagnitude > 1e-6 ? flat.normalized : Vec3.forward;
-        const launchDir = Vec3.op_Addition(flatN, Vec3.op_Multiply(Vec3.up, this.victimUpBias)).normalized;
-
-        const rawScale = Math.min(this.speedScaleMax, speed / this.velocityThreshold);
-        const t = rawScale / this.speedScaleMax;
-        const easing = t * t * (3 - 2 * t);
-        const speedScale = easing * this.speedScaleMax;
-
-        const victimGo = (victim as unknown as { gameObject: CS.UnityEngine.GameObject }).gameObject;
-        const rbList = victimGo.GetComponentsInChildren(PxRigidBodyType, true);
-        if (!rbList || rbList.Length === 0) return;
-
-        for (let i = 0; i < rbList.Length; i++) {
-            const rb = rbList.get_Item(i) as CS.Px5.Unity.PxRigidBody;
-            if (!rb) continue;
-
-            if (rb.isKinematic) rb.isKinematic = false;
-
-            const randomFactor = 0.85 + Math.random() * 0.3;
-            const force = Vec3.op_Multiply(launchDir, this.victimImpulsePerBone * speedScale * randomFactor);
-            rb.AddForce(force, Impulse);
-            rb.AddTorque(
-                Vec3.op_Multiply(CS.UnityEngine.Random.insideUnitSphere, this.torqueImpulse * speedScale * randomFactor),
-                Impulse
-            );
+    private launchVictim(victim: VX.Entity.EntityCharacter, direction: CS.UnityEngine.Vector3, multiplier: number): void {
+        const mode = CS.UnityEngine.ForceMode.VelocityChange;
+        const velocity = this.punchVelocity * multiplier;
+        ModAPI.SetCharacterCurrentState(victim, "KnockedOut");
+        ModAPI.AddCharacterMotion(victim, Vec3.op_Multiply(direction, velocity), mode);
+        const bodies = ModAPI.GetEntityRigidbodies(victim);
+        for (let i = 0; bodies && i < bodies.Length; i++) {
+            const rb = bodies.get_Item(i);
+            if (!rb || !rb.valid) continue;
+            rb.isKinematic = false;
+            rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, velocity * 1.4);
+            rb.WakeUp();
+            const scale = 0.85 + Math.random() * 0.3;
+            rb.AddForce(Vec3.op_Multiply(direction, velocity * scale), mode);
+            rb.AddTorque(Vec3.op_Multiply(CS.UnityEngine.Random.insideUnitSphere, this.punchTorqueVelocity * multiplier * scale), mode);
         }
+    }
+
+    private updatePunchHandSpeeds(): void {
+        const now = CS.UnityEngine.Time.time;
+        for (const hand of this.limbBodies) {
+            if (!LAUNCH_LIMBS.has(hand.name) || !hand.rb || !hand.rb.valid) continue;
+            const position = hand.rb.worldCenterOfMass;
+            const dt = now - hand.lastSampleTime;
+            if (dt <= 0.00001) continue;
+            hand.sampledSpeed = Vec3.Distance(position, hand.lastPosition) / dt;
+            hand.lastPosition = position;
+            hand.lastSampleTime = now;
+        }
+    }
+
+    private trackLaunchedCharacter(victim: VX.Entity.EntityCharacter, direction: CS.UnityEngine.Vector3, multiplier: number): void {
+        const body = ModAPI.GetCharacterBody(victim, "Torso") || ModAPI.GetCharacterBody(victim, "Hip");
+        if (!body || !body.valid) return;
+        this.launchedTargets.set(victim.GetInstanceID(), {
+            character: victim, body, direction, multiplier,
+            startPosition: body.worldCenterOfMass,
+            startTime: CS.UnityEngine.Time.time,
+        });
+    }
+
+    private updateLaunchedTargets(): void {
+        const now = CS.UnityEngine.Time.time;
+        this.launchedTargets.forEach((target, id) => {
+            if (!target.body || !target.body.valid || now - target.startTime >= this.launchedMaxTrackTime) {
+                this.launchedTargets.delete(id);
+                return;
+            }
+            const center = target.body.worldCenterOfMass;
+            if (now - target.startTime < this.launchedImpactGraceTime || Vec3.Distance(center, target.startPosition) < this.launchedMinTravel) return;
+            const colliders = CS.Px5.Unity.PxPhysics.OverlapSphere(center, this.launchedContactRadius, this.flightCullLayerMask, CS.UnityEngine.QueryTriggerInteraction.Ignore);
+            for (let i = 0; colliders && i < colliders.Length; i++) {
+                const collider = colliders.get_Item(i);
+                if (!collider || this.isCharacterCollider(this.character!, collider) || this.isCharacterCollider(target.character, collider)) continue;
+                if (this.getHitCharacter(collider)) continue;
+                const rb = collider.attachedRigidbody;
+                const voxel = collider.GetComponentInParent(VoxelDestructorType) as VX.Destruction.VoxelDestructor | null;
+                if (!voxel && (!rb || !rb.valid)) continue;
+                const point = collider.ClosestPoint(center);
+                const offset = Vec3.op_Subtraction(point, center);
+                const flat = new Vec3(offset.x, 0, offset.z);
+                if (flat.magnitude < 0.25) continue;
+                const forward = new Vec3(target.direction.x, 0, target.direction.z);
+                if (forward.sqrMagnitude > 0.0001 && Vec3.Dot(flat.normalized, forward.normalized) < 0.15) continue;
+                this.launchedTargets.delete(id);
+                this.explodeLaunchedCharacter(target, point);
+                break;
+            }
+        });
+    }
+
+    private explodeLaunchedCharacter(target: LaunchedCharacter, center: CS.UnityEngine.Vector3): void {
+        const strength = target.multiplier;
+        const radius = this.buildingExplosionRadius * Math.sqrt(strength);
+        const velocity = this.buildingExplosionVelocity * strength;
+        const origin = this.character!.transform.position;
+        const direction = this.safeDirection(Vec3.op_Subtraction(origin, center), Vec3.op_UnaryNegation(target.direction));
+        ModAPI.PlayVFX("Concrete_Debris", center, 1.2 + strength * 0.45);
+        ModAPI.PlaySoundAt("Explosion_Nuke", center);
+        const colliders = CS.Px5.Unity.PxPhysics.OverlapSphere(center, radius, this.flightCullLayerMask, CS.UnityEngine.QueryTriggerInteraction.Ignore);
+        const seenVoxels = new Set<number>();
+        const seenBodies = new Set<number>();
+        const seenCharacters = new Set<number>();
+        for (let i = 0; colliders && i < colliders.Length; i++) {
+            const collider = colliders.get_Item(i);
+            if (!collider || this.isCharacterCollider(this.character!, collider) || this.isCharacterCollider(target.character, collider)) continue;
+            const victim = this.getHitCharacter(collider);
+            if (victim) {
+                const id = victim.GetInstanceID();
+                if (seenCharacters.has(id)) continue;
+                seenCharacters.add(id);
+                const bodies = ModAPI.GetEntityRigidbodies(victim);
+                for (let j = 0; bodies && j < bodies.Length; j++) this.applyExplosionVelocity(bodies.get_Item(j), center, velocity, seenBodies);
+                continue;
+            }
+            const voxel = collider.GetComponentInParent(VoxelDestructorType) as VX.Destruction.VoxelDestructor | null;
+            if (voxel && ModAPI.IsVoxelDestructible(voxel) && !seenVoxels.has(voxel.GetInstanceID())) {
+                seenVoxels.add(voxel.GetInstanceID());
+                ModAPI.DemolishVoxelSphere(voxel, center, radius, this.buildingExplosionForce * strength, direction, Math.PI, Math.floor(this.buildingExplosionMaxFragments * strength));
+            }
+            this.applyExplosionVelocity(collider.attachedRigidbody, center, velocity, seenBodies);
+        }
+    }
+
+    private applyExplosionVelocity(rb: CS.Px5.Unity.PxRigidBody | null, center: CS.UnityEngine.Vector3, velocity: number, seen: Set<number>): void {
+        if (!rb || !rb.valid || rb.isKinematic || seen.has(rb.GetInstanceID())) return;
+        seen.add(rb.GetInstanceID());
+        rb.maxLinearVelocity = Math.max(rb.maxLinearVelocity, velocity * 1.5);
+        rb.WakeUp();
+        const direction = this.safeDirection(Vec3.op_Subtraction(rb.worldCenterOfMass, center), Vec3.up);
+        rb.AddForce(Vec3.op_Multiply(direction, velocity), CS.UnityEngine.ForceMode.VelocityChange);
+        rb.AddTorque(Vec3.op_Multiply(CS.UnityEngine.Random.insideUnitSphere, this.punchTorqueVelocity), CS.UnityEngine.ForceMode.VelocityChange);
+    }
+
+    private getTargetCollider(rb: CS.Px5.Unity.PxRigidBody, collision: CS.Px5.UnityExtensions.Collision): CS.Px5.Unity.PxCollider | null {
+        const collider = collision.collider;
+        if (collider && collider.attachedRigidbody !== rb && !collider.transform.IsChildOf(rb.transform)) return collider;
+        if (collision.contactCount > 0) {
+            const contact = collision.GetContact(0);
+            for (const candidate of [contact.otherCollider, contact.thisCollider]) {
+                if (candidate && candidate.attachedRigidbody !== rb && !candidate.transform.IsChildOf(rb.transform)) return candidate;
+            }
+        }
+        return null;
+    }
+
+    private getContactPoint(collision: CS.Px5.UnityExtensions.Collision, rb: CS.Px5.Unity.PxRigidBody): CS.UnityEngine.Vector3 {
+        return collision.contactCount > 0 ? collision.GetContact(0).point : rb.worldCenterOfMass;
+    }
+
+    private getHitCharacter(collider: CS.Px5.Unity.PxCollider): VX.Entity.EntityCharacter | null {
+        const direct = collider.GetComponentInParent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
+        if (direct) return direct;
+        const rb = collider.attachedRigidbody;
+        if (!rb || !rb.valid) return null;
+        const characters = ModAPI.GetAllCharacters();
+        for (let i = 0; characters && i < characters.Length; i++) {
+            const character = characters.get_Item(i);
+            if (character && ModAPI.CharacterContainsRigidbody(character, rb)) return character;
+        }
+        return null;
+    }
+
+    private isCharacterCollider(character: VX.Entity.EntityCharacter, collider: CS.Px5.Unity.PxCollider): boolean {
+        if (collider.transform.IsChildOf(character.transform)) return true;
+        const rb = collider.attachedRigidbody;
+        return rb !== null && rb.valid && ModAPI.CharacterContainsRigidbody(character, rb);
+    }
+
+    private safeDirection(direction: CS.UnityEngine.Vector3, fallback: CS.UnityEngine.Vector3): CS.UnityEngine.Vector3 {
+        if (Number.isFinite(direction.x) && Number.isFinite(direction.y) && Number.isFinite(direction.z) && direction.sqrMagnitude > 0.0001) return direction.normalized;
+        if (Number.isFinite(fallback.x) && Number.isFinite(fallback.y) && Number.isFinite(fallback.z) && fallback.sqrMagnitude > 0.0001) return fallback.normalized;
+        return Vec3.forward;
     }
 
     private getExplosionOffset(speed: number): number {
@@ -592,9 +790,5 @@ export class OmniMan {
         return blended.normalized;
     }
 
-    private tryKnockout(victim: VX.Entity.EntityCharacter): void {
-        const ko = victim as unknown as KnockoutableCharacter;
-        if (typeof ko.IsKnockedOut === "function" && ko.IsKnockedOut()) return;
-        ko.KnockOut();
-    }
+
 }

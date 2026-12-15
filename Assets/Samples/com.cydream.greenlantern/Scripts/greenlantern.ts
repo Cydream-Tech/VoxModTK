@@ -1,4 +1,9 @@
 import { ConstructVisuals } from "./construct-visuals";
+import { ConstructHammer } from "./construct-hammer";
+import { TelekineticGrab } from "./telekinetic-grab";
+import { LanternLaser } from "./lantern-laser";
+import { GatlingSummonFx } from "./gatling-summon-fx";
+import { LanternShield } from "./lantern-shield";
 import { RadialSelectionItem, RadialSelectionWheel } from "./radial-selection-wheel";
 
 const Vec3 = CS.UnityEngine.Vector3;
@@ -10,6 +15,7 @@ const EntityType = puerts.$typeof(VX.Entity.Entity);
 const EntityCharacterType = puerts.$typeof(VX.Entity.EntityCharacter);
 const EntityFirableWeaponType = puerts.$typeof(VX.Entity.EntityFirableWeapon);
 const JsPropertiesType = puerts.$typeof(VX.Mod.JsProperties);
+const AbilitySetType = puerts.$typeof(VX.Mod.AbilitySetProxy);
 
 type LanternSkillId =
     | "constructHammer"
@@ -53,6 +59,11 @@ interface GatlingFormation {
     aimPoint: CS.UnityEngine.Vector3;
 }
 
+interface DesktopAttack {
+    skill: LanternSkillId;
+    cast: VX.Mod.AbilityCast;
+}
+
 /**
  * Green Lantern avatar controller.
  *
@@ -62,11 +73,21 @@ interface GatlingFormation {
  * - Press Grip or Trigger on either controller to bind the highlighted skill to that exact slot.
  * - Outside the wheel, a hand can run only one bound skill at a time. A second held
  *   button starts as soon as the first button is released.
+ * - Flatscreen uses the avatar's AbilitySetProxy shortcuts, independently of VR slots.
  *
  * Optional prefab contract:
  * - JsProperties entries named `iconHammer`, `iconFist`, `iconTelekineticGrab`,
  *   `iconGatling`, `iconLaser`, and `iconShield` can point at small icon GameObjects/Transforms.
  * - If an icon entry is not assigned, the wheel displays text only.
+ * - `hammerFx` and `hammerHitFx` reference the authored hammer and impact FX
+ *   templates. Their +Z is forward; the hammer handle extends along +Y.
+ * - `airGrabFx` references the grab LineRenderer template; `airGrabSelectFx`
+ *   references the target selection FX. Both must be retained under a body limb.
+ * - `laserFX`, `laserBeginFX`, and `laserHitFX` reference the authored beam,
+ *   muzzle, and impact templates. Beam meshes extend 10m along their local -Z.
+ * - `laserLoopSound` is an explicit looping SoundEvent, not a named sound key.
+ * - `summonGatlingFx` is a one-shot template whose +Z follows each gun.
+ * - `magicShield` contains the retained shield visual, solid colliders, and kinematic body.
  */
 export class GreenLantern {
     private bindTo: VX.Mod.JsComponentProxy;
@@ -75,6 +96,17 @@ export class GreenLantern {
     private wheel: RadialSelectionWheel<LanternSkillId>;
     private items: RadialSelectionItem<LanternSkillId>[];
     private constructVisuals: ConstructVisuals;
+    private constructHammer: ConstructHammer;
+    private telekineticGrab: TelekineticGrab;
+    private lanternLaser: LanternLaser;
+    private gatlingSummonFx: GatlingSummonFx;
+    private lanternShield: LanternShield;
+    private abilities: VX.Mod.AbilitySetBinding | null = null;
+    private desktopAttack: DesktopAttack | null = null;
+    private desktopShieldCast: VX.Mod.AbilityCast | null = null;
+    private flatscreenMode: boolean | null = null;
+    private enabled = true;
+    private nextDesktopHammerTime = 0;
 
     private readonly inputThreshold = 0.5;
     private readonly wheelSelectorSensitivity = 3.75;
@@ -117,6 +149,11 @@ export class GreenLantern {
         this.input = new VX.Mod.ModAPI.Input();
         this.items = this.createWheelItems();
         this.constructVisuals = new ConstructVisuals();
+        this.constructHammer = new ConstructHammer(bindTo);
+        this.telekineticGrab = new TelekineticGrab(bindTo, this.input);
+        this.lanternLaser = new LanternLaser(bindTo);
+        this.gatlingSummonFx = new GatlingSummonFx(bindTo);
+        this.lanternShield = new LanternShield(bindTo);
         this.wheel = new RadialSelectionWheel("GreenLanternConstructWheel", {
             radius: 0.58,
             innerRadius: 0.16,
@@ -128,15 +165,170 @@ export class GreenLantern {
             selectedColor: new CS.UnityEngine.Color(0.45, 1.0, 0.55, 0.97),
         });
 
-        this.bindTo.onUpdate = (_dt) => this.onUpdate();
+        this.bindTo.onUpdate = (dt) => this.onUpdate(dt);
+        this.bindTo.onFixedUpdate = (dt) => {
+            if (!this.prepareControlFrame()) return;
+            this.telekineticGrab.fixedUpdate(this.character, dt);
+            this.lanternLaser.fixedUpdate();
+            this.lanternShield.fixedUpdate();
+        };
+        this.bindTo.onEnable = () => { this.enabled = true; };
+        this.bindTo.onDisable = () => {
+            this.enabled = false;
+            this.resetControlInput();
+        };
         this.bindTo.onDestroy = () => this.onDestroy();
+        this.bindAbilities();
         CS.UnityEngine.Debug.Log("GreenLantern initialized");
     }
 
-    private onUpdate(): void {
+    private bindAbilities(): void {
+        if (!this.bindTo.GetComponent(AbilitySetType)) return;
+        this.abilities = ModAPI.BindAbilities(this.bindTo);
+        const attacks: { id: string; skill: LanternSkillId }[] = [
+            { id: "telekinetic-grab", skill: "telekineticGrab" },
+            { id: "lantern-laser", skill: "lanternLaser" },
+            { id: "construct-gatling", skill: "constructGatling" },
+        ];
+        for (const { id, skill } of attacks) {
+            const canBegin = (cast: VX.Mod.AbilityCast) => this.canBeginDesktopAttack(cast)
+                && (skill !== "telekineticGrab" || !ModAPI.GetCharacterCarriedRigidbody(cast.Caster, false));
+            const finish = (cast: VX.Mod.AbilityCast) => {
+                if (this.desktopAttack?.cast.Id !== cast.Id) return;
+                this.desktopAttack = null;
+                this.setSkillActive(skill, "right", "trigger", false);
+                ModAPI.Log("GreenLantern ability ended: " + id + " (" + (cast.CancelReason ?? "Released") + ")");
+            };
+            this.abilities.Bind(id, {
+                canBegin,
+                onBegin: cast => {
+                    if (!this.prepareControlFrame() || !canBegin(cast)) {
+                        cast.Cancel("InputUnavailable");
+                        return;
+                    }
+                    this.desktopAttack = { skill, cast };
+                    this.setSkillActive(skill, "right", "trigger", true);
+                    if ((skill === "lanternLaser" && !this.lanternLaser.isActive)
+                        || (skill === "constructGatling" && this.gatlingConstructs.length === 0)) {
+                        cast.Cancel("ConstructUnavailable");
+                    }
+                },
+                onEnd: finish,
+                onCancel: finish,
+            });
+        }
+        const finishShield = (cast: VX.Mod.AbilityCast) => {
+            if (this.desktopShieldCast?.Id !== cast.Id) return;
+            this.desktopShieldCast = null;
+            this.lanternShield.stop();
+            ModAPI.Log("GreenLantern ability ended: lantern-shield (" + (cast.CancelReason ?? "Released") + ")");
+        };
+        this.abilities.Bind("lantern-shield", {
+            canBegin: cast => this.canUseDesktopCast(cast) && !this.desktopShieldCast,
+            onBegin: cast => {
+                if (!this.prepareControlFrame() || !this.canUseDesktopCast(cast) || this.desktopShieldCast) {
+                    cast.Cancel("InputUnavailable");
+                    return;
+                }
+                this.desktopShieldCast = cast;
+                this.lanternShield.start(this.character);
+                if (!this.lanternShield.isActive) cast.Cancel("ConstructUnavailable");
+            },
+            onEnd: finishShield,
+            onCancel: finishShield,
+        });
+        this.abilities.Bind("construct-hammer", {
+            canBegin: cast => this.canBeginDesktopAttack(cast)
+                && CS.UnityEngine.Time.time >= this.nextDesktopHammerTime,
+            onCommit: cast => {
+                if (!this.prepareControlFrame() || !this.canBeginDesktopAttack(cast)
+                    || CS.UnityEngine.Time.time < this.nextDesktopHammerTime) return;
+                if (this.constructHammer.start(this.character, false, true)) {
+                    this.nextDesktopHammerTime = CS.UnityEngine.Time.time + 0.75;
+                }
+            },
+        });
+    }
+
+    private canControl(): boolean {
+        const character = this.character;
+        return this.enabled && this.bindTo.context.canReadInput && character != null
+            && !CS.UnityEngine.Object.op_Equality(character, null as never as CS.UnityEngine.Object)
+            && !ModAPI.IsCharacterDead(character) && CS.UnityEngine.Time.timeScale > 0;
+    }
+
+    private isFlatscreen(): boolean {
+        if (!this.bindTo.context.canReadInput || this.character == null) return false;
+        const state = ModAPI.GetCharacterCurrentState(this.character) as unknown as { GetType(): { Name: string } } | null;
+        return state?.GetType().Name === "FlatscreenViewControllingState";
+    }
+
+    private canUseDesktopCast(cast: VX.Mod.AbilityCast): boolean {
+        return this.canControl() && this.isFlatscreen() && cast.Caster != null
+            && cast.Caster.GetInstanceID() === this.character!.GetInstanceID()
+            && ModAPI.GetMainCamera() != null;
+    }
+
+    private canBeginDesktopAttack(cast: VX.Mod.AbilityCast): boolean {
+        return this.canUseDesktopCast(cast) && !this.desktopAttack && !this.constructHammer.isDesktopSwinging;
+    }
+
+    private prepareControlFrame(): boolean {
+        const previous = this.character;
         this.character = this.getCharacter();
+        if (previous != null && this.character != null
+            && previous.GetInstanceID() !== this.character.GetInstanceID()) this.resetControlInput();
+        if (!this.canControl()) {
+            this.resetControlInput();
+            return false;
+        }
+        const desktop = this.isFlatscreen();
+        if (desktop && ModAPI.GetMainCamera() == null) {
+            this.resetControlInput();
+            return false;
+        }
+        if (this.flatscreenMode !== desktop) {
+            this.resetControlInput();
+            this.flatscreenMode = desktop;
+        }
+        return true;
+    }
+
+    private resetControlInput(): void {
+        const attack = this.desktopAttack;
+        const shield = this.desktopShieldCast;
+        this.desktopAttack = null;
+        this.desktopShieldCast = null;
+        if (attack?.cast.IsActive) attack.cast.Cancel("InputUnavailable");
+        if (shield?.IsActive) shield.Cancel("InputUnavailable");
+        this.stopAllSkills();
+        this.constructHammer.destroy();
+        const released = { abilityHeld: false, gripHeld: false, triggerHeld: false };
+        this.closeWheel(released, released);
+        this.wasLeftAbilityHeld = this.wasRightAbilityHeld = false;
+        for (const hand of [this.handUse.left, this.handUse.right]) {
+            hand.blockGripUntilRelease = hand.blockTriggerUntilRelease = true;
+        }
+    }
+
+    private onUpdate(deltaTime: number): void {
+        if (!this.prepareControlFrame()) return;
         this.updateCarriedConstructVisuals(this.character);
-        this.updateActiveSkills();
+
+        if (this.flatscreenMode) {
+            this.updateActiveSkills(deltaTime);
+            const attack = this.desktopAttack;
+            if (attack?.skill === "telekineticGrab" && !this.telekineticGrab.isHolding(false)) {
+                attack.cast.Cancel(this.telekineticGrab.getReleaseReason(false) ?? "TargetUnavailable");
+            } else if (attack != null && ((attack.skill === "lanternLaser" && !this.lanternLaser.isActive)
+                || (attack.skill === "constructGatling" && this.gatlingConstructs.length === 0))) {
+                attack.cast.Cancel("ConstructUnavailable");
+            }
+            if (this.desktopShieldCast != null && !this.lanternShield.isActive) {
+                this.desktopShieldCast.Cancel("ConstructUnavailable");
+            }
+            return;
+        }
 
         const leftInput = this.readHandInput(true);
         const rightInput = this.readHandInput(false);
@@ -166,6 +358,7 @@ export class GreenLantern {
             this.updateHandSkillUse("right", rightInput);
         }
 
+        this.updateActiveSkills(deltaTime);
         this.wasLeftAbilityHeld = leftInput.abilityHeld;
         this.wasRightAbilityHeld = rightInput.abilityHeld;
     }
@@ -173,9 +366,9 @@ export class GreenLantern {
     private createWheelItems(): RadialSelectionItem<LanternSkillId>[] {
         const props = this.bindTo.GetComponent(JsPropertiesType) as VX.Mod.JsProperties | null;
         return [
-            { id: "constructHammer", label: "Construct Hammer", displayLabel: "Construct Hammer", locked: true, icon: this.getIcon(props, "iconHammer") },
-            { id: "constructFist", label: "Construct Fist", displayLabel: "Construct Fist", locked: true, icon: this.getIcon(props, "iconFist") },
+            { id: "constructHammer", label: "Construct Hammer", displayLabel: "Construct Hammer", icon: this.getIcon(props, "iconHammer") },
             { id: "telekineticGrab", label: "Telekinetic Grab", displayLabel: "Telekinetic\nGrab", icon: this.getIcon(props, "iconTelekineticGrab") },
+            { id: "constructFist", label: "Construct Fist", displayLabel: "Construct Fist", locked: true, icon: this.getIcon(props, "iconFist") },
             { id: "constructGatling", label: "Construct Gatling", displayLabel: "Construct\nGatling", icon: this.getIcon(props, "iconGatling") },
             { id: "lanternLaser", label: "Green Lantern Laser", displayLabel: "Green Lantern\nLaser", icon: this.getIcon(props, "iconLaser") },
             { id: "lanternShield", label: "Green Lantern Shield", displayLabel: "Green Lantern\nShield", icon: this.getIcon(props, "iconShield") },
@@ -347,6 +540,30 @@ export class GreenLantern {
     }
 
     private setSkillActive(skill: LanternSkillId, hand: HandSide, button: SkillButton, active: boolean): void {
+        if (skill === "constructHammer") {
+            if (active) {
+                this.constructHammer.start(this.character, hand === "left");
+            } else {
+                this.constructHammer.stop();
+            }
+        }
+        if (skill === "telekineticGrab") {
+            this.telekineticGrab.setActive(hand === "left", active);
+        }
+        if (skill === "lanternLaser") {
+            if (active) {
+                this.lanternLaser.start(this.character, hand === "left", this.flatscreenMode === true);
+            } else {
+                this.lanternLaser.stop();
+            }
+        }
+        if (skill === "lanternShield") {
+            if (active) {
+                this.lanternShield.start(this.character);
+            } else {
+                this.lanternShield.stop();
+            }
+        }
         if (skill === "constructGatling") {
             if (active) {
                 this.startConstructGatling(hand);
@@ -361,10 +578,29 @@ export class GreenLantern {
         );
     }
 
-    private updateActiveSkills(): void {
+    private updateActiveSkills(deltaTime: number): void {
+        this.constructHammer.update(this.character, deltaTime);
+        this.lanternLaser.update(this.character, deltaTime);
+        this.lanternShield.update(this.character);
+        this.telekineticGrab.update(this.character, deltaTime,
+            this.isGrabEquipped("left"), this.isGrabEquipped("right"), this.flatscreenMode === true);
         if (this.gatlingControlHand != null && this.gatlingConstructs.length > 0) {
             this.updateConstructGatlingFormation();
         }
+        this.gatlingSummonFx.update();
+    }
+
+    private isGrabEquipped(hand: HandSide): boolean {
+        if (this.flatscreenMode) {
+            return hand === "right" && (this.desktopAttack == null
+                ? !this.constructHammer.isDesktopSwinging
+                : this.desktopAttack.skill === "telekineticGrab");
+        }
+        if (this.wheelHandIsLeft != null) return false;
+        const bindings = this.bindings[hand];
+        const active = this.getActiveSkill(hand === "left");
+        return (bindings.grip === "telekineticGrab" || bindings.trigger === "telekineticGrab")
+            && (active == null || active === "telekineticGrab");
     }
 
     private startConstructGatling(hand: HandSide): void {
@@ -385,6 +621,7 @@ export class GreenLantern {
             }
 
             this.gatlingConstructs.push(construct);
+            this.gatlingSummonFx.play(construct.gameObject);
             ModAPI.SetWeaponTriggerPressed(construct.weapon, true);
         }
 
@@ -410,6 +647,17 @@ export class GreenLantern {
 
     private getGatlingFormation(character: VX.Entity.EntityCharacter, hand: HandSide): GatlingFormation {
         const camera = ModAPI.GetMainCamera();
+        if (this.flatscreenMode && camera != null) {
+            const view = camera.transform;
+            const aimForward = this.safeDirection(view.forward, Vec3.forward);
+            return {
+                center: Vec3.op_Addition(view.position, Vec3.op_Multiply(aimForward, this.gatlingForwardOffset)),
+                right: view.right,
+                up: view.up,
+                aimForward,
+                aimPoint: this.findGatlingAimPoint(character, view.position, aimForward),
+            };
+        }
         const head = ModAPI.GetCharacterBody(character, "Head") as CS.Px5.Unity.PxRigidBody | null;
         const handBodyName = hand === "left" ? "LeftHand" : "RightHand";
         const handBody = ModAPI.GetCharacterBody(character, handBodyName) as CS.Px5.Unity.PxRigidBody | null;
@@ -489,10 +737,13 @@ export class GreenLantern {
         let closestDistance = Number.POSITIVE_INFINITY;
         for (let i = 0; i < hits.Length; i++) {
             const hit = hits.get_Item(i) as CS.Px5.UnityExtensions.RaycastHit | null;
-            if (hit == null || hit.distance <= 0.05 || hit.distance >= closestDistance) {
+            if (hit == null || !Number.isFinite(hit.distance) || hit.distance < 0
+                || hit.distance >= closestDistance || hit.collider == null) {
                 continue;
             }
-            if (this.containsRigidbody(ownRigidbodies, hit.rigidbody)) {
+            if (hit.collider.transform.IsChildOf(character.transform)
+                || this.containsRigidbody(ownRigidbodies, hit.rigidbody)
+                || (hit.rigidbody != null && ModAPI.IsCharacterCarryingRigidbody(character, hit.rigidbody))) {
                 continue;
             }
 
@@ -584,6 +835,7 @@ export class GreenLantern {
     }
 
     private stopConstructGatling(): void {
+        this.gatlingSummonFx.stop();
         for (const construct of this.gatlingConstructs) {
             ModAPI.SetWeaponTriggerPressed(construct.weapon, false);
             ModAPI.SetEntityActivated(construct.entity, false);
@@ -633,6 +885,11 @@ export class GreenLantern {
             }
             use.activeButton = null;
         }
+        this.constructHammer.stop();
+        this.telekineticGrab.stop();
+        this.lanternLaser.stop();
+        this.lanternShield.stop();
+        this.stopConstructGatling();
     }
 
     public getBoundSkill(isLeftHand: boolean, button: SkillButton): LanternSkillId | null {
@@ -640,6 +897,10 @@ export class GreenLantern {
     }
 
     public getActiveSkill(isLeftHand: boolean): LanternSkillId | null {
+        if (this.flatscreenMode) {
+            if (isLeftHand) return this.desktopShieldCast != null ? "lanternShield" : null;
+            return this.desktopAttack?.skill ?? (this.constructHammer.isDesktopSwinging ? "constructHammer" : null);
+        }
         const hand: HandSide = isLeftHand ? "left" : "right";
         const activeButton = this.handUse[hand].activeButton;
         return activeButton == null ? null : this.bindings[hand][activeButton];
@@ -686,12 +947,14 @@ export class GreenLantern {
     }
 
     private closeWheel(
-        leftInput: HandInputSnapshot = this.readHandInput(true),
-        rightInput: HandInputSnapshot = this.readHandInput(false)
+        leftInput?: HandInputSnapshot,
+        rightInput?: HandInputSnapshot
     ): void {
         if (this.wheelHandIsLeft == null) {
             return;
         }
+        leftInput = leftInput ?? this.readHandInput(true);
+        rightInput = rightInput ?? this.readHandInput(false);
 
         this.wheel.hide();
         this.wheelHandIsLeft = null;
@@ -733,16 +996,15 @@ export class GreenLantern {
     }
 
     private getCharacter(): VX.Entity.EntityCharacter | null {
-        if (this.character != null) {
-            return this.character;
-        }
-
-        this.character = this.bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
-        return this.character;
+        return this.bindTo.context.character
+            ?? this.bindTo.GetComponent(EntityCharacterType) as VX.Entity.EntityCharacter | null;
     }
 
     private onDestroy(): void {
-        this.stopAllSkills();
+        this.enabled = false;
+        this.resetControlInput();
+        this.abilities?.Dispose();
+        this.telekineticGrab.destroy();
         this.closeWheel();
         this.wheel.destroy();
         this.constructVisuals.destroy();
